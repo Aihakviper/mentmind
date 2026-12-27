@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile & Matching Preferences — MentMinds</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .profile-wrap {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 28px 24px 56px;
+        }
+        .page-head {
+            margin-bottom: 22px;
+        }
+        .page-head h1 {
+            margin: 0 0 6px;
+            font-size: 1.5rem;
+            color: var(--mm-text, #0f172a);
+        }
+        .page-head p {
+            margin: 0;
+            color: var(--mm-muted, #64748b);
+            font-size: 0.92rem;
+        }
+        .card {
+            background: var(--mm-surface, #ffffff);
+            border: 1px solid var(--mm-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+        .card h2 {
+            margin: 0 0 16px;
+            font-size: 1.05rem;
+            color: var(--mm-text, #0f172a);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .field label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--mm-text, #334155);
+        }
+        .field input,
+        .field select,
+        .field textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--mm-border, #cbd5e1);
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-family: inherit;
+            background: #ffffff;
+            color: #0f172a;
+        }
+        .field textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+        .hint {
+            font-size: 0.78rem;
+            color: var(--mm-muted, #64748b);
+        }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .btn-primary {
+            background: var(--mm-primary, #0284c7);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 22px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .banner {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+        .banner.success { display: block; background: #dcfce7; color: #166534; }
+        .banner.error   { display: block; background: #fee2e2; color: #991b1b; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <main class="profile-wrap">
+        <div class="page-head">
+            <h1>Profile & Matching Preferences</h1>
+            <p>Keep your bio, skills, and goals updated so AI Mentor Matching ranks the best fits for you.</p>
+        </div>
+
+        <div id="banner" class="banner"></div>
+
+        <form id="profileForm">
+            <section class="card">
+                <h2>Basic Information</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="full_name">Full Name</label>
+                        <input id="full_name" name="full_name" required>
+                    </div>
+                    <div class="field">
+                        <label for="location">Location</label>
+                        <input id="location" name="location" placeholder="e.g. Lagos, Nigeria">
+                    </div>
+                    <div class="field">
+                        <label for="phone">Phone / WhatsApp</label>
+                        <input id="phone" name="phone" placeholder="e.g. +234 801 234 5678">
+                    </div>
+                    <div class="field">
+                        <label for="linkedin_url">LinkedIn URL</label>
+                        <input id="linkedin_url" name="linkedin_url" placeholder="https://linkedin.com/in/...">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" name="bio" placeholder="Share your background, achievements, and what drives you."></textarea>
+                    <span class="hint">Used directly by the NLP mentor-matching model.</span>
+                </div>
+            </section>
+
+            <section class="card hidden" id="menteeSection">
+                <h2>Mentee Learning & Matching Profile</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="current_level">Experience Level</label>
+                        <select id="current_level">
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mentee_industry">Target Industry</label>
+                        <input id="mentee_industry" placeholder="e.g. FinTech, Tech, Healthcare, Media">
+                    </div>
+                    <div class="field">
+                        <label for="preferred_style">Preferred Mentorship Style</label>
+                        <select id="preferred_style">
+                            <option value="">Select style</option>
+                            <option value="structured">Structured</option>
+                            <option value="hands-on">Hands-on</option>
+                            <option value="advisory">Advisory</option>
+                            <option value="flexible">Flexible</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mentee_hours">Weekly Availability (hours)</label>
+                        <input id="mentee_hours" type="number" min="1" max="60" value="5">
+                    </div>
+                    <div class="field">
+                        <label for="learning_pace">Learning Pace</label>
+                        <select id="learning_pace">
+                            <option value="slow">Slow</option>
+                            <option value="medium">Medium</option>
+                            <option value="fast">Fast</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="areas_of_interest">Areas of Interest (comma-separated)</label>
+                    <input id="areas_of_interest" placeholder="e.g. Product Design, Python, Data Science">
+                </div>
+                <div class="field">
+                    <label for="current_skills">Current Skills (comma-separated)</label>
+                    <input id="current_skills" placeholder="e.g. Figma, SQL, Communication">
+                </div>
+                <div class="field">
+                    <label for="goals">Career & Learning Goals</label>
+                    <textarea id="goals" placeholder="Describe what you want to achieve in the next 6-12 months."></textarea>
+                </div>
+            </section>
+
+            <section class="card hidden" id="mentorSection">
+                <h2>Mentor Expertise & Availability</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="current_position">Current Position</label>
+                        <input id="current_position" placeholder="e.g. Senior Backend Engineer">
+                    </div>
+                    <div class="field">
+                        <label for="company">Company / Organization</label>
+                        <input id="company" placeholder="e.g. Paystack">
+                    </div>
+                    <div class="field">
+                        <label for="mentor_industry">Industry</label>
+                        <input id="mentor_industry" placeholder="e.g. FinTech, Engineering, Design">
+                    </div>
+                    <div class="field">
+                        <label for="years_of_experience">Years of Experience</label>
+                        <input id="years_of_experience" type="number" min="0" max="60" value="0">
+                    </div>
+                    <div class="field">
+                        <label for="mentorship_style">Mentorship Style</label>
+                        <select id="mentorship_style">
+                            <option value="">Select style</option>
+                            <option value="structured">Structured</option>
+                            <option value="hands-on">Hands-on</option>
+                            <option value="advisory">Advisory</option>
+                            <option value="flexible">Flexible</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mentor_hours">Weekly Availability (hours)</label>
+                        <input id="mentor_hours" type="number" min="1" max="60" value="10">
+                    </div>
+                    <div class="field">
+                        <label for="availability">Preferred Schedule</label>
+                        <input id="availability" placeholder="e.g. Weeknights & Saturday mornings (WAT)">
+                    </div>
+                    <div class="field">
+                        <label for="timezone">Timezone</label>
+                        <input id="timezone" placeholder="e.g. Africa/Lagos (WAT)">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="expertise_areas">Expertise Areas (comma-separated)</label>
+                    <input id="expertise_areas" placeholder="e.g. Engineering, Python, System Design">
+                </div>
+                <div class="field">
+                    <label for="mentor_skills">Core Skills (comma-separated)</label>
+                    <input id="mentor_skills" placeholder="e.g. FastAPI, PostgreSQL, AWS, Career Coaching">
+                </div>
+                <div class="field">
+                    <label for="languages">Languages (comma-separated)</label>
+                    <input id="languages" placeholder="e.g. English, Hausa, Yoruba, Igbo">
+                </div>
+            </section>
+
+            <section class="card hidden" id="partnerSection">
+                <h2>Partner Organization Details</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="organization_name">Organization Name</label>
+                        <input id="organization_name">
+                    </div>
+                    <div class="field">
+                        <label for="partner_type">Partner Type</label>
+                        <select id="partner_type">
+                            <option value="company">Company</option>
+                            <option value="ngo">NGO</option>
+                            <option value="university">University</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="partner_industry">Industry</label>
+                        <input id="partner_industry">
+                    </div>
+                    <div class="field">
+                        <label for="website">Website</label>
+                        <input id="website" placeholder="https://...">
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions">
+                <button type="submit" class="btn-primary" id="saveBtn">Save Profile</button>
+            </div>
+        </form>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const API_URL = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        if (!token) window.location.href = 'login.html';
+
+        let currentRole = 'mentee';
+
+        function formatError(data, fallback) {
+            if (!data) return fallback;
+            if (typeof data.detail === 'string') return data.detail;
+            if (Array.isArray(data.detail) && data.detail.length) {
+                return data.detail.map(i => i.msg || JSON.stringify(i)).join('. ');
+            }
+            return fallback;
+        }
+
+        function showBanner(type, msg) {
+            const el = document.getElementById('banner');
+            el.className = `banner ${type}`;
+            el.textContent = msg;
+        }
+
+        function splitTags(str) {
+            return String(str || '').split(',').map(s => s.trim()).filter(Boolean);
+        }
+
+        async function loadProfile() {
+            try {
+                const res = await fetch(`${API_URL}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.status === 401) {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const user = await res.json();
+                currentRole = (user.role || 'mentee').toLowerCase();
+
+                document.getElementById('full_name').value = user.full_name || '';
+                document.getElementById('location').value = user.location || '';
+                document.getElementById('phone').value = user.phone || '';
+                document.getElementById('linkedin_url').value = user.linkedin_url || '';
+                document.getElementById('bio').value = user.bio || '';
+
+                if (currentRole === 'mentee') {
+                    document.getElementById('menteeSection').classList.remove('hidden');
+                    const p = user.mentee_profile || {};
+                    document.getElementById('current_level').value = p.current_level || 'beginner';
+                    document.getElementById('mentee_industry').value = p.industry || '';
+                    document.getElementById('preferred_style').value = p.preferred_style || '';
+                    document.getElementById('mentee_hours').value = p.availability_hours || 5;
+                    document.getElementById('learning_pace').value = p.learning_pace || 'medium';
+                    document.getElementById('areas_of_interest').value = (p.areas_of_interest || []).join(', ');
+                    document.getElementById('current_skills').value = (p.current_skills || []).join(', ');
+                    document.getElementById('goals').value = p.goals || '';
+                } else if (currentRole === 'mentor') {
+                    document.getElementById('mentorSection').classList.remove('hidden');
+                    const p = user.mentor_profile || {};
+                    document.getElementById('current_position').value = p.current_position || '';
+                    document.getElementById('company').value = p.company || '';
+                    document.getElementById('mentor_industry').value = p.industry || '';
+                    document.getElementById('years_of_experience').value = p.years_of_experience || 0;
+                    document.getElementById('mentorship_style').value = p.mentorship_style || '';
+                    document.getElementById('mentor_hours').value = p.availability_hours || 10;
+                    document.getElementById('availability').value = p.availability || '';
+                    document.getElementById('timezone').value = p.timezone || '';
+                    document.getElementById('expertise_areas').value = (p.expertise_areas || []).join(', ');
+                    document.getElementById('mentor_skills').value = (p.skills || []).join(', ');
+                    document.getElementById('languages').value = (p.languages || []).join(', ');
+                } else if (currentRole === 'partner') {
+                    document.getElementById('partnerSection').classList.remove('hidden');
+                    const p = user.partner_profile || {};
+                    document.getElementById('organization_name').value = p.organization_name || '';
+                    document.getElementById('partner_type').value = p.partner_type || 'company';
+                    document.getElementById('partner_industry').value = p.industry || '';
+                    document.getElementById('website').value = p.website || '';
+                }
+            } catch (err) {
+                showBanner('error', 'Failed to load profile.');
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            const payload = {
+                full_name: document.getElementById('full_name').value.trim(),
+                location: document.getElementById('location').value.trim() || null,
+                phone: document.getElementById('phone').value.trim() || null,
+                linkedin_url: document.getElementById('linkedin_url').value.trim() || null,
+                bio: document.getElementById('bio').value.trim() || null,
+            };
+
+            if (currentRole === 'mentee') {
+                payload.current_level = document.getElementById('current_level').value;
+                payload.industry = document.getElementById('mentee_industry').value.trim() || null;
+                payload.preferred_style = document.getElementById('preferred_style').value || null;
+                payload.availability_hours = Number(document.getElementById('mentee_hours').value) || 5;
+                payload.learning_pace = document.getElementById('learning_pace').value;
+                payload.areas_of_interest = splitTags(document.getElementById('areas_of_interest').value);
+                payload.current_skills = splitTags(document.getElementById('current_skills').value);
+                payload.goals = document.getElementById('goals').value.trim() || null;
+            } else if (currentRole === 'mentor') {
+                payload.current_position = document.getElementById('current_position').value.trim() || null;
+                payload.company = document.getElementById('company').value.trim() || null;
+                payload.industry = document.getElementById('mentor_industry').value.trim() || null;
+                payload.years_of_experience = Number(document.getElementById('years_of_experience').value) || 0;
+                payload.mentorship_style = document.getElementById('mentorship_style').value || null;
+                payload.availability_hours = Number(document.getElementById('mentor_hours').value) || 10;
+                payload.availability = document.getElementById('availability').value.trim() || null;
+                payload.timezone = document.getElementById('timezone').value.trim() || null;
+                payload.expertise_areas = splitTags(document.getElementById('expertise_areas').value);
+                payload.skills = splitTags(document.getElementById('mentor_skills').value);
+                payload.languages = splitTags(document.getElementById('languages').value);
+            } else if (currentRole === 'partner') {
+                payload.organization_name = document.getElementById('organization_name').value.trim();
+                payload.partner_type = document.getElementById('partner_type').value;
+                payload.industry = document.getElementById('partner_industry').value.trim() || null;
+                payload.website = document.getElementById('website').value.trim() || null;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/auth/me/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not update profile.'));
+
+                localStorage.setItem('user', JSON.stringify(data));
+                showBanner('success', 'Profile saved. AI Mentor Matching will immediately use your updated details.');
+            } catch (err) {
+                showBanner('error', err.message || 'Save failed.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Profile';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadProfile);
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>

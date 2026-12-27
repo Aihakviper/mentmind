@@ -24,7 +24,7 @@ from schemas import (
     VerifyEmailRequest, MessageResponse,
     ForgotPasswordRequest, ResetPasswordRequest,
     ChangePasswordRequest, RefreshTokenRequest,
-    UserResponse, UpdateProfileRequest, TokensResponse,
+    UserResponse, UpdateProfileRequest, UpdateFullProfileRequest, TokensResponse,
 )
 from security import (
     hash_password, verify_password,
@@ -78,6 +78,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         profile = MenteeProfile(
             user_id           = user.id,
             areas_of_interest = payload.areas_of_interest or [],
+            current_skills    = payload.current_skills or [],
+            industry          = payload.industry,
         )
         db.add(profile)
 
@@ -85,6 +87,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         profile = MentorProfile(
             user_id         = user.id,
             expertise_areas = payload.expertise_areas or [],
+            skills          = payload.current_skills or payload.expertise_areas or [],
+            industry        = payload.industry,
         )
         db.add(profile)
 
@@ -97,6 +101,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         profile = PartnerProfile(
             user_id           = user.id,
             organization_name = payload.organization_name,
+            industry          = payload.industry,
         )
         db.add(profile)
 
@@ -341,6 +346,87 @@ def update_me(
     update_data = payload.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(current_user, field, value)
+    db.commit()
+    db.refresh(current_user)
+    return UserResponse.model_validate(current_user)
+
+
+def _clean_tags(items: list[str] | None) -> list[str]:
+    if not items:
+        return []
+    seen = set()
+    cleaned: list[str] = []
+    for raw in items:
+        item = str(raw or "").strip()
+        if item and item.lower() not in seen:
+            seen.add(item.lower())
+            cleaned.append(item)
+    return cleaned
+
+
+@router.put("/me/profile", response_model=UserResponse)
+def update_full_profile(
+    payload:      UpdateFullProfileRequest,
+    current_user: User    = Depends(get_current_user),
+    db:           Session = Depends(get_db),
+):
+    """Update basic user fields and role-specific profile/matching attributes."""
+    data = payload.model_dump(exclude_unset=True)
+
+    # 1. Basic User fields
+    for field in ("full_name", "phone", "location", "bio", "linkedin_url", "twitter_url"):
+        if field in data:
+            val = data[field]
+            if field == "full_name":
+                val = (val or "").strip()
+                if len(val) < 2:
+                    raise HTTPException(status_code=400, detail="Full name must be at least 2 characters")
+            setattr(current_user, field, val)
+
+    role = (current_user.role or "").lower()
+
+    # 2. Role-specific profile fields
+    if role == "mentee":
+        profile = db.query(MenteeProfile).filter(MenteeProfile.user_id == current_user.id).first()
+        if not profile:
+            profile = MenteeProfile(user_id=current_user.id)
+            db.add(profile)
+        for field in ("current_level", "industry", "preferred_style", "goals", "learning_pace", "availability_hours"):
+            if field in data:
+                setattr(profile, field, data[field])
+        if "areas_of_interest" in data:
+            profile.areas_of_interest = _clean_tags(data["areas_of_interest"])
+        if "current_skills" in data:
+            profile.current_skills = _clean_tags(data["current_skills"])
+
+    elif role == "mentor":
+        profile = db.query(MentorProfile).filter(MentorProfile.user_id == current_user.id).first()
+        if not profile:
+            profile = MentorProfile(user_id=current_user.id)
+            db.add(profile)
+        for field in (
+            "current_position", "company", "industry", "years_of_experience",
+            "mentorship_style", "availability", "availability_hours", "timezone",
+        ):
+            if field in data:
+                setattr(profile, field, data[field])
+        if "expertise_areas" in data:
+            profile.expertise_areas = _clean_tags(data["expertise_areas"])
+        if "skills" in data:
+            profile.skills = _clean_tags(data["skills"])
+        if "languages" in data:
+            profile.languages = _clean_tags(data["languages"])
+
+    elif role == "partner":
+        profile = db.query(PartnerProfile).filter(PartnerProfile.user_id == current_user.id).first()
+        if not profile:
+            org = (data.get("organization_name") or "").strip() or current_user.full_name
+            profile = PartnerProfile(user_id=current_user.id, organization_name=org)
+            db.add(profile)
+        for field in ("organization_name", "partner_type", "industry", "size", "website"):
+            if field in data and data[field] is not None:
+                setattr(profile, field, data[field])
+
     db.commit()
     db.refresh(current_user)
     return UserResponse.model_validate(current_user)

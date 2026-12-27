@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages — MentMinds</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .inbox-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px;
+            height: calc(100vh - 24px);
+            display: flex;
+            flex-direction: column;
+        }
+        .inbox-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .inbox-head h1 { margin: 0; font-size: 1.4rem; color: #0f172a; }
+        .inbox-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 16px;
+            flex: 1;
+            min-height: 0;
+        }
+        @media (max-width: 780px) {
+            .inbox-grid { grid-template-columns: 1fr; }
+        }
+        .pane {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .pane-title {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: #0f172a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .thread-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+        .thread-item {
+            padding: 13px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+        }
+        .thread-item:hover { background: #f8fafc; }
+        .thread-item.active { background: #e0f2fe; }
+        .thread-name { font-weight: 600; font-size: 0.92rem; color: #0f172a; }
+        .thread-snippet {
+            font-size: 0.8rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+            margin-top: 2px;
+        }
+        .unread-badge {
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 2px 8px;
+        }
+        .msg-stream {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #f8fafc;
+        }
+        .bubble {
+            max-width: 76%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        .bubble.mine {
+            align-self: flex-end;
+            background: #0284c7;
+            color: #ffffff;
+        }
+        .bubble.theirs {
+            align-self: flex-start;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+        }
+        .bubble-time {
+            font-size: 0.72rem;
+            opacity: 0.75;
+            margin-top: 4px;
+        }
+        .composer {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+        .composer input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .composer button {
+            background: #0284c7;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .empty {
+            color: #64748b;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 32px 16px;
+        }
+        .link-btn {
+            font-size: 0.82rem;
+            color: #0284c7;
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <main class="inbox-wrap">
+        <div class="inbox-head">
+            <h1>Direct Messages</h1>
+            <a class="link-btn" href="sessions.html">Schedule 1-on-1 Session</a>
+        </div>
+
+        <div class="inbox-grid">
+            <section class="pane">
+                <div class="pane-title">Accepted Connections</div>
+                <div class="thread-list" id="threadList">
+                    <div class="empty">Loading conversations...</div>
+                </div>
+            </section>
+
+            <section class="pane">
+                <div class="pane-title">
+                    <span id="activeTitle">Select a conversation</span>
+                </div>
+                <div class="msg-stream" id="msgStream">
+                    <div class="empty">Choose a mentor or mentee thread on the left to start messaging.</div>
+                </div>
+                <form class="composer" id="composerForm">
+                    <input id="msgInput" placeholder="Write a message..." maxlength="2000" disabled>
+                    <button type="submit" id="sendBtn" disabled>Send</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const API_URL = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        if (!token) window.location.href = 'login.html';
+
+        let threads = [];
+        let activeConnectionId = null;
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
+        function authHeaders() {
+            return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+        }
+
+        async function loadThreads() {
+            const res = await fetch(`${API_URL}/messages/threads`, { headers: authHeaders() });
+            if (res.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+                return;
+            }
+            threads = await res.json();
+            renderThreads();
+
+            if (!activeConnectionId && threads.length) {
+                openThread(threads[0].connection_id);
+            }
+        }
+
+        function renderThreads() {
+            const listEl = document.getElementById('threadList');
+            if (!threads.length) {
+                listEl.innerHTML = '<div class="empty">No accepted mentorship connections yet.</div>';
+                return;
+            }
+            listEl.innerHTML = threads.map(t => `
+                <div class="thread-item ${t.connection_id === activeConnectionId ? 'active' : ''}" onclick="openThread(${t.connection_id})">
+                    <div>
+                        <div class="thread-name">${esc(t.counterpart_name)} <span style="font-weight:400;color:#64748b;font-size:0.78rem;">(${esc(t.counterpart_role)})</span></div>
+                        <div class="thread-snippet">${esc(t.last_message || 'No messages yet')}</div>
+                    </div>
+                    ${t.unread_count > 0 ? `<span class="unread-badge">${t.unread_count}</span>` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function openThread(connectionId) {
+            activeConnectionId = connectionId;
+            const thread = threads.find(t => t.connection_id === connectionId);
+            document.getElementById('activeTitle').textContent = thread
+                ? `${thread.counterpart_name} (${thread.counterpart_role})`
+                : 'Conversation';
+            document.getElementById('msgInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+
+            const res = await fetch(`${API_URL}/messages/threads/${connectionId}`, { headers: authHeaders() });
+            if (!res.ok) return;
+            const msgs = await res.json();
+            renderMessages(msgs);
+
+            if (thread) thread.unread_count = 0;
+            renderThreads();
+        }
+
+        function renderMessages(msgs) {
+            const stream = document.getElementById('msgStream');
+            if (!msgs.length) {
+                stream.innerHTML = '<div class="empty">Say hello to start your mentorship conversation.</div>';
+                return;
+            }
+            stream.innerHTML = msgs.map(m => {
+                const ts = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                    <div class="bubble ${m.is_mine ? 'mine' : 'theirs'}">
+                        <div>${esc(m.content)}</div>
+                        <div class="bubble-time">${esc(ts)}</div>
+                    </div>
+                `;
+            }).join('');
+            stream.scrollTop = stream.scrollHeight;
+        }
+
+        document.getElementById('composerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!activeConnectionId) return;
+            const input = document.getElementById('msgInput');
+            const content = input.value.trim();
+            if (!content) return;
+
+            input.value = '';
+            const res = await fetch(`${API_URL}/messages/threads/${activeConnectionId}`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ content }),
+            });
+            if (res.ok) {
+                await openThread(activeConnectionId);
+                await loadThreads();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadThreads();
+            setInterval(() => {
+                if (!document.hidden && activeConnectionId) {
+                    openThread(activeConnectionId);
+                }
+            }, 10000);
+        });
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>

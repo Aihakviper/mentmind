@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1-on-1 Sessions — MentMinds</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .sessions-wrap {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 28px 24px 56px;
+        }
+        .head-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .head-row h1 { margin: 0 0 4px; font-size: 1.5rem; color: var(--mm-text, #0f172a); }
+        .head-row p  { margin: 0; color: var(--mm-muted, #64748b); font-size: 0.92rem; }
+        .card {
+            background: var(--mm-surface, #ffffff);
+            border: 1px solid var(--mm-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: var(--mm-text, #0f172a); }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 12px;
+        }
+        .field label { font-size: 0.82rem; font-weight: 600; color: #334155; }
+        .field input, .field select, .field textarea {
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .tab-btn {
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff;
+        }
+        .session-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: #ffffff;
+        }
+        .session-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        .session-title { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0 0 4px; }
+        .session-meta  { font-size: 0.84rem; color: #64748b; }
+        .pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+        .pill-requested { background: #fef3c7; color: #92400e; }
+        .pill-confirmed { background: #dbeafe; color: #1d4ed8; }
+        .pill-completed { background: #dcfce7; color: #166534; }
+        .pill-cancelled { background: #f1f5f9; color: #475569; }
+        .btn-primary {
+            background: #0284c7; color: #ffffff; border: none; border-radius: 8px;
+            padding: 9px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
+        }
+        .btn-outline {
+            background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 8px 14px; font-weight: 600; font-size: 0.84rem; cursor: pointer;
+            text-decoration: none; display: inline-block;
+        }
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-top: 12px;
+        }
+        .inline-input {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            min-width: 220px;
+            flex: 1;
+        }
+        .banner {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+        .banner.success { display: block; background: #dcfce7; color: #166534; }
+        .banner.error   { display: block; background: #fee2e2; color: #991b1b; }
+        .hidden { display: none; }
+        .empty { text-align: center; color: #64748b; padding: 28px 12px; }
+    </style>
+</head>
+<body>
+    <main class="sessions-wrap">
+        <div class="head-row">
+            <div>
+                <h1>1-on-1 Mentorship Sessions</h1>
+                <p>Schedule calls with connected mentors, share meeting links, and track completed sessions.</p>
+            </div>
+            <a class="btn-outline" href="messages.html">Open Messages</a>
+        </div>
+
+        <div id="banner" class="banner"></div>
+
+        <section class="card hidden" id="bookCard">
+            <h2>Book a Session</h2>
+            <form id="bookForm">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="mentorSelect">Connected Mentor</label>
+                        <select id="mentorSelect" required></select>
+                    </div>
+                    <div class="field">
+                        <label for="topicInput">Session Topic</label>
+                        <input id="topicInput" required minlength="3" placeholder="e.g. Portfolio review & internship prep">
+                    </div>
+                    <div class="field">
+                        <label for="scheduledAt">Date & Time</label>
+                        <input id="scheduledAt" type="datetime-local" required>
+                    </div>
+                    <div class="field">
+                        <label for="durationInput">Duration</label>
+                        <select id="durationInput">
+                            <option value="30">30 minutes</option>
+                            <option value="45" selected>45 minutes</option>
+                            <option value="60">60 minutes</option>
+                            <option value="90">90 minutes</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="channelInput">Meeting Channel</label>
+                        <select id="channelInput">
+                            <option value="google_meet">Google Meet</option>
+                            <option value="jitsi">Jitsi Meet</option>
+                            <option value="zoom">Zoom</option>
+                            <option value="whatsapp">WhatsApp Call</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="notesInput">Preparation Notes (optional)</label>
+                    <textarea id="notesInput" rows="2" placeholder="Share specific questions or links so your mentor can prepare."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" id="bookBtn">Request Session</button>
+            </form>
+        </section>
+
+        <div class="toolbar" id="statusTabs">
+            <button type="button" class="tab-btn active" data-status="all">All</button>
+            <button type="button" class="tab-btn" data-status="requested">Requested</button>
+            <button type="button" class="tab-btn" data-status="confirmed">Confirmed</button>
+            <button type="button" class="tab-btn" data-status="completed">Completed</button>
+            <button type="button" class="tab-btn" data-status="cancelled">Cancelled</button>
+        </div>
+
+        <section id="sessionsList">
+            <div class="empty">Loading sessions...</div>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const API_URL = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        const user = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+        if (!token) window.location.href = 'login.html';
+
+        let activeFilter = 'all';
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
+        function formatError(data, fallback) {
+            if (!data) return fallback;
+            if (typeof data.detail === 'string') return data.detail;
+            if (Array.isArray(data.detail) && data.detail.length) {
+                return data.detail.map(i => i.msg || JSON.stringify(i)).join('. ');
+            }
+            return fallback;
+        }
+
+        function showBanner(type, msg) {
+            const el = document.getElementById('banner');
+            el.className = `banner ${type}`;
+            el.textContent = msg;
+        }
+
+        function authHeaders() {
+            return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+        }
+
+        async function loadAcceptedMentors() {
+            if ((user.role || '').toLowerCase() !== 'mentee') return;
+            const res = await fetch(`${API_URL}/mentors/connections/me`, { headers: authHeaders() });
+            if (!res.ok) return;
+            const data = await res.json();
+            const accepted = (data.sent || []).filter(c => c.status === 'accepted');
+            const bookCard = document.getElementById('bookCard');
+            bookCard.classList.remove('hidden');
+
+            const sel = document.getElementById('mentorSelect');
+            if (!accepted.length) {
+                sel.innerHTML = '<option value="">No accepted mentors yet — connect on Mentors page first</option>';
+                document.getElementById('bookBtn').disabled = true;
+                return;
+            }
+            sel.innerHTML = accepted.map(c =>
+                `<option value="${c.mentor_id}">${esc(c.mentor_name)}</option>`
+            ).join('');
+            document.getElementById('bookBtn').disabled = false;
+        }
+
+        async function loadSessions() {
+            try {
+                const url = activeFilter === 'all'
+                    ? `${API_URL}/sessions/me`
+                    : `${API_URL}/sessions/me?status=${encodeURIComponent(activeFilter)}`;
+                const res = await fetch(url, { headers: authHeaders() });
+                if (res.status === 401) {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const list = await res.json();
+                renderSessions(list);
+            } catch (err) {
+                showBanner('error', 'Failed to load sessions.');
+            }
+        }
+
+        function renderSessions(list) {
+            const wrap = document.getElementById('sessionsList');
+            if (!list || !list.length) {
+                wrap.innerHTML = '<div class="card empty">No sessions found in this view.</div>';
+                return;
+            }
+
+            wrap.innerHTML = list.map(s => {
+                const when = new Date(s.scheduled_at).toLocaleString();
+                const isMentor = s.viewer_role === 'mentor';
+                const counterpart = isMentor ? `Mentee: ${esc(s.mentee_name)}` : `Mentor: ${esc(s.mentor_name)}`;
+
+                let controls = '';
+                if (isMentor && s.status === 'requested') {
+                    controls = `
+                        <div class="action-row">
+                            <input class="inline-input" id="link-${s.id}" placeholder="Meeting link (Google Meet / Jitsi / WhatsApp)" value="${esc(s.meeting_link || '')}">
+                            <button type="button" class="btn-primary" onclick="confirmSession(${s.id})">Confirm</button>
+                            <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Decline</button>
+                        </div>
+                    `;
+                } else if (isMentor && s.status === 'confirmed') {
+                    controls = `
+                        <div class="action-row">
+                            ${s.meeting_link ? `<a class="btn-outline" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Open Meeting Link</a>` : ''}
+                            <button type="button" class="btn-primary" onclick="updateStatus(${s.id}, 'completed')">Mark Completed</button>
+                            <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Cancel</button>
+                        </div>
+                    `;
+                } else if (!isMentor && (s.status === 'requested' || s.status === 'confirmed')) {
+                    controls = `
+                        <div class="action-row">
+                            ${s.meeting_link ? `<a class="btn-primary" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Join Session</a>` : ''}
+                            <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Cancel</button>
+                        </div>
+                    `;
+                } else if (!isMentor && s.status === 'completed' && !s.has_review) {
+                    controls = `
+                        <div class="action-row">
+                            <select id="rate-${s.id}" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                                <option value="5">5 / 5 - Excellent</option>
+                                <option value="4">4 / 5 - Very Good</option>
+                                <option value="3">3 / 5 - Good</option>
+                                <option value="2">2 / 5 - Fair</option>
+                                <option value="1">1 / 5 - Needs Improvement</option>
+                            </select>
+                            <input class="inline-input" id="fb-${s.id}" placeholder="Short feedback for your mentor (optional)">
+                            <button type="button" class="btn-primary" onclick="submitReview(${s.id})">Submit Review</button>
+                        </div>
+                    `;
+                } else if (s.has_review && s.review) {
+                    controls = `<div class="session-meta" style="margin-top:10px;">Rated <strong>${s.review.rating}/5</strong>${s.review.feedback ? ' — "' + esc(s.review.feedback) + '"' : ''}</div>`;
+                }
+
+                return `
+                    <article class="session-item">
+                        <div class="session-top">
+                            <div>
+                                <div class="session-title">${esc(s.topic)}</div>
+                                <div class="session-meta">${counterpart} | ${esc(when)} | ${s.duration_minutes} min | ${esc(s.meeting_channel.replace('_', ' '))}</div>
+                            </div>
+                            <span class="pill pill-${esc(s.status)}">${esc(s.status)}</span>
+                        </div>
+                        ${s.notes ? `<p style="margin:6px 0 0;font-size:0.88rem;color:#334155;">${esc(s.notes)}</p>` : ''}
+                        ${s.mentor_notes ? `<p style="margin:6px 0 0;font-size:0.86rem;color:#0369a1;">Mentor note: ${esc(s.mentor_notes)}</p>` : ''}
+                        ${controls}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function confirmSession(id) {
+            const link = document.getElementById(`link-${id}`)?.value.trim() || null;
+            await patchSession(id, { status: 'confirmed', meeting_link: link }, 'Session confirmed.');
+        }
+
+        async function updateStatus(id, nextStatus) {
+            await patchSession(id, { status: nextStatus }, `Session marked ${nextStatus}.`);
+        }
+
+        async function patchSession(id, body, okMsg) {
+            try {
+                const res = await fetch(`${API_URL}/sessions/${id}`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Update failed.'));
+                showBanner('success', okMsg);
+                await loadSessions();
+            } catch (err) {
+                showBanner('error', err.message || 'Could not update session.');
+            }
+        }
+
+        async function submitReview(id) {
+            const rating = Number(document.getElementById(`rate-${id}`)?.value || 5);
+            const feedback = document.getElementById(`fb-${id}`)?.value.trim() || null;
+            try {
+                const res = await fetch(`${API_URL}/sessions/${id}/review`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ rating, feedback }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Review failed.'));
+                showBanner('success', 'Thank you! Your review updated the mentor rating.');
+                await loadSessions();
+            } catch (err) {
+                showBanner('error', err.message || 'Could not submit review.');
+            }
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const mentorId = Number(document.getElementById('mentorSelect').value);
+            const dtVal = document.getElementById('scheduledAt').value;
+            if (!mentorId || !dtVal) return;
+
+            const payload = {
+                mentor_id: mentorId,
+                topic: document.getElementById('topicInput').value.trim(),
+                scheduled_at: new Date(dtVal).toISOString(),
+                duration_minutes: Number(document.getElementById('durationInput').value) || 45,
+                meeting_channel: document.getElementById('channelInput').value,
+                notes: document.getElementById('notesInput').value.trim() || null,
+            };
+
+            try {
+                const res = await fetch(`${API_URL}/sessions`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not book session.'));
+                showBanner('success', 'Session requested! Your mentor will confirm with a meeting link.');
+                document.getElementById('bookForm').reset();
+                await loadSessions();
+            } catch (err) {
+                showBanner('error', err.message || 'Booking failed.');
+            }
+        });
+
+        document.querySelectorAll('#statusTabs .tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#statusTabs .tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.status;
+                loadSessions();
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadAcceptedMentors();
+            await loadSessions();
+        });
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>

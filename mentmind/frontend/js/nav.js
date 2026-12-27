@@ -14,6 +14,9 @@
         opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
         community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
         requests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+        sessions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        messages: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+        profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
         admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
         logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
@@ -94,21 +97,27 @@
             ? [
                 { label: 'Dashboard', href: 'mentor_dashboard.html', icon: 'dashboard', match: ['mentor_dashboard.html'] },
                 { label: 'Requests', href: 'mentor_dashboard.html#incomingRequestsCard', icon: 'requests', match: [] },
+                { label: 'Sessions', href: 'sessions.html', icon: 'sessions', match: ['sessions.html'] },
+                { label: 'Messages', href: 'messages.html', icon: 'messages', match: ['messages.html'] },
                 { label: 'AI Mentor', href: 'ai_mentor.html', icon: 'ai', match: ['ai_mentor.html'] },
                 { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
                 { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
                 { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
                 { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+                { label: 'Profile', href: 'profile.html', icon: 'profile', match: ['profile.html'] },
             ]
             : [
                 { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard', match: ['dashboard.html'] },
                 { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
                 { label: 'AI Matching', href: 'mentor_matching.html', icon: 'matching', match: ['mentor_matching.html'] },
+                { label: 'Sessions', href: 'sessions.html', icon: 'sessions', match: ['sessions.html'] },
+                { label: 'Messages', href: 'messages.html', icon: 'messages', match: ['messages.html'] },
                 { label: 'AI Mentor', href: 'ai_mentor.html', icon: 'ai', match: ['ai_mentor.html'] },
                 { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
                 { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
                 { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
                 { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+                { label: 'Profile', href: 'profile.html', icon: 'profile', match: ['profile.html'] },
             ];
 
         const navHtml = primaryLinks.map(item => {

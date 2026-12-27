@@ -363,6 +363,17 @@ def update_connection_status(
     if new_status == "accepted" and not was_accepted and mentor is not None:
         mentor.total_mentees = (mentor.total_mentees or 0) + 1
 
+    db.flush()
+
+    if mentor is not None:
+        decided = db.query(MentorshipRequest).filter(
+            MentorshipRequest.mentor_id == mentor.id,
+            MentorshipRequest.status.in_(["accepted", "declined"]),
+        ).all()
+        if decided:
+            accepted_count = sum(1 for r in decided if r.status == "accepted")
+            mentor.acceptance_rate = round((accepted_count / len(decided)) * 100.0, 2)
+
     db.commit()
     db.refresh(req)
     return serialize_connection(req)

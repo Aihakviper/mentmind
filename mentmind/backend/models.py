@@ -52,6 +52,9 @@ class MenteeProfile(Base):
 
     current_level       = Column(String(20), default="beginner")   # beginner | intermediate | advanced
     areas_of_interest   = Column(ARRAY(String), default=list)
+    current_skills      = Column(ARRAY(String), default=list)
+    industry            = Column(String(100), nullable=True)
+    preferred_style     = Column(String(50), nullable=True)        # structured | flexible | hands-on | advisory
     goals               = Column(Text, nullable=True)
     learning_pace       = Column(String(20), default="medium")     # slow | medium | fast
     availability_hours  = Column(Integer, default=5)
@@ -76,8 +79,12 @@ class MentorProfile(Base):
 
     current_position    = Column(String(255), nullable=True)
     company             = Column(String(255), nullable=True)
+    industry            = Column(String(100), nullable=True)
     years_of_experience = Column(Integer, default=0)
     expertise_areas     = Column(ARRAY(String), default=list)
+    skills              = Column(ARRAY(String), default=list)
+    mentorship_style    = Column(String(50), nullable=True)        # structured | flexible | hands-on | advisory
+    availability_hours  = Column(Integer, default=10)
 
     verification_status = Column(String(20), default="pending")   # pending | verified | rejected
     rating              = Column(Numeric(3, 2), default=0.00)
