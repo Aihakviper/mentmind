@@ -200,7 +200,8 @@
                 Online & Ready to help
             </div>
         </div>
-        <div class="topbar-actions"><button type="button" class="icon-btn" title="History" onclick="loadHistory()" style="width:auto;padding:0 10px;font-size:12px;font-weight:500;">Refresh</button>
+        <div class="topbar-actions"><button type="button" class="icon-btn" title="Toggle Context panel" onclick="toggleContextPanel()" id="contextToggleBtn" style="width:auto;padding:0 10px;font-size:12px;font-weight:500;">Context</button>
+            <button type="button" class="icon-btn" title="History" onclick="loadHistory()" style="width:auto;padding:0 10px;font-size:12px;font-weight:500;">Refresh</button>
             <button type="button" class="end-btn" onclick="endSession()">End Session</button>
         </div>
     </div>
@@ -283,6 +284,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const mi = document.getElementById('msgInput');
     if (mi) mi.focus();
 });
+
+function toggleContextPanel() {
+    document.body.classList.toggle('mm-panel-hidden');
+}
 
 function goDashboard(event) {
     event.preventDefault();
@@ -411,7 +416,7 @@ function appendMessage(msg) {
     const html = formatContent(msg.content);
 
     div.innerHTML = `
-        <div class="msg-avatar ${isUser ? 'user-av' : ''}">${isUser ? initials : ''}</div>
+        <div class="msg-avatar ${isUser ? 'user-av' : 'ai'}">${isUser ? initials : 'AI'}</div>
         <div><div class="msg-bubble ${isUser ? 'user' : 'ai'}">${html}</div>
             <div class="msg-meta">${isUser ? 'You' : 'AI Mentor'} • ${msg.time_ago}</div>
         </div>`;
@@ -438,7 +443,7 @@ function showTyping() {
     div.className = 'msg-row';
     div.id = id;
     div.innerHTML = `
-        <div class="msg-avatar"></div>
+        <div class="msg-avatar ai">AI</div>
         <div class="msg-bubble ai"><div class="typing-indicator"><div class="typing-dot"></div>
                 <div class="typing-dot"></div>
                 <div class="typing-dot"></div>

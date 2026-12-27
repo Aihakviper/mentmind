@@ -16,6 +16,7 @@
         requests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
         logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+        collapse: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
     };
 
     function getUser() {
@@ -100,12 +101,18 @@
 
         const navHtml = primaryLinks.map(item => {
             const active = item.match.includes(page) ? ' active' : '';
-            return `<a class="mm-nav-link${active}" href="${item.href}">${ICONS[item.icon]}<span>${item.label}</span></a>`;
+            return `<a class="mm-nav-link${active}" href="${item.href}" title="${item.label}">${ICONS[item.icon]}<span>${item.label}</span></a>`;
         }).join('');
 
         const homeHref = mentor ? 'mentor_dashboard.html' : 'dashboard.html';
         const displayName = user.full_name || 'Guest';
         const displayRole = mentor ? 'Mentor' : 'Mentee';
+
+        // Restore persisted desktop collapse preference
+        const isCollapsed = localStorage.getItem('mm_sidebar_collapsed') === '1';
+        if (isCollapsed && window.innerWidth > 960) {
+            document.body.classList.add('mm-sidebar-collapsed');
+        }
 
         // Mobile bar
         const mobileBar = document.createElement('div');
@@ -127,29 +134,51 @@
         aside.className = 'mm-sidebar';
         aside.setAttribute('aria-label', 'Primary navigation');
         aside.innerHTML = `
-            <a class="mm-brand" href="${homeHref}">
-                <img src="src/images/header-logo.svg" alt="MentMinds">
-                <span>MentMinds</span>
-            </a>
+            <div class="mm-brand-row">
+                <a class="mm-brand" href="${homeHref}" title="MentMinds">
+                    <img src="src/images/header-logo.svg" alt="MentMinds">
+                    <span class="mm-brand-text">MentMinds</span>
+                </a>
+                <button type="button" class="mm-collapse-btn" aria-label="Toggle sidebar" title="Collapse sidebar">${ICONS.collapse}</button>
+            </div>
             <div class="mm-nav-group">
                 <div class="mm-nav-label">Workspace</div>
                 ${navHtml}
             </div>
             <div class="mm-sidebar-footer">
-                <div class="mm-user-row">
+                <div class="mm-user-row" title="${escapeText(displayName)} (${displayRole})">
                     <div class="mm-user-avatar">${escapeText(initials(displayName))}</div>
                     <div class="mm-user-meta">
                         <div class="mm-user-name">${escapeText(displayName)}</div>
                         <div class="mm-user-role">${displayRole}</div>
                     </div>
                 </div>
-                <button type="button" class="mm-signout-btn">${ICONS.logout}<span>Sign out</span></button>
+                <button type="button" class="mm-signout-btn" title="Sign out">${ICONS.logout}<span>Sign out</span></button>
             </div>
         `;
 
         document.body.prepend(aside);
         document.body.prepend(backdrop);
         document.body.prepend(mobileBar);
+
+        const collapseBtn = aside.querySelector('.mm-collapse-btn');
+        function syncCollapseTitle() {
+            const collapsed = document.body.classList.contains('mm-sidebar-collapsed');
+            collapseBtn.setAttribute('title', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+        syncCollapseTitle();
+
+        collapseBtn.addEventListener('click', () => {
+            if (window.innerWidth <= 960) {
+                aside.classList.remove('open');
+                backdrop.classList.remove('open');
+                return;
+            }
+            const collapsed = document.body.classList.toggle('mm-sidebar-collapsed');
+            localStorage.setItem('mm_sidebar_collapsed', collapsed ? '1' : '0');
+            syncCollapseTitle();
+        });
 
         const toggleBtn = mobileBar.querySelector('.mm-menu-btn');
         toggleBtn.addEventListener('click', () => {

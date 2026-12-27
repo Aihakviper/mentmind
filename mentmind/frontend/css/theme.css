@@ -130,18 +130,116 @@ body.mm-has-sidebar {
     transition: transform 0.2s ease;
 }
 
+.mm-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 4px 14px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--mm-border);
+}
+
 .mm-brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 10px 16px;
-    margin-bottom: 6px;
-    border-bottom: 1px solid var(--mm-border);
+    padding: 2px 6px;
     text-decoration: none;
     color: var(--mm-text);
     font-size: 16px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    min-width: 0;
+}
+
+.mm-collapse-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--mm-radius-sm);
+    border: 1px solid var(--mm-border);
+    background: var(--mm-surface);
+    color: var(--mm-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.12s ease, color 0.12s ease, transform 0.2s ease;
+}
+
+.mm-collapse-btn:hover {
+    background: var(--mm-surface-muted);
+    color: var(--mm-text);
+}
+
+/* Collapsed desktop icon-rail state */
+body.mm-has-sidebar.mm-sidebar-collapsed {
+    --mm-sidebar-w: 64px;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-sidebar {
+    padding: 16px 8px;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-brand-row {
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 0 12px;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-brand-text,
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-nav-label,
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-nav-link span,
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-user-meta,
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-signout-btn span {
+    display: none;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-collapse-btn svg {
+    transform: rotate(180deg);
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-nav-link,
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-signout-btn {
+    justify-content: center;
+    padding: 9px 0;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-user-row {
+    justify-content: center;
+    padding: 6px 0;
+}
+
+/* Smooth transition for sidebar and content width */
+.mm-sidebar {
+    transition: transform 0.2s ease, width 0.2s ease, padding 0.2s ease;
+}
+
+body.mm-has-sidebar .main,
+body.mm-has-sidebar .main-content,
+body.mm-has-sidebar .chat-main,
+body.mm-has-sidebar .content,
+body.mm-has-sidebar.mm-chat-page {
+    transition: margin-left 0.2s ease, width 0.2s ease;
+}
+
+/* AI Mentor optional right-panel toggle */
+body.mm-has-sidebar.mm-chat-page.mm-panel-hidden .right-panel {
+    display: none !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .chat-area {
+    min-height: 0 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .messages-wrap {
+    min-height: 0 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .right-panel {
+    width: 272px !important;
+    flex: 0 0 272px !important;
 }
 
 .mm-brand img {
@@ -1047,8 +1145,8 @@ body.mm-has-sidebar.mm-chat-page .send-btn {
 }
 
 body.mm-has-sidebar.mm-chat-page .right-panel {
-    width: 300px !important;
-    flex: 0 0 300px !important;
+    width: 272px !important;
+    flex: 0 0 272px !important;
     height: 100vh !important;
     overflow-y: auto !important;
     background: var(--mm-surface) !important;
