@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - MentMinds</title>
-    <style>
-        * {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Login - MentMinds</title>
+    <style>* {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -415,100 +411,72 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <!-- Header -->
-    <div class="header">
-        <a href="/" class="logo">
-            <div class="logo-icon">🎓</div>
+<body><!-- Header -->
+    <div class="header"><a href="index.html" class="logo"><img src="src/images/header-logo.svg" alt="MentMinds" style="width:28px;height:28px;object-fit:contain;">
             <span>MentMinds</span>
         </a>
         <a href="register_enhanced.html" class="header-link">Don't have an account?</a>
     </div>
 
     <!-- Main Container -->
-    <div class="container">
-        <div class="login-card">
-            <div class="welcome-text">
-                <h1>Welcome Back! 👋</h1>
+    <div class="container"><div class="login-card"><div class="welcome-text"><h1>Welcome Back! </h1>
                 <p>Login to continue your journey</p>
             </div>
 
             <!-- Alert Messages -->
-            <div class="alert alert-error" id="errorAlert">
-                <span>⚠️</span>
+            <div class="alert alert-error" id="errorAlert"><span></span>
                 <span id="errorMessage"></span>
             </div>
 
-            <div class="alert alert-success" id="successAlert">
-                <span>✓</span>
+            <div class="alert alert-success" id="successAlert"><span>✓</span>
                 <span id="successMessage"></span>
             </div>
 
-            <div class="alert alert-warning" id="warningAlert">
-                <span>ℹ️</span>
+            <div class="alert alert-warning" id="warningAlert"><span>ℹ</span>
                 <span id="warningMessage"></span>
             </div>
 
             <!-- Login Form -->
-            <form id="loginForm" novalidate>
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <span class="input-icon">📧</span>
-                    <input type="email" id="email" placeholder="your-email@example.com" required autocomplete="email">
-                    <div class="field-error">Please enter a valid email</div>
+            <form id="loginForm" novalidate><div class="form-group"><label for="email">Email Address</label>
+                    <span class="input-icon"></span>
+                    <input type="email" id="email" placeholder="your-email@example.com" required autocomplete="email"><div class="field-error">Please enter a valid email</div>
                 </div>
 
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <span class="input-icon">🔒</span>
-                    <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password">
-                    <span class="password-toggle" onclick="togglePassword()">👁️</span>
+                <div class="form-group"><label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password"><span class="password-toggle" id="passwordToggle" onclick="togglePassword()">Show</span>
                     <div class="field-error">Please enter your password</div>
                 </div>
 
-                <div class="form-options">
-                    <label class="remember-me">
-                        <input type="checkbox" id="rememberMe">
-                        <span>Remember me</span>
+                <div class="form-options"><label class="remember-me"><input type="checkbox" id="rememberMe"><span>Remember me</span>
                     </label>
                     <a href="forgot-password.html" class="forgot-link">Forgot password?</a>
                 </div>
 
-                <button type="submit" class="btn-login" id="loginBtn">
-                    <span class="btn-text">Login</span>
+                <button type="submit" class="btn-login" id="loginBtn"><span class="btn-text">Login</span>
                     <span class="spinner"></span>
                 </button>
             </form>
 
             <div class="divider">or continue with</div>
 
-            <div class="social-login">
-                <button class="social-btn" onclick="socialLogin('google')">
-                    <span>🔍</span>
-                    <span>Google</span>
-                </button>
-                <button class="social-btn" onclick="socialLogin('linkedin')">
-                    <span>💼</span>
-                    <span>LinkedIn</span>
-                </button>
+            <div class="social-login"><button type="button" class="social-btn" onclick="socialLogin('google')">Google</button>
+                <button type="button" class="social-btn" onclick="socialLogin('linkedin')">LinkedIn</button>
             </div>
 
-            <div class="signup-link">
-                Don't have an account? <a href="register_enhanced.html">Sign up</a>
+            <div class="signup-link">Don't have an account? <a href="register_enhanced.html">Sign up</a>
             </div>
         </div>
     </div>
 
     <!-- Footer -->
-    <div class="footer">
-        <a href="#">Terms of Service</a>
+    <div class="footer"><a href="#">Terms of Service</a>
         <span>•</span>
         <a href="#">Privacy Policy</a>
     </div>
 
-    <script>
-        // Configuration
+    <script>// Configuration
         
         // ── API URL helper ──────────────────────────────────────────────
         // Configured via js/config.js (window.MENTMINDS_API_URL)
@@ -553,7 +521,10 @@
 
         function togglePassword() {
             const field = passwordInput;
-            field.type = field.type === 'password' ? 'text' : 'password';
+            const showing = field.type === 'password';
+            field.type = showing ? 'text' : 'password';
+            const toggle = document.getElementById('passwordToggle');
+            if (toggle) toggle.textContent = showing ? 'Hide' : 'Show';
         }
 
         async function handleLogin(e) {
@@ -590,7 +561,13 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.detail || 'Login failed');
+                    let msg = 'Login failed';
+                    if (typeof data.detail === 'string') {
+                        msg = data.detail;
+                    } else if (Array.isArray(data.detail) && data.detail.length) {
+                        msg = data.detail.map(item => item.msg || JSON.stringify(item)).join('. ');
+                    }
+                    throw new Error(msg);
                 }
 
                 // Save tokens

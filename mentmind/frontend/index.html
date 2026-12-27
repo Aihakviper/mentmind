@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MentMinds - Connect. Learn. Grow.</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>MentMinds - Connect. Learn. Grow.</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;
@@ -172,99 +168,72 @@
             .nav-links{display:none}
         }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- Navbar -->
-<nav>
-    <a class="nav-logo" href="index.html">
-        <div class="logo-icon">🎓</div>
+<body><!-- Navbar -->
+<nav><a class="nav-logo" href="index.html"><img src="src/images/header-logo.svg" alt="MentMinds" style="width:28px;height:28px;object-fit:contain;">
         MentMinds
     </a>
-    <ul class="nav-links">
-        <li><a href="#how-it-works">How It Works</a></li>
+    <ul class="nav-links"><li><a href="#how-it-works">How It Works</a></li>
         <li><a href="#impact">Impact</a></li>
         <li><a href="#stories">Success Stories</a></li>
         <li><a href="opportunities.html">Opportunities</a></li>
     </ul>
-    <div class="nav-actions">
-        <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
-        <button class="btn-join" onclick="window.location.href='register_enhanced.html'">
-            Join MentMinds
+    <div class="nav-actions"><button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+        <button class="btn-join" onclick="window.location.href='register_enhanced.html'">Join MentMinds
         </button>
     </div>
 </nav>
 
 <!-- Hero -->
-<div class="hero">
-    <div class="hero-content">
-        <div class="hero-badge">✨ AI-Powered Mentorship for the Next Generation</div>
-        <h1>Connect.<br>Learn.<br>Grow.</h1>
+<div class="hero"><div class="hero-content"><div class="hero-badge">AI-Powered Mentorship for the Next Generation</div>
+        <h1>Connect. Learn. Grow.</h1>
         <p>MentMinds is a community-driven hub empowering youth through structured mentorship,
            global resources, and AI-guided career paths.</p>
-        <div class="hero-actions">
-            <a class="btn-hero-primary" href="register_enhanced.html">
-                🚀 Join as Mentee
+        <div class="hero-actions"><a class="btn-hero-primary" href="register_enhanced.html">Join as Mentee
             </a>
-            <a class="btn-hero-secondary" href="register_enhanced.html">
-                🎓 Become a Mentor
+            <a class="btn-hero-secondary" href="register_enhanced.html">Become a Mentor
             </a>
         </div>
     </div>
-    <div class="hero-image">
-        <div class="hero-img-wrap">
-            <div class="hero-img-icon">👥</div>
-            <div class="hero-img-overlay"></div>
+    <div class="hero-image"><div class="hero-img-wrap" style="overflow:hidden;border-radius:16px;border:1px solid var(--mm-border);background:var(--mm-surface);"><img src="src/images/1.jpg" alt="Mentors and mentees collaborating" style="width:100%;height:100%;object-fit:cover;display:block;">
         </div>
     </div>
 </div>
 
 <!-- Stats strip -->
-<div class="stats-section" id="impact">
-    <div class="stats-inner">
-        <div class="stat-item">
-            <div class="stat-num" id="statMentees">0</div>
+<div class="stats-section" id="impact"><div class="stats-inner"><div class="stat-item"><div class="stat-num" id="statMentees">0</div>
             <div class="stat-label">Active Mentees</div>
         </div>
-        <div class="stat-item">
-            <div class="stat-num" id="statMentors">0</div>
+        <div class="stat-item"><div class="stat-num" id="statMentors">0</div>
             <div class="stat-label">Expert Mentors</div>
         </div>
-        <div class="stat-item">
-            <div class="stat-num" id="statSuccess">0%</div>
+        <div class="stat-item"><div class="stat-num" id="statSuccess">0%</div>
             <div class="stat-label">Success Rate</div>
         </div>
-        <div class="stat-item">
-            <div class="stat-num" id="statPartners">0</div>
+        <div class="stat-item"><div class="stat-num" id="statPartners">0</div>
             <div class="stat-label">Partner Orgs</div>
         </div>
     </div>
 </div>
 
 <!-- How it works -->
-<div class="section" id="how-it-works">
-    <div class="section-header">
-        <h2>Your Path to Success</h2>
+<div class="section" id="how-it-works"><div class="section-header"><h2>Your Path to Success</h2>
         <p>Four simple steps to start your journey with MentMinds</p>
     </div>
-    <div class="steps-grid">
-        <div class="step-item">
-            <div class="step-icon-wrap">👤</div>
+    <div class="steps-grid"><div class="step-item"><div class="step-icon-wrap" style="font-size:16px;font-weight:700;color:var(--mm-primary);">01</div>
             <div class="step-title">Sign Up</div>
             <div class="step-desc">Create your profile and get your unique Member ID.</div>
         </div>
-        <div class="step-item">
-            <div class="step-icon-wrap">🤖</div>
+        <div class="step-item"><div class="step-icon-wrap" style="font-size:16px;font-weight:700;color:var(--mm-primary);">02</div>
             <div class="step-title">AI Match</div>
             <div class="step-desc">Our AI suggests mentors based on your goals and skills.</div>
         </div>
-        <div class="step-item">
-            <div class="step-icon-wrap">🤝</div>
+        <div class="step-item"><div class="step-icon-wrap" style="font-size:16px;font-weight:700;color:var(--mm-primary);">03</div>
             <div class="step-title">Connect</div>
             <div class="step-desc">Join active classrooms and start 1-on-1 sessions.</div>
         </div>
-        <div class="step-item">
-            <div class="step-icon-wrap">📈</div>
+        <div class="step-item"><div class="step-icon-wrap" style="font-size:16px;font-weight:700;color:var(--mm-primary);">04</div>
             <div class="step-title">Grow</div>
             <div class="step-desc">Track progress, earn badges, and share your story.</div>
         </div>
@@ -272,41 +241,30 @@
 </div>
 
 <!-- Community stories -->
-<div class="stories-section" id="stories">
-    <div class="stories-inner">
-        <div class="stories-header">
-            <div>
-                <h2>Community Stories</h2>
+<div class="stories-section" id="stories"><div class="stories-inner"><div class="stories-header"><div><h2>Community Stories</h2>
                 <p>Real impact from our global community of changemakers</p>
             </div>
-            <a class="view-all-link" href="#">→ View All Stories</a>
+            <a class="view-all-link" href="#">View All Stories</a>
         </div>
-        <div class="stories-grid">
-            <div class="story-card">
-                <div class="story-img">👩‍💻</div>
-                <div class="story-body">
-                    <div class="story-name">Sarah Jenkins</div>
+        <div class="stories-grid"><div class="story-card"><div class="story-img" style="overflow:hidden;"><img src="src/images/2.jpg" alt="Sarah Jenkins" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
+                <div class="story-body"><div class="story-name">Sarah Jenkins</div>
                     <div class="story-quote">MentMinds connected me with a Senior Dev who helped
                         me land my first role at a Fortune 500.</div>
-                    <span class="story-tag tag-tech">★ Tech Mentee</span>
+                    <span class="story-tag tag-tech">Tech Mentee</span>
                 </div>
             </div>
-            <div class="story-card">
-                <div class="story-img">👨‍🔬</div>
-                <div class="story-body">
-                    <div class="story-name">David Chen</div>
+            <div class="story-card"><div class="story-img" style="overflow:hidden;"><img src="src/images/3.jpg" alt="David Chen" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
+                <div class="story-body"><div class="story-name">David Chen</div>
                     <div class="story-quote">The AI career guidance pointed me toward sustainable
                         energy. I'm now leading a local project.</div>
-                    <span class="story-tag tag-impact">★ Impact Leader</span>
+                    <span class="story-tag tag-impact">Impact Leader</span>
                 </div>
             </div>
-            <div class="story-card">
-                <div class="story-img">👩‍🏫</div>
-                <div class="story-body">
-                    <div class="story-name">Elena Rodriguez</div>
+            <div class="story-card"><div class="story-img" style="overflow:hidden;"><img src="src/images/4.jpg" alt="Elena Rodriguez" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
+                <div class="story-body"><div class="story-name">Elena Rodriguez</div>
                     <div class="story-quote">Being a mentor here is incredibly rewarding.
                         The structured tools make sharing knowledge easy.</div>
-                    <span class="story-tag tag-mentor">★ Expert Mentor</span>
+                    <span class="story-tag tag-mentor">Expert Mentor</span>
                 </div>
             </div>
         </div>
@@ -314,60 +272,45 @@
 </div>
 
 <!-- CTA -->
-<div class="cta-section">
-    <div class="cta-inner">
-        <h2>Ready to unlock your potential?</h2>
+<div class="cta-section"><div class="cta-inner"><h2>Ready to unlock your potential?</h2>
         <p>Join thousands of youth and professionals growing together.</p>
-        <div class="cta-actions">
-            <a class="btn-cta btn-cta-primary" href="register_enhanced.html">Get Started Now</a>
+        <div class="cta-actions"><a class="btn-cta btn-cta-primary" href="register_enhanced.html">Get Started Now</a>
             <a class="btn-cta btn-cta-outline" href="register_enhanced.html">Contact Partners</a>
         </div>
     </div>
 </div>
 
 <!-- Footer -->
-<footer>
-    <div class="footer-inner">
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <div class="logo-wrap">
-                    <div class="logo-icon">🎓</div>
+<footer><div class="footer-inner"><div class="footer-grid"><div class="footer-brand"><div class="logo-wrap"><img src="src/images/header-logo.svg" alt="MentMinds" style="width:28px;height:28px;object-fit:contain;">
                     MentMinds
                 </div>
                 <p>Empowering the next generation of African professionals through AI-powered mentorship.</p>
             </div>
-            <div class="footer-col">
-                <h4>Platform</h4>
-                <ul>
-                    <li><a href="dashboard.html">Dashboard</a></li>
+            <div class="footer-col"><h4>Platform</h4>
+                <ul><li><a href="dashboard.html">Dashboard</a></li>
                     <li><a href="discovery.html">Find Mentors</a></li>
                     <li><a href="classrooms.html">Classrooms</a></li>
                     <li><a href="opportunities.html">Opportunities</a></li>
                     <li><a href="forum.html">Community</a></li>
                 </ul>
             </div>
-            <div class="footer-col">
-                <h4>Company</h4>
-                <ul>
-                    <li><a href="#">About Us</a></li>
+            <div class="footer-col"><h4>Company</h4>
+                <ul><li><a href="#">About Us</a></li>
                     <li><a href="#">Careers</a></li>
                     <li><a href="#">Blog</a></li>
                     <li><a href="#">Press Kit</a></li>
                 </ul>
             </div>
-            <div class="footer-col">
-                <h4>Support</h4>
-                <ul>
-                    <li><a href="#">Help Centre</a></li>
+            <div class="footer-col"><h4>Support</h4>
+                <ul><li><a href="#">Help Centre</a></li>
                     <li><a href="#">Privacy Policy</a></li>
                     <li><a href="#">Terms of Service</a></li>
                     <li><a href="#">Contact Us</a></li>
                 </ul>
             </div>
         </div>
-        <div class="footer-bottom">
-            <span>© 2024 MentMinds. All rights reserved.</span>
-            <span>Made with ❤️ for African Youth</span>
+        <div class="footer-bottom"><span>© 2026 MentMinds. All rights reserved.</span>
+            <span>Built for African Youth</span>
         </div>
     </div>
 </footer>
@@ -388,7 +331,7 @@ const observer = new IntersectionObserver(entries => {
     entries.forEach(e => {
         if (e.isIntersecting && !e.target.dataset.animated) {
             e.target.dataset.animated = '1';
-            animateCount(document.getElementById('statMentees'), 12000, 'K+'.replace('K+', 'K+'));
+            animateCount(document.getElementById('statMentees'), 12000, '+');
             animateCount(document.getElementById('statMentors'), 850, '+');
             animateCount(document.getElementById('statSuccess'), 94, '%');
             animateCount(document.getElementById('statPartners'), 50, '+');

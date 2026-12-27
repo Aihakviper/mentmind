@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Community Forum - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Community Forum - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;--error:#ef4444;
@@ -190,53 +186,40 @@
         @media(max-width:1024px){.main{grid-template-columns:1fr}.right-col{display:none}}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- Sidebar -->
-<div class="sidebar">
-    <div class="logo"><div class="logo-icon">🎓</div>MentMinds</div>
-    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon">🎓</span>Classrooms</a>
-    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon">👥</span>Mentors</a>
-    <a class="nav-item active" href="forum.html"><span class="nav-icon">💬</span>Discussions</a>
-    <a class="nav-item" id="aiMentorLink" href="ai_mentor.html"><span class="nav-icon">🤖</span>AI Assistant</a>
-    <a class="nav-item" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
-    <a class="nav-item" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
-    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%">
-        <span class="nav-icon">🚪</span>Logout
+<body><!-- Sidebar -->
+<div class="sidebar"><div class="logo"><div class="logo-icon"></div>MentMinds</div>
+    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon"></span>Classrooms</a>
+    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon"></span>Mentors</a>
+    <a class="nav-item active" href="forum.html"><span class="nav-icon"></span>Discussions</a>
+    <a class="nav-item" id="aiMentorLink" href="ai_mentor.html"><span class="nav-icon"></span>AI Assistant</a>
+    <a class="nav-item" href="resources.html"><span class="nav-icon"></span>Resources</a>
+    <a class="nav-item" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%"><span class="nav-icon"></span>Logout
     </button>
-    <div class="sidebar-footer">
-        <div class="s-avatar" id="sAvatar">JD</div>
-        <div class="s-info">
-            <div class="s-name" id="sName">Loading...</div>
+    <div class="sidebar-footer"><div class="s-avatar" id="sAvatar">JD</div>
+        <div class="s-info"><div class="s-name" id="sName">Loading...</div>
             <div class="s-id" id="sId">ID: MM-0000</div>
         </div>
     </div>
 </div>
 
 <!-- Main -->
-<div class="main">
-    <!-- Left column -->
-    <div class="left-col">
-        <!-- Header -->
-        <div class="page-header">
-            <div>
-                <h1>Community Forum</h1>
+<div class="main"><!-- Left column -->
+    <div class="left-col"><!-- Header -->
+        <div class="page-header"><div><h1>Community Forum</h1>
                 <p>Connect with fellow mentees and share knowledge.</p>
             </div>
-            <div class="header-right">
-                <div class="search-bar">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="searchInput" placeholder="Search discussions...">
-                </div>
+            <div class="header-right"><div class="search-bar"><span class="search-icon"></span>
+                    <input type="text" id="searchInput" placeholder="Search discussions..."></div>
                 <button class="btn-new" onclick="openModal()">+ New Topic</button>
             </div>
         </div>
 
         <!-- Category tabs -->
-        <div class="cat-tabs">
-            <button class="cat-tab active" data-cat="">All Topics</button>
+        <div class="cat-tabs"><button class="cat-tab active" data-cat="">All Topics</button>
             <button class="cat-tab" data-cat="Career Advice">Career Advice</button>
             <button class="cat-tab" data-cat="Technical Skills">Technical Skills</button>
             <button class="cat-tab" data-cat="Soft Skills">Soft Skills</button>
@@ -246,24 +229,18 @@
         <!-- Topics -->
         <div id="loadingState" class="loading"><div class="spinner"></div><p>Loading discussions...</p></div>
         <div id="topicsList"></div>
-        <div id="emptyState" class="empty" style="display:none">
-            <div style="font-size:2.5rem;margin-bottom:.75rem">💬</div>
+        <div id="emptyState" class="empty" style="display:none"><div style="font-size:2.5rem;margin-bottom:.75rem"></div>
             <p>No topics found. Be the first to start a discussion!</p>
         </div>
     </div>
 
     <!-- Right column -->
-    <div class="right-col">
-        <!-- Community Impact -->
-        <div class="widget impact-widget">
-            <div class="impact-header">Community Impact</div>
-            <div class="impact-stats">
-                <div>
-                    <div class="impact-stat-val">12.4k</div>
+    <div class="right-col"><!-- Community Impact -->
+        <div class="widget impact-widget"><div class="impact-header">Community Impact</div>
+            <div class="impact-stats"><div><div class="impact-stat-val">12.4k</div>
                     <div class="impact-stat-lbl">Members</div>
                 </div>
-                <div>
-                    <div class="impact-stat-val">850+</div>
+                <div><div class="impact-stat-val">850+</div>
                     <div class="impact-stat-lbl">Mentors</div>
                 </div>
             </div>
@@ -271,17 +248,14 @@
         </div>
 
         <!-- Trending -->
-        <div class="widget">
-            <div class="widget-header">🔥 Trending Now</div>
+        <div class="widget"><div class="widget-header">Trending Now</div>
             <div id="trendingList"></div>
             <div class="view-all-btn" onclick="loadTopics()">View All Trending</div>
         </div>
 
         <!-- AI Mentor Tip -->
-        <div class="widget ai-tip">
-            <div class="ai-tip-header">✨ AI Mentor Tip</div>
-            <div class="ai-tip-text">
-                When asking for career advice, try to be specific about your current skills
+        <div class="widget ai-tip"><div class="ai-tip-header">AI Mentor Tip</div>
+            <div class="ai-tip-text">When asking for career advice, try to be specific about your current skills
                 and long-term goals. This helps mentors provide more actionable feedback.
             </div>
         </div>
@@ -289,29 +263,21 @@
 </div>
 
 <!-- New Topic Modal -->
-<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
-    <div class="modal">
-        <div class="modal-title">📝 Start a New Discussion</div>
-        <div class="form-group">
-            <label>Title</label>
-            <input type="text" id="topicTitle" placeholder="What's your question or topic?">
-        </div>
-        <div class="form-group">
-            <label>Category</label>
-            <select id="topicCategory">
-                <option value="General">General</option>
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)"><div class="modal"><div class="modal-title">Start a New Discussion</div>
+        <div class="form-group"><label>Title</label>
+            <input type="text" id="topicTitle" placeholder="What's your question or topic?"></div>
+        <div class="form-group"><label>Category</label>
+            <select id="topicCategory"><option value="General">General</option>
                 <option value="Career Advice">Career Advice</option>
                 <option value="Technical Skills">Technical Skills</option>
                 <option value="Soft Skills">Soft Skills</option>
                 <option value="Scholarships">Scholarships</option>
             </select>
         </div>
-        <div class="form-group">
-            <label>Description</label>
+        <div class="form-group"><label>Description</label>
             <textarea id="topicBody" placeholder="Share more details about your question or topic..."></textarea>
         </div>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button>
             <button class="btn-submit" id="submitBtn" onclick="createTopic()">Post Discussion</button>
         </div>
     </div>
@@ -402,7 +368,7 @@ async function loadTopics() {
 
     } catch {
         document.getElementById('loadingState').innerHTML =
-            '<p style="color:var(--error)">⚠️ Failed to load discussions.</p>';
+            '<p style="color:var(--error)">Failed to load discussions.</p>';
     }
 }
 
@@ -415,8 +381,7 @@ async function loadTrending() {
 
         const data = await r.json();
         document.getElementById('trendingList').innerHTML = data.map(t => `
-            <div class="trending-item" onclick="openTopic(${t.id})">
-                <div class="trending-title">${t.title}</div>
+            <div class="trending-item" onclick="openTopic(${t.id})"><div class="trending-title">${t.title}</div>
                 <div class="trending-replies">↗ ${t.reply_count} replies</div>
             </div>
         `).join('');
@@ -440,12 +405,8 @@ function renderTopics(list) {
         const badgeClass = CAT_BADGE[t.category] || 'badge-general';
 
         return `
-        <div class="topic-card" onclick="openTopic(${t.id})">
-            <div class="topic-header">
-                <div class="topic-author">
-                    <div class="author-avatar" style="background:${AVATAR_COLORS[colorIdx]}">${initials}</div>
-                    <div class="author-info">
-                        <div class="author-name">${t.author.full_name}</div>
+        <div class="topic-card" onclick="openTopic(${t.id})"><div class="topic-header"><div class="topic-author"><div class="author-avatar" style="background:${AVATAR_COLORS[colorIdx]}">${initials}</div>
+                    <div class="author-info"><div class="author-name">${t.author.full_name}</div>
                         <div class="post-time">${t.time_ago}</div>
                     </div>
                 </div>
@@ -453,16 +414,13 @@ function renderTopics(list) {
             </div>
             <div class="topic-title">${t.title}</div>
             <div class="topic-body">${t.body}</div>
-            <div class="topic-footer">
-                <div class="topic-stats">
-                    <span class="stat">💬 ${t.reply_count}</span>
+            <div class="topic-footer"><div class="topic-stats"><span class="stat">${t.reply_count} ${t.reply_count === 1 ? 'reply' : 'replies'}</span>
                     <button class="like-btn ${t.liked_by_me ? 'liked' : ''}"
-                            onclick="toggleLike(event,${t.id})" id="like-${t.id}">
-                        ♥ <span id="lc-${t.id}">${t.like_count}</span>
+                            onclick="toggleLike(event,${t.id})" id="like-${t.id}"><span id="lc-${t.id}">${t.like_count}</span> likes
                     </button>
-                    <span class="stat">👁 ${t.views}</span>
+                    <span class="stat">${t.views} views</span>
                 </div>
-                <button class="join-btn" onclick="openTopic(${t.id},event)">💬 Join Discussion</button>
+                <button class="join-btn" onclick="openTopic(${t.id},event)">Join Discussion</button>
             </div>
         </div>`;
     }).join('');
@@ -510,7 +468,7 @@ async function createTopic() {
         const data = await r.json();
 
         if (r.ok) {
-            showToast('Discussion posted! 🎉', 'success');
+            showToast('Discussion posted! ', 'success');
             closeModal();
             document.getElementById('topicTitle').value = '';
             document.getElementById('topicBody').value  = '';
@@ -548,5 +506,6 @@ function goDashboard(e) {
         : 'dashboard.html';
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

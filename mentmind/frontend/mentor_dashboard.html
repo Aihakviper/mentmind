@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mentor Dashboard - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mentor Dashboard - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;--error:#ef4444;
@@ -181,206 +177,144 @@
         @media(max-width:900px){.content-grid{grid-template-columns:1fr}}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- ── Sidebar ── -->
-<div class="sidebar">
-    <div class="logo">
-        <div class="logo-icon">🎓</div>
+<body><!-- ── Sidebar ── -->
+<div class="sidebar"><div class="logo"><div class="logo-icon"></div>
         MentMinds
      
     </div>
-    <a class="nav-item active" href="mentor_dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" href="#incomingRequestsCard"><span class="nav-icon">👥</span>My Mentees</a>
-    <a class="nav-item" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
-    <a class="nav-item" href="forum.html"><span class="nav-icon">📈</span>Engagement</a>
-    <a class="nav-item" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
-    <button class="logout-btn" onclick="logout()" style="margin-top: auto; display: flex; align-items: center; gap: 10px; background: none; border: none; color: var(--error); cursor: pointer; padding: 1rem; font-weight: 600;">
-        <span>🚪</span> Logout
+    <a class="nav-item active" href="mentor_dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="#incomingRequestsCard"><span class="nav-icon"></span>My Mentees</a>
+    <a class="nav-item" href="resources.html"><span class="nav-icon"></span>Resources</a>
+    <a class="nav-item" href="forum.html"><span class="nav-icon"></span>Engagement</a>
+    <a class="nav-item" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+    <button class="logout-btn" onclick="logout()" style="margin-top: auto; display: flex; align-items: center; gap: 10px; background: none; border: none; color: var(--error); cursor: pointer; padding: 1rem; font-weight: 600;"><span></span> Logout
     </button>
-    <div class="sidebar-footer">
-        <div class="avatar" id="sidebarAvatar">JD</div>
-        <div class="footer-info">
-            <div class="footer-name" id="sidebarName">Loading...</div>
+    <div class="sidebar-footer"><div class="avatar" id="sidebarAvatar">JD</div>
+        <div class="footer-info"><div class="footer-name" id="sidebarName">Loading...</div>
             <div class="footer-id" id="sidebarId">ID: MM-0000</div>
         </div>
-       <nav style="display:flex; flex-direction:column; gap:0.5rem; flex-grow:1;">
-        </nav>
+       <nav style="display:flex; flex-direction:column; gap:0.5rem; flex-grow:1;"></nav>
   
     </div>
 </div>
 
 <!-- ── Main ── -->
-<div class="main">
-
-    <!-- Loading -->
-    <div id="loadingState" class="loading">
-        <div class="spinner"></div>
+<div class="main"><!-- Loading -->
+    <div id="loadingState" class="loading"><div class="spinner"></div>
         <p>Loading your dashboard...</p>
     </div>
 
     <!-- Dashboard content -->
-    <div id="dashboardContent" style="display:none">
-
-        <!-- Header -->
-        <div class="page-header">
-            <div>
-                <h1 id="pageTitle">Mentor Dashboard</h1>
+    <div id="dashboardContent" style="display:none"><!-- Header -->
+        <div class="page-header"><div><h1 id="pageTitle">Mentor Dashboard</h1>
                 <p id="pageSubtitle">Welcome back. You have 0 sessions today.</p>
             </div>
-            <div class="header-actions">
-                <button class="btn btn-outline" onclick="focusTool('resourceTitle')">Upload Resource</button>
+            <div class="header-actions"><button class="btn btn-outline" onclick="focusTool('resourceTitle')">Upload Resource</button>
                 <button class="btn btn-primary" onclick="focusTool('courseTitle')">Create Class</button>
             </div>
         </div>
 
         <!-- Stats -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-badge" id="menteeBadge">+2</div>
-                <div class="stat-icon-wrap icon-blue">👥</div>
+        <div class="stats-grid"><div class="stat-card"><div class="stat-badge" id="menteeBadge">+2</div>
+                <div class="stat-icon-wrap icon-blue"></div>
                 <div class="stat-value" id="totalMentees">0</div>
                 <div class="stat-label">Active Mentees</div>
             </div>
-            <div class="stat-card">
-                <div class="stat-badge" id="hoursBadge">+12%</div>
-                <div class="stat-icon-wrap icon-orange">⏱️</div>
+            <div class="stat-card"><div class="stat-badge" id="hoursBadge">+12%</div>
+                <div class="stat-icon-wrap icon-orange">⏱</div>
                 <div class="stat-value" id="totalSessions">0</div>
                 <div class="stat-label">Hours Mentored</div>
             </div>
-            <div class="stat-card">
-                <div class="stat-badge" id="ratingBadge" style="color:var(--warning)">0.2</div>
-                <div class="stat-icon-wrap icon-yellow">⭐</div>
+            <div class="stat-card"><div class="stat-badge" id="ratingBadge" style="color:var(--warning)">+0.2</div>
+                <div class="stat-icon-wrap icon-yellow"></div>
                 <div class="stat-value" id="avgRating">0.0</div>
                 <div class="stat-label">Avg. Rating</div>
             </div>
-            <div class="stat-card">
-                <div class="stat-badge">+4</div>
-                <div class="stat-icon-wrap icon-green">📋</div>
+            <div class="stat-card"><div class="stat-badge">+4</div>
+                <div class="stat-icon-wrap icon-green"></div>
                 <div class="stat-value" id="resourcesShared">0</div>
                 <div class="stat-label">Resources Shared</div>
             </div>
         </div>
 
-        <div class="mentor-tools">
-            <form class="tool-card" id="courseForm">
-                <h3>Create Class</h3>
-                <input id="courseTitle" placeholder="Class title" required>
-                <textarea id="courseDescription" placeholder="What will mentees learn?"></textarea>
-                <select id="courseCategory">
-                    <option value="General">General</option>
+        <div class="mentor-tools"><form class="tool-card" id="courseForm"><h3>Create Class</h3>
+                <input id="courseTitle" placeholder="Class title" required><textarea id="courseDescription" placeholder="What will mentees learn?"></textarea>
+                <select id="courseCategory"><option value="General">General</option>
                     <option value="Design">Design</option>
                     <option value="Engineering">Engineering</option>
                     <option value="Marketing">Marketing</option>
                     <option value="Leadership">Leadership</option>
                 </select>
-                <select id="courseLevel">
-                    <option value="beginner">Beginner</option>
+                <select id="courseLevel"><option value="beginner">Beginner</option>
                     <option value="intermediate">Intermediate</option>
                     <option value="advanced">Advanced</option>
                 </select>
                 <p class="tool-hint">Add one module per line: title | minutes | video URL. Use the upload helper below to upload a video and append its URL automatically.</p>
                 <textarea id="courseModules" placeholder="Intro to Product Thinking | 20 | http://localhost:8000/uploads/videos/example.mp4&#10;Writing a PRD | 35 | https://example.com/prd.mp4"></textarea>
-                <div class="module-video-row">
-                    <input id="moduleVideoTitle" placeholder="Module title for uploaded video">
-                    <input id="moduleVideoDuration" type="number" min="0" placeholder="Minutes">
-                </div>
-                <input id="moduleVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime">
-                <button class="btn btn-outline" type="button" onclick="uploadModuleVideo()">Upload Video to Module List</button>
+                <div class="module-video-row"><input id="moduleVideoTitle" placeholder="Module title for uploaded video"><input id="moduleVideoDuration" type="number" min="0" placeholder="Minutes"></div>
+                <input id="moduleVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><button class="btn btn-outline" type="button" onclick="uploadModuleVideo()">Upload Video to Module List</button>
                 <button class="btn btn-primary" type="submit">Publish Class</button>
             </form>
 
-            <form class="tool-card" id="resourceForm">
-                <h3>Upload Resource</h3>
-                <input id="resourceTitle" placeholder="Title" required>
-                <textarea id="resourceDescription" placeholder="Description"></textarea>
-                <select id="resourceType">
-                    <option value="pdf">PDF</option>
+            <form class="tool-card" id="resourceForm"><h3>Upload Resource</h3>
+                <input id="resourceTitle" placeholder="Title" required><textarea id="resourceDescription" placeholder="Description"></textarea>
+                <select id="resourceType"><option value="pdf">PDF</option>
                     <option value="video">Video</option>
                     <option value="doc">Document</option>
                     <option value="xlsx">Spreadsheet</option>
                     <option value="zip">Archive</option>
                     <option value="other">Other</option>
                 </select>
-                <input id="resourceCategory" placeholder="Category" value="General">
-                <input id="resourceUrl" placeholder="File URL or share link">
-                <button class="btn btn-primary" type="submit">Publish Resource</button>
+                <input id="resourceCategory" placeholder="Category" value="General"><input id="resourceUrl" placeholder="File URL or share link"><button class="btn btn-primary" type="submit">Publish Resource</button>
             </form>
 
-            <form class="tool-card" id="assignmentForm">
-                <h3>Give Assignment</h3>
-                <input id="assignmentTitle" placeholder="Title" required>
-                <select id="assignmentCourse"></select>
+            <form class="tool-card" id="assignmentForm"><h3>Give Assignment</h3>
+                <input id="assignmentTitle" placeholder="Title" required><select id="assignmentCourse"></select>
                 <textarea id="assignmentInstructions" placeholder="Instructions"></textarea>
-                <input id="assignmentDue" type="datetime-local">
-                <input id="assignmentPoints" type="number" min="1" value="100" placeholder="Points">
-                <button class="btn btn-primary" type="submit">Assign to Mentees</button>
+                <input id="assignmentDue" type="datetime-local"><input id="assignmentPoints" type="number" min="1" value="100" placeholder="Points"><button class="btn btn-primary" type="submit">Assign to Mentees</button>
             </form>
 
-            <form class="tool-card" id="quizForm">
-                <h3>Create Quiz</h3>
-                <input id="quizTitle" placeholder="Title" required>
-                <select id="quizCourse"></select>
+            <form class="tool-card" id="quizForm"><h3>Create Quiz</h3>
+                <input id="quizTitle" placeholder="Title" required><select id="quizCourse"></select>
                 <textarea id="quizDescription" placeholder="Description"></textarea>
                 <textarea id="quizQuestions" placeholder="Questions, one per line"></textarea>
-                <input id="quizTimeLimit" type="number" min="1" value="10" placeholder="Time limit">
-                <button class="btn btn-primary" type="submit">Publish Quiz</button>
+                <input id="quizTimeLimit" type="number" min="1" value="10" placeholder="Time limit"><button class="btn btn-primary" type="submit">Publish Quiz</button>
             </form>
         </div>
 
         <!-- Content grid -->
-        <div class="content-grid">
-
-            <!-- Left column -->
-            <div>
-                <!-- Engagement chart -->
-                <div class="card" style="margin-bottom:1.5rem">
-                    <div class="card-header">
-                        <span class="card-title">Mentee Engagement</span>
-                        <div class="chart-filters">
-                            <button class="chart-filter active">Last 7 Days</button>
+        <div class="content-grid"><!-- Left column -->
+            <div><!-- Engagement chart -->
+                <div class="card" style="margin-bottom:1.5rem"><div class="card-header"><span class="card-title">Mentee Engagement</span>
+                        <div class="chart-filters"><button class="chart-filter active">Last 7 Days</button>
                             <button class="chart-filter">Last Month</button>
                         </div>
                     </div>
                     <!-- Simple SVG line chart -->
-                    <div class="chart-line-placeholder">
-                        <svg viewBox="0 0 700 180" preserveAspectRatio="none">
-                            <defs>
-                                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%"   stop-color="#667eea" stop-opacity=".3"/>
-                                    <stop offset="100%" stop-color="#667eea" stop-opacity="0"/>
-                                </linearGradient>
+                    <div class="chart-line-placeholder"><svg viewBox="0 0 700 180" preserveAspectRatio="none"><defs><linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%"   stop-color="#667eea" stop-opacity=".3"/><stop offset="100%" stop-color="#667eea" stop-opacity="0"/></linearGradient>
                             </defs>
                             <!-- Fill -->
-                            <path id="chartFill" fill="url(#chartGrad)"/>
-                            <!-- Line -->
+                            <path id="chartFill" fill="url(#chartGrad)"/><!-- Line -->
                             <path id="chartLine" fill="none" stroke="#667eea" stroke-width="2.5"
-                                  stroke-linecap="round" stroke-linejoin="round"/>
-                            <!-- Dots -->
-                            <g id="chartDots" fill="#667eea"/>
-                        </svg>
+                                  stroke-linecap="round" stroke-linejoin="round"/><!-- Dots -->
+                            <g id="chartDots" fill="#667eea"/></svg>
                     </div>
                     <div class="chart-labels" id="chartLabels"></div>
                 </div>
 
                 <!-- Resources -->
-                <div class="card">
-                    <div class="card-header">
-                        <span class="card-title">Recently Uploaded Resources</span>
-                        <a class="view-all" href="#">View All</a>
+                <div class="card"><div class="card-header"><span class="card-title">Recently Uploaded Resources</span>
+                        <a class="view-all" href="resources.html">View All</a>
                     </div>
-                    <div class="resource-item">
-                        <div class="resource-icon res-pdf">📄</div>
-                        <div>
-                            <div class="resource-name">Case Study Template.pdf</div>
+                    <div class="resource-item"><div class="resource-icon res-pdf">PDF</div>
+                        <div><div class="resource-name">Case Study Template.pdf</div>
                             <div class="resource-meta">Shared with 8 mentees</div>
                         </div>
                     </div>
-                    <div class="resource-item">
-                        <div class="resource-icon res-video">🎬</div>
-                        <div>
-                            <div class="resource-name">Portfolio Review Session #4</div>
+                    <div class="resource-item"><div class="resource-icon res-video">VID</div>
+                        <div><div class="resource-name">Portfolio Review Session #4</div>
                             <div class="resource-meta">Recorded 2 days ago</div>
                         </div>
                     </div>
@@ -388,48 +322,35 @@
             </div>
 
             <!-- Right column -->
-            <div>
-                <!-- Incoming Mentorship Requests -->
-                <div class="card" id="incomingRequestsCard" style="margin-bottom:1.25rem">
-                    <div class="card-header">
-                        <span class="card-title">Incoming Requests <span class="req-badge" id="pendingRequestsBadge">0</span></span>
+            <div><!-- Incoming Mentorship Requests -->
+                <div class="card" id="incomingRequestsCard" style="margin-bottom:1.25rem"><div class="card-header"><span class="card-title">Incoming Requests <span class="req-badge" id="pendingRequestsBadge">0</span></span>
                         <button class="mini-edit" type="button" onclick="loadIncomingRequests()">Refresh</button>
                     </div>
-                    <div class="mini-list" id="incomingRequestsList">
-                        <p class="tool-hint">Loading requests...</p>
+                    <div class="mini-list" id="incomingRequestsList"><p class="tool-hint">Loading requests...</p>
                     </div>
                 </div>
 
                 <!-- Active mentees -->
-                <div class="card" style="margin-bottom:1.25rem">
-                    <div class="card-header">
-                        <span class="card-title">Active Mentees</span>
+                <div class="card" style="margin-bottom:1.25rem"><div class="card-header"><span class="card-title">Active Mentees</span>
                         <a class="view-all" href="#incomingRequestsCard">View All</a>
                     </div>
-                    <div id="menteeList">
-                        <p class="tool-hint">No accepted mentees yet.</p>
+                    <div id="menteeList"><p class="tool-hint">No accepted mentees yet.</p>
                     </div>
                 </div>
 
                 <!-- AI Insights -->
-                <div class="ai-card">
-                    <div class="ai-card-title">✨ AI Insights</div>
-                    <div class="ai-text" id="aiInsight">
-                        Loading insights for your mentees...
+                <div class="ai-card"><div class="ai-card-title">AI Insights</div>
+                    <div class="ai-text" id="aiInsight">Loading insights for your mentees...
                     </div>
                     <button class="btn-generate" onclick="generateMessage()">Generate Message</button>
                 </div>
 
-                <div class="card" style="margin-top:1.25rem">
-                    <div class="card-header">
-                        <span class="card-title">Your Classes</span>
+                <div class="card" style="margin-top:1.25rem"><div class="card-header"><span class="card-title">Your Classes</span>
                     </div>
                     <div class="mini-list" id="mentorCourses"></div>
                 </div>
 
-                <div class="card" style="margin-top:1.25rem">
-                    <div class="card-header">
-                        <span class="card-title">Assignments & Quizzes</span>
+                <div class="card" style="margin-top:1.25rem"><div class="card-header"><span class="card-title">Assignments & Quizzes</span>
                     </div>
                     <div class="mini-list" id="mentorTasks"></div>
                 </div>
@@ -441,8 +362,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
-    const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
+<script>const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
     let mentorCourses = [];
     let mentorAssignments = [];
     let mentorQuizzes = [];
@@ -485,10 +405,9 @@
 
         } catch (err) {
             document.getElementById('loadingState').innerHTML =
-                `<p style="color:var(--error)">⚠️ ${err.message}</p>
+                `<p style="color:var(--error)">${err.message}</p>
                  <button onclick="location.reload()" style="margin-top:1rem;padding:.5rem 1rem;
-                 background:var(--primary);border:none;border-radius:8px;color:#fff;cursor:pointer">
-                 Retry</button>`;
+                 background:var(--primary);border:none;border-radius:8px;color:#fff;cursor:pointer">Retry</button>`;
         }
     });
 
@@ -542,16 +461,13 @@
                 : '<div class="req-msg" style="color:var(--text-muted);font-style:italic">No intro message provided.</div>';
 
             const actionsHtml = req.status === 'pending'
-                ? `<div class="req-actions">
-                        <button class="btn-accept" type="button" onclick="respondToRequest(${req.id}, 'accepted', this)">Accept</button>
+                ? `<div class="req-actions"><button class="btn-accept" type="button" onclick="respondToRequest(${req.id}, 'accepted', this)">Accept</button>
                         <button class="btn-decline" type="button" onclick="respondToRequest(${req.id}, 'declined', this)">Decline</button>
                    </div>`
                 : `<span class="req-status ${escapeHtml(req.status)}">${escapeHtml(req.status)}</span>`;
 
             return `
-                <div class="req-item">
-                    <div class="req-head">
-                        <div class="req-name">${escapeHtml(req.mentee_name)}</div>
+                <div class="req-item"><div class="req-head"><div class="req-name">${escapeHtml(req.mentee_name)}</div>
                         <div class="req-date">${escapeHtml(dateStr)}</div>
                     </div>
                     ${msgHtml}
@@ -579,10 +495,8 @@
                 .slice(0, 2)
                 .toUpperCase();
             return `
-                <div class="mentee-item">
-                    <div class="mentee-avatar">${escapeHtml(initials)}</div>
-                    <div class="mentee-info">
-                        <div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
+                <div class="mentee-item"><div class="mentee-avatar">${escapeHtml(initials)}</div>
+                    <div class="mentee-info"><div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
                         <div class="mentee-topic">${escapeHtml(req.message || 'Connected mentee')}</div>
                     </div>
                     <div class="mentee-session"><span class="req-status accepted">Connected</span></div>
@@ -744,10 +658,7 @@
 
         document.getElementById('mentorTasks').innerHTML = items.length
             ? items.map(item => `
-                <div class="mini-item">
-                    <div class="mini-row">
-                        <div>
-                            <div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
+                <div class="mini-item"><div class="mini-row"><div><div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
                             <div class="mini-meta">${escapeHtml(item.meta)}</div>
                         </div>
                         <button class="mini-edit" type="button" onclick="${item.type === 'assignment' ? 'editAssignment' : 'editQuiz'}(${item.id})">Edit</button>
@@ -759,10 +670,7 @@
     function renderMentorCourses() {
         document.getElementById('mentorCourses').innerHTML = mentorCourses.length
             ? mentorCourses.map(course => `
-                <div class="mini-item">
-                    <div class="mini-row">
-                        <div>
-                            <div class="mini-title">${escapeHtml(course.title)}</div>
+                <div class="mini-item"><div class="mini-row"><div><div class="mini-title">${escapeHtml(course.title)}</div>
                             <div class="mini-meta">${escapeHtml(course.category || 'General')} · ${escapeHtml(course.level || 'beginner')}</div>
                         </div>
                         <button class="mini-edit" type="button" onclick="editCourse(${course.id})">Edit</button>
@@ -1004,7 +912,7 @@
         // Header
         const first = user.full_name.split(' ')[0];
         document.getElementById('pageSubtitle').textContent =
-            `Welcome back, ${first}. You have ${stats.total_sessions || 0} sessions today.`;
+            `Welcome back, ${first}. ${stats.total_sessions || 0} mentoring sessions completed.`;
 
         // Stats
         document.getElementById('totalMentees').textContent  = stats.total_mentees  || 0;
@@ -1061,8 +969,8 @@
             document.getElementById('aiInsight').textContent =
                 "Hi Alex, I noticed your engagement was lower this week. " +
                 "Let's schedule a quick check-in — I've also shared the " +
-                "'Time Management' resource that might help. Keep it up! 💪";
-            btn.textContent = '✅ Message Generated!';
+                "'Time Management' resource that might help. Keep it up! ";
+            btn.textContent = ' Message Generated!';
             setTimeout(() => { btn.textContent = 'Generate Message'; btn.disabled = false; }, 3000);
         }, 1500);
     }
@@ -1071,5 +979,6 @@
         if (confirm('Logout?')) { localStorage.clear(); window.location.href = 'login.html'; }
     }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

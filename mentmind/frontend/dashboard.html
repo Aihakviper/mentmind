@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - MentMinds</title>
-    <style>
-        * {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Dashboard - MentMinds</title>
+    <style>* {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -585,126 +581,97 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <!-- Sidebar -->
-    <div class="sidebar" id="sidebar">
-        <div class="logo">
-            <div class="logo-icon">🎓</div>
+<body><!-- Sidebar -->
+    <div class="sidebar" id="sidebar"><div class="logo"><div class="logo-icon"></div>
             <span>MentMinds</span>
         </div>
 
-        <div class="menu-section">
-            <div class="menu-label">MENU</div>
-            <a href="dashboard.html" class="menu-item active">
-                <span class="menu-item-icon">📊</span>
+        <div class="menu-section"><div class="menu-label">MENU</div>
+            <a href="dashboard.html" class="menu-item active"><span class="menu-item-icon"></span>
                 <span>Dashboard</span>
             </a>
-            <a href="classrooms.html" class="menu-item">
-                <span class="menu-item-icon">🎓</span>
+            <a href="classrooms.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>Classrooms</span>
             </a>
-            <a href="resources.html" class="menu-item">
-                <span class="menu-item-icon">📁</span>
+            <a href="resources.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>Resources</span>
             </a>
-            <a href="discovery.html" class="menu-item">
-                <span class="menu-item-icon">🔍</span>
+            <a href="discovery.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>Discovery</span>
             </a>
-            <a class="menu-item" href="opportunities.html">
-                <span class="nav-icon">🌟</span>Opportunities</a>
-            <a href="forum.html" class="menu-item">
-                <span class="menu-item-icon">💬</span>
+            <a class="menu-item" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+            <a href="forum.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>Community Forum</span>
             </a>
-            <a href="ai_mentor.html" class="menu-item">
-                <span class="menu-item-icon">🤖</span>
+            <a href="ai_mentor.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>AI Mentor</span>
             </a>
-            <a href="mentor_matching.html" class="menu-item">
-                <span class="menu-item-icon">✨</span>
+            <a href="mentor_matching.html" class="menu-item"><span class="menu-item-icon"></span>
                 <span>AI Matching</span>
             </a>
         </div>
 
-        <div class="menu-section">
-            <div class="menu-label">PERSONAL</div>
-            <a href="#earnedBadges" class="menu-item">
-                <span class="menu-item-icon">🏆</span>
+        <div class="menu-section"><div class="menu-label">PERSONAL</div>
+            <a href="#earnedBadges" class="menu-item"><span class="menu-item-icon"></span>
                 <span>My Badges</span>
             </a>
-            <a href="#" class="menu-item" onclick="event.preventDefault(); alert('Profile settings page coming soon!');">
-                <span class="menu-item-icon">⚙️</span>
+            <a href="#" class="menu-item" onclick="event.preventDefault(); alert('Profile settings page coming soon!');"><span class="menu-item-icon"></span>
                 <span>Settings</span>
             </a>
-             <a href="#" class="menu-item" onclick="event.preventDefault(); logout();">
-                <span class="menu-item-icon">🚪</span>
+             <a href="#" class="menu-item" onclick="event.preventDefault(); logout();"><span class="menu-item-icon"></span>
                 <span>Logout</span>
             </a>
 
         </div>
 
-        <div class="user-profile">
-            <div class="user-avatar" id="userAvatar">JD</div>
-            <div class="user-info">
-                <div class="user-name" id="userName">Loading...</div>
+        <div class="user-profile"><div class="user-avatar" id="userAvatar">JD</div>
+            <div class="user-info"><div class="user-name" id="userName">Loading...</div>
                 <div class="user-id" id="userId">ID: MM-0000</div>
             </div>
-            <button class="logout-btn" onclick="logout()" title="Logout">🚪</button>
+            <button class="logout-btn" onclick="logout()" title="Logout"></button>
         </div>
     </div>
 
     <!-- Main Content -->
-    <div class="main-content">
-        <!-- Loading State -->
-        <div id="loadingState" class="loading">
-            <div class="spinner-large"></div>
+    <div class="main-content"><!-- Loading State -->
+        <div id="loadingState" class="loading"><div class="spinner-large"></div>
             <p>Loading your dashboard...</p>
         </div>
 
         <!-- Dashboard Content -->
-        <div id="dashboardContent" style="display: none;">
-            <!-- Mobile Header -->
-            <div class="mobile-header">
-                <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+        <div id="dashboardContent" style="display: none;"><!-- Mobile Header -->
+            <div class="mobile-header"><button class="sidebar-toggle" id="sidebarToggle"></button>
                 <div class="mobile-logo">MentMinds</div>
             </div>
 
             <!-- Header -->
-            <div class="dashboard-header">
-                <div class="welcome-section">
-                    <h1 id="welcomeMessage">Welcome back, Jane! </h1>
+            <div class="dashboard-header"><div class="welcome-section"><h1 id="welcomeMessage">Welcome back, Jane! </h1>
                     <p id="progressMessage">You're 80% through your 'UI Design Fundamentals' track.</p>
                 </div>
 
-                <div class="header-actions">
-                    <button class="notification-btn" onclick="alert('No new notifications yet.')" title="Notifications">🔔</button>
-                    <button class="ai-mentor-btn" onclick="window.location.href='ai_mentor.html'">
-                        <span>✨</span>
+                <div class="header-actions"><button class="notification-btn" onclick="alert('No new notifications yet.')" title="Notifications" style="width:auto;padding:0 12px;font-size:13px;">Alerts</button>
+                    <button class="ai-mentor-btn" onclick="window.location.href='ai_mentor.html'"><span></span>
                         <span>Ask AI Mentor</span>
                     </button>
                 </div>
             </div>
 
             <!-- Stats Cards -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon"></div>
+            <div class="stats-grid"><div class="stat-card"><div class="stat-icon"></div>
                     <div class="stat-value" id="learningHours">0h</div>
                     <div class="stat-label">Learning Hours</div>
                     <div class="stat-change" id="hoursChange">+12%</div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon"></div>
+                <div class="stat-card"><div class="stat-icon"></div>
                     <div class="stat-value" id="completedTasks">0</div>
                     <div class="stat-label">Completed Tasks</div>
                     <div class="stat-change" id="tasksChange">+5</div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon"></div>
+                <div class="stat-card"><div class="stat-icon"></div>
                     <div class="stat-value" id="pointsEarned">0</div>
                     <div class="stat-label">Points Earned</div>
                     <div class="stat-change" id="pointsChange">+240</div>
@@ -712,33 +679,23 @@
             </div>
 
             <!-- Main Grid -->
-            <div class="dashboard-grid">
-                <!-- Left Column -->
-                <div>
-                    <!-- Learning Progress -->
-                    <div class="section-card" style="margin-bottom: 1.5rem;">
-                        <div class="section-header">
-                            <h2 class="section-title">Learning Progress</h2>
+            <div class="dashboard-grid"><!-- Left Column -->
+                <div><!-- Learning Progress -->
+                    <div class="section-card" style="margin-bottom: 1.5rem;"><div class="section-header"><h2 class="section-title">Learning Progress</h2>
                             <a href="classrooms.html" class="view-link">View Curriculum</a>
                         </div>
 
-                        <div id="learningProgress">
-                            <!-- Progress items will be inserted here -->
+                        <div id="learningProgress"><!-- Progress items will be inserted here -->
                         </div>
                     </div>
 
                     <!-- Weekly Engagement Chart -->
-                    <div class="section-card">
-                        <div class="section-header">
-                            <h2 class="section-title">Weekly Engagement</h2>
+                    <div class="section-card"><div class="section-header"><h2 class="section-title">Weekly Engagement</h2>
                         </div>
 
-                        <div class="chart-container">
-                            <div class="chart-bars" id="chartBars">
-                                <!-- Chart bars will be inserted here -->
+                        <div class="chart-container"><div class="chart-bars" id="chartBars"><!-- Chart bars will be inserted here -->
                             </div>
-                            <div class="chart-labels">
-                                <div class="chart-label">M</div>
+                            <div class="chart-labels"><div class="chart-label">M</div>
                                 <div class="chart-label">T</div>
                                 <div class="chart-label">W</div>
                                 <div class="chart-label">T</div>
@@ -751,40 +708,29 @@
                 </div>
 
                 <!-- Right Column -->
-                <div>
-                    <!-- AI Mentor Matches -->
-                    <div class="section-card" style="margin-bottom: 1.5rem;">
-                        <div class="section-header">
-                            <h2 class="section-title"> AI Mentor Matches</h2>
+                <div><!-- AI Mentor Matches -->
+                    <div class="section-card" style="margin-bottom: 1.5rem;"><div class="section-header"><h2 class="section-title">AI Mentor Matches</h2>
                             <a href="discovery.html" class="view-link">View All Recommendations</a>
                         </div>
 
-                        <div id="mentorMatches">
-                            <!-- Mentor cards will be inserted here -->
+                        <div id="mentorMatches"><!-- Mentor cards will be inserted here -->
                         </div>
                     </div>
 
                     <!-- Earned Badges -->
-                    <div class="section-card" id="earnedBadges">
-                        <div class="section-header">
-                            <h2 class="section-title">Earned Badges</h2>
+                    <div class="section-card" id="earnedBadges"><div class="section-header"><h2 class="section-title">Earned Badges</h2>
                         </div>
 
-                        <div class="badges-grid" id="badgesGrid">
-                            <div class="badge-item">
-                                <div class="badge-icon">🎯</div>
+                        <div class="badges-grid" id="badgesGrid"><div class="badge-item"><div class="badge-icon"></div>
                                 <div class="badge-name">Fast Learner</div>
                             </div>
-                            <div class="badge-item">
-                                <div class="badge-icon blue">🧠</div>
+                            <div class="badge-item"><div class="badge-icon blue"></div>
                                 <div class="badge-name">Deep Thinker</div>
                             </div>
-                            <div class="badge-item">
-                                <div class="badge-icon green">👥</div>
+                            <div class="badge-item"><div class="badge-icon green"></div>
                                 <div class="badge-name">Team Player</div>
                             </div>
-                            <div class="badge-item">
-                                <div class="badge-icon pink">📚</div>
+                            <div class="badge-item"><div class="badge-icon pink"></div>
                                 <div class="badge-name">Bookworm</div>
                             </div>
                         </div>
@@ -794,8 +740,7 @@
         </div>
     </div>
 
-    <script>
-        const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
+    <script>const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
 
         // Check authentication
         document.addEventListener('DOMContentLoaded', async () => {
@@ -863,8 +808,7 @@
                 console.error('Dashboard load error:', error);
                 // Show error message
                 document.getElementById('loadingState').innerHTML = `
-                    <div style="color: var(--error);">
-                        <p>⚠️ Failed to load dashboard</p>
+                    <div style="color: var(--error);"><p>Failed to load dashboard</p>
                         <p style="font-size: 0.9rem; margin-top: 0.5rem;">${error.message}</p>
                         <button onclick="location.reload()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: var(--primary); border: none; border-radius: 8px; color: white; cursor: pointer;">Retry</button>
                     </div>
@@ -900,7 +844,7 @@
 
         function updateUserInfo(user) {
             const firstName = user.full_name.split(' ')[0];
-            document.getElementById('welcomeMessage').textContent = `Welcome back, ${firstName}! 👋`;
+            document.getElementById('welcomeMessage').textContent = `Welcome back, ${firstName}! `;
             document.getElementById('userName').textContent = user.full_name;
             document.getElementById('userId').textContent = `ID: MM-${user.id.toString().padStart(4, '0')}`;
             
@@ -929,12 +873,9 @@
             const html = progressData.map(item => {
                 const colorClass = item.progress >= 70 ? 'high' : item.progress >= 40 ? '' : 'low';
                 return `
-                    <div class="progress-item">
-                        <div class="progress-icon">${item.icon}</div>
-                        <div class="progress-info">
-                            <div class="progress-name">${item.name}</div>
-                            <div class="progress-bar-container">
-                                <div class="progress-bar ${colorClass}" style="width: ${item.progress}%"></div>
+                    <div class="progress-item"><div class="progress-icon" style="font-size:12px;font-weight:700;color:var(--mm-primary);">${(item.name || "C").slice(0,2).toUpperCase()}</div>
+                        <div class="progress-info"><div class="progress-name">${item.name}</div>
+                            <div class="progress-bar-container"><div class="progress-bar ${colorClass}" style="width: ${item.progress}%"></div>
                             </div>
                         </div>
                         <div class="progress-percent">${item.progress}%</div>
@@ -969,11 +910,8 @@
                     getInitials(mentor.name);
                 
                 return `
-                    <div class="mentor-card">
-                        <div class="mentor-avatar">${avatar}</div>
-                        <div class="mentor-info">
-                            <div class="mentor-name-row">
-                                <span class="mentor-name">${mentor.name}</span>
+                    <div class="mentor-card"><div class="mentor-avatar">${avatar}</div>
+                        <div class="mentor-info"><div class="mentor-name-row"><span class="mentor-name">${mentor.name}</span>
                                 <span class="match-badge">${mentor.match_score}% Match</span>
                             </div>
                             <div class="mentor-position">${mentor.position || 'Mentor'}${mentor.company ? ' at ' + mentor.company : ''}</div>
@@ -994,8 +932,7 @@
             const grid = document.getElementById('badgesGrid');
             if (!grid || !badges || badges.length === 0) return;
             grid.innerHTML = badges.map(badge => `
-                <div class="badge-item" title="${badge.description || ''}">
-                    <div class="badge-icon ${badge.color || ''}">${badge.icon || '🏆'}</div>
+                <div class="badge-item" title="${badge.description || ''}"><div class="badge-icon ${badge.color || ''}" style="font-size:12px;font-weight:700;">${(badge.name || "B").slice(0,2).toUpperCase()}</div>
                     <div class="badge-name">${badge.name}</div>
                 </div>
             `).join('');
@@ -1005,5 +942,6 @@
             window.location.href = `discovery.html?mentor=${mentorId}`;
         }
     </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

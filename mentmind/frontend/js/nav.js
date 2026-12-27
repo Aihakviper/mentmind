@@ -1,0 +1,174 @@
+/* ==========================================================================
+   MentMinds Shared Navigation Sidebar
+   Single source of truth across all authenticated pages.
+   Clean monochrome stroke SVG icons — zero emojis.
+   ========================================================================== */
+(function () {
+    const ICONS = {
+        dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+        mentors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        matching: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>',
+        ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+        classrooms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        resources: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>',
+        opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+        community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
+        requests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+        logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+        menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+    };
+
+    function getUser() {
+        try {
+            return JSON.parse(localStorage.getItem('user') || '{}');
+        } catch {
+            return {};
+        }
+    }
+
+    function isMentorUser(user) {
+        const role = (user.role || '').toLowerCase();
+        return role === 'mentor' || role === 'admin' || localStorage.getItem('activeDashboard') === 'mentor';
+    }
+
+    function initials(name) {
+        return String(name || 'U')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(part => part[0].toUpperCase())
+            .join('');
+    }
+
+    function escapeText(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+        }[ch]));
+    }
+
+    async function signOut() {
+        const token = localStorage.getItem('accessToken');
+        const api = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        try {
+            if (token) {
+                await fetch(`${api}/logout`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                });
+            }
+        } catch {
+            // Clear local session regardless of network failure
+        } finally {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            localStorage.removeItem('activeDashboard');
+            window.location.href = 'login.html';
+        }
+    }
+
+    function mount() {
+        const page = (window.location.pathname.split('/').pop() || '').toLowerCase();
+        const user = getUser();
+        const mentor = isMentorUser(user);
+
+        document.body.classList.add('mm-has-sidebar');
+        if (page === 'ai_mentor.html') {
+            document.body.classList.add('mm-chat-page');
+        }
+
+        const primaryLinks = mentor
+            ? [
+                { label: 'Dashboard', href: 'mentor_dashboard.html', icon: 'dashboard', match: ['mentor_dashboard.html'] },
+                { label: 'Requests', href: 'mentor_dashboard.html#incomingRequestsCard', icon: 'requests', match: [] },
+                { label: 'AI Mentor', href: 'ai_mentor.html', icon: 'ai', match: ['ai_mentor.html'] },
+                { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
+                { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
+                { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
+                { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+            ]
+            : [
+                { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard', match: ['dashboard.html'] },
+                { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
+                { label: 'AI Matching', href: 'mentor_matching.html', icon: 'matching', match: ['mentor_matching.html'] },
+                { label: 'AI Mentor', href: 'ai_mentor.html', icon: 'ai', match: ['ai_mentor.html'] },
+                { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
+                { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
+                { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
+                { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+            ];
+
+        const navHtml = primaryLinks.map(item => {
+            const active = item.match.includes(page) ? ' active' : '';
+            return `<a class="mm-nav-link${active}" href="${item.href}">${ICONS[item.icon]}<span>${item.label}</span></a>`;
+        }).join('');
+
+        const homeHref = mentor ? 'mentor_dashboard.html' : 'dashboard.html';
+        const displayName = user.full_name || 'Guest';
+        const displayRole = mentor ? 'Mentor' : 'Mentee';
+
+        // Mobile bar
+        const mobileBar = document.createElement('div');
+        mobileBar.className = 'mm-mobile-bar';
+        mobileBar.innerHTML = `
+            <a class="mm-mobile-brand" href="${homeHref}">
+                <img src="src/images/header-logo.svg" alt="MentMinds">
+                <span>MentMinds</span>
+            </a>
+            <button type="button" class="mm-menu-btn" aria-label="Toggle navigation">${ICONS.menu}</button>
+        `;
+
+        // Backdrop
+        const backdrop = document.createElement('div');
+        backdrop.className = 'mm-backdrop';
+
+        // Sidebar
+        const aside = document.createElement('aside');
+        aside.className = 'mm-sidebar';
+        aside.setAttribute('aria-label', 'Primary navigation');
+        aside.innerHTML = `
+            <a class="mm-brand" href="${homeHref}">
+                <img src="src/images/header-logo.svg" alt="MentMinds">
+                <span>MentMinds</span>
+            </a>
+            <div class="mm-nav-group">
+                <div class="mm-nav-label">Workspace</div>
+                ${navHtml}
+            </div>
+            <div class="mm-sidebar-footer">
+                <div class="mm-user-row">
+                    <div class="mm-user-avatar">${escapeText(initials(displayName))}</div>
+                    <div class="mm-user-meta">
+                        <div class="mm-user-name">${escapeText(displayName)}</div>
+                        <div class="mm-user-role">${displayRole}</div>
+                    </div>
+                </div>
+                <button type="button" class="mm-signout-btn">${ICONS.logout}<span>Sign out</span></button>
+            </div>
+        `;
+
+        document.body.prepend(aside);
+        document.body.prepend(backdrop);
+        document.body.prepend(mobileBar);
+
+        const toggleBtn = mobileBar.querySelector('.mm-menu-btn');
+        toggleBtn.addEventListener('click', () => {
+            aside.classList.toggle('open');
+            backdrop.classList.toggle('open');
+        });
+        backdrop.addEventListener('click', () => {
+            aside.classList.remove('open');
+            backdrop.classList.remove('open');
+        });
+        aside.querySelector('.mm-signout-btn').addEventListener('click', signOut);
+
+        // Keep existing page logout() calls consistent if not already defined
+        window.mmSignOut = signOut;
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', mount);
+    } else {
+        mount();
+    }
+})();

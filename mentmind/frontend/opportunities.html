@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Opportunities Hub - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Opportunities Hub - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;--error:#ef4444;
@@ -150,78 +146,58 @@
         .toast.error{background:var(--error);color:#fff}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- Sidebar -->
-<div class="sidebar">
-    <div class="logo"><div class="logo-icon">🎓</div>MentMinds</div>
-    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon">👥</span>Discover Mentors</a>
-    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon">🎓</span>Classrooms</a>
-    <a class="nav-item active" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
-    <a class="nav-item" href="forum.html"><span class="nav-icon">💬</span>Community</a>
-    <a class="nav-item" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
-    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%">
-        <span class="nav-icon">🚪</span>Logout
+<body><!-- Sidebar -->
+<div class="sidebar"><div class="logo"><div class="logo-icon"></div>MentMinds</div>
+    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon"></span>Discover Mentors</a>
+    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon"></span>Classrooms</a>
+    <a class="nav-item active" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+    <a class="nav-item" href="forum.html"><span class="nav-icon"></span>Community</a>
+    <a class="nav-item" href="resources.html"><span class="nav-icon"></span>Resources</a>
+    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%"><span class="nav-icon"></span>Logout
     </button>
-    <div class="sidebar-footer">
-        <div class="s-avatar" id="sAvatar">JD</div>
-        <div>
-            <div class="s-name" id="sName">Loading...</div>
+    <div class="sidebar-footer"><div class="s-avatar" id="sAvatar">JD</div>
+        <div><div class="s-name" id="sName">Loading...</div>
             <div class="s-id" id="sId">ID: MM-0000</div>
         </div>
     </div>
 </div>
 
 <!-- Main -->
-<div class="main">
-    <div class="page-header">
-        <div>
-            <h1>Opportunities Hub</h1>
+<div class="main"><div class="page-header"><div><h1>Opportunities Hub</h1>
             <p>Find internships, scholarships, and community projects tailored for you.</p>
         </div>
-        <div class="header-right">
-            <div class="search-bar">
-                <span class="search-icon">🔍</span>
-                <input type="text" id="searchInput" placeholder="Search opportunities...">
-            </div>
-            <div class="notif-btn">🔔</div>
+        <div class="header-right"><div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search opportunities..."></div>
         </div>
     </div>
 
     <!-- Filters -->
-    <div class="filter-bar">
-        <div class="type-tabs">
-            <button class="type-tab active" data-type="">All Programs</button>
+    <div class="filter-bar"><div class="type-tabs"><button class="type-tab active" data-type="">All Programs</button>
             <button class="type-tab" data-type="Internship">Internships</button>
             <button class="type-tab" data-type="Scholarship">Scholarships</button>
             <button class="type-tab" data-type="Workshop">Workshops</button>
             <button class="type-tab" data-type="Volunteering">Volunteering</button>
         </div>
-        <div class="sort-wrap">
-            Sort by:
-            <select id="sortBy" onchange="loadOpportunities()">
-                <option value="latest">Latest</option>
+        <div class="sort-wrap">Sort by:
+            <select id="sortBy" onchange="loadOpportunities()"><option value="latest">Latest</option>
                 <option value="deadline">Deadline</option>
             </select>
         </div>
     </div>
 
     <!-- Grid -->
-    <div class="opps-grid" id="oppsGrid">
-        <div class="loading"><div class="spinner"></div><p>Finding opportunities...</p></div>
+    <div class="opps-grid" id="oppsGrid"><div class="loading"><div class="spinner"></div><p>Finding opportunities...</p></div>
     </div>
 </div>
 
 <!-- Apply Modal -->
-<div class="modal-overlay" id="applyModal" onclick="closeModalOnBg(event)">
-    <div class="modal">
-        <div class="modal-title" id="modalTitle">Apply for Opportunity</div>
+<div class="modal-overlay" id="applyModal" onclick="closeModalOnBg(event)"><div class="modal"><div class="modal-title" id="modalTitle">Apply for Opportunity</div>
         <div class="modal-sub" id="modalSub">Add an optional cover note to stand out.</div>
         <textarea class="cover" id="coverNote" placeholder="Tell them why you're a great fit... (optional)"></textarea>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button>
             <button class="btn-confirm" id="confirmBtn" onclick="confirmApply()">Submit Application</button>
         </div>
     </div>
@@ -241,14 +217,14 @@ const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()
     localStorage.getItem('activeDashboard') === 'mentor';
 
 const BG_COLORS = {
-    Internship:   'background:linear-gradient(135deg,#1a2a4a,#243a6a)',
-    Scholarship:  'background:linear-gradient(135deg,#1a3a2a,#243a34)',
-    Workshop:     'background:linear-gradient(135deg,#3a2a1a,#4a3520)',
-    Volunteering: 'background:linear-gradient(135deg,#2a1a3a,#362244)',
-    Project:      'background:linear-gradient(135deg,#3a1a1a,#4a2020)',
+    Internship:   'background:#EFF6FF;color:#035082;border-bottom:1px solid #DBEAFE',
+    Scholarship:  'background:#F0FDF4;color:#15803D;border-bottom:1px solid #BBF7D0',
+    Workshop:     'background:#FFFBEB;color:#B45309;border-bottom:1px solid #FDE68A',
+    Volunteering: 'background:#F5F3FF;color:#5B21B6;border-bottom:1px solid #DDD6FE',
+    Project:      'background:#F1F5F9;color:#334155;border-bottom:1px solid #E2E8F0',
 };
 const ICONS = {
-    Internship:'💼', Scholarship:'📚', Workshop:'🏃', Volunteering:'🌿', Project:'🛠️'
+    Internship:'INTERNSHIP', Scholarship:'SCHOLARSHIP', Workshop:'WORKSHOP', Volunteering:'VOLUNTEERING', Project:'PROJECT'
 };
 const RIBBON = {
     Internship:'ribbon-internship', Scholarship:'ribbon-scholarship',
@@ -301,7 +277,7 @@ async function loadOpportunities() {
         filterOpps();
     } catch {
         document.getElementById('oppsGrid').innerHTML =
-            '<div class="loading"><p style="color:var(--error)">⚠️ Failed to load opportunities.</p></div>';
+            '<div class="loading"><p style="color:var(--error)">Failed to load opportunities.</p></div>';
     }
 }
 
@@ -335,36 +311,29 @@ function renderOpps(list) {
     const grid = document.getElementById('oppsGrid');
 
     if (!list.length) {
-        grid.innerHTML = '<div class="empty"><div style="font-size:2.5rem;margin-bottom:.75rem">🌟</div><p>No opportunities match your search.</p></div>';
+        grid.innerHTML = '<div class="empty"><div style="font-size:2.5rem;margin-bottom:.75rem"></div><p>No opportunities match your search.</p></div>';
         return;
     }
 
     grid.innerHTML = list.map(o => {
         const bg      = BG_COLORS[o.type] || BG_COLORS.Internship;
-        const icon    = ICONS[o.type] || '🌟';
+        const icon    = ICONS[o.type] || '';
         const ribbon  = RIBBON[o.type] || 'ribbon-internship';
         const dlColor = deadlineColor(o.days_left);
         const dlText  = formatDeadline(o.deadline, o.days_left);
         const applied = o.has_applied;
 
         return `
-        <div class="opp-card">
-            <div class="opp-img" style="${bg}">
-                <div class="opp-img-placeholder">${icon}</div>
-                <span class="type-ribbon ${ribbon}">${o.type}</span>
+        <div class="opp-card"><div class="opp-img" style="${bg};height:88px;display:flex;align-items:center;justify-content:center;"><div class="opp-img-placeholder" style="font-size:12px;font-weight:700;letter-spacing:0.08em;">${icon || (o.type || 'PROGRAM').toUpperCase()}</div>
             </div>
-            <div class="opp-body">
-                <div class="opp-title">${o.title}</div>
-                <div class="opp-org">📍 ${o.location || 'Location TBD'}</div>
+            <div class="opp-body"><div class="opp-title">${o.title}</div>
+                <div class="opp-org">${o.location || 'Location TBD'}</div>
                 <div class="opp-desc">${o.description || ''}</div>
-                <div class="opp-footer">
-                    <div class="deadline-wrap">
-                        <div class="deadline-label">Deadline</div>
+                <div class="opp-footer"><div class="deadline-wrap"><div class="deadline-label">Deadline</div>
                         <div class="deadline-date ${dlColor}">${dlText}</div>
                     </div>
                     <button class="btn-apply ${applied ? 'applied' : 'unapplied'}"
-                            onclick="handleApply(event, ${o.id}, '${o.title.replace(/'/g,"\\'")}', ${applied})">
-                        ${applied ? '✅ Applied' : 'Apply Now'}
+                            onclick="handleApply(event, ${o.id}, '${o.title.replace(/'/g,"\\'")}', ${applied})">${applied ? ' Applied' : 'Apply Now'}
                     </button>
                 </div>
             </div>
@@ -398,7 +367,7 @@ async function confirmApply() {
         const data = await r.json();
 
         if (r.ok) {
-            showToast('Application submitted! 🎉', 'success');
+            showToast('Application submitted! ', 'success');
             closeModal();
             // Update card button state
             const opp = allOpps.find(o => o.id === applyingId);
@@ -440,5 +409,6 @@ function goDashboard(e) {
         : 'dashboard.html';
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

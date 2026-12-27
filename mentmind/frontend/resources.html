@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resources - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Resources - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;--error:#ef4444;
@@ -166,120 +162,87 @@
         @media(max-width:900px){.stats-strip{grid-template-columns:repeat(2,1fr)}}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- Sidebar -->
-<div class="sidebar">
-    <div class="logo"><div class="logo-icon">🎓</div>MentMinds</div>
-    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon">👥</span>Mentors</a>
-    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon">🎓</span>Classrooms</a>
-    <a class="nav-item active" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
-    <a class="nav-item" href="forum.html"><span class="nav-icon">💬</span>Community</a>
-    <a class="nav-item" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
-    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%">
-        <span class="nav-icon">🚪</span>Logout
+<body><!-- Sidebar -->
+<div class="sidebar"><div class="logo"><div class="logo-icon"></div>MentMinds</div>
+    <a class="nav-item" id="dashboardLink" href="dashboard.html" onclick="goDashboard(event)"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" id="mentorsLink" href="discovery.html"><span class="nav-icon"></span>Mentors</a>
+    <a class="nav-item" id="classroomsLink" href="classrooms.html"><span class="nav-icon"></span>Classrooms</a>
+    <a class="nav-item active" href="resources.html"><span class="nav-icon"></span>Resources</a>
+    <a class="nav-item" href="forum.html"><span class="nav-icon"></span>Community</a>
+    <a class="nav-item" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%"><span class="nav-icon"></span>Logout
     </button>
-    <div class="sidebar-footer">
-        <div class="s-avatar" id="sAvatar">JD</div>
-        <div>
-            <div class="s-name" id="sName">Loading...</div>
+    <div class="sidebar-footer"><div class="s-avatar" id="sAvatar">JD</div>
+        <div><div class="s-name" id="sName">Loading...</div>
             <div class="s-id" id="sId">ID: MM-0000</div>
         </div>
     </div>
 </div>
 
 <!-- Main -->
-<div class="main">
-
-    <!-- Header -->
-    <div class="page-header">
-        <div>
-            <h1>Resources</h1>
+<div class="main"><!-- Header -->
+    <div class="page-header"><div><h1>Resources</h1>
             <p>Templates, guides, recordings and tools shared by your mentors.</p>
         </div>
-        <div class="header-right">
-            <div class="search-bar">
-                <span class="search-icon">🔍</span>
-                <input type="text" id="searchInput" placeholder="Search resources...">
-            </div>
+        <div class="header-right"><div class="search-bar"><span class="search-icon"></span>
+                <input type="text" id="searchInput" placeholder="Search resources..."></div>
         </div>
     </div>
 
     <!-- Stats strip -->
-    <div class="stats-strip">
-        <div class="stat-pill">
-            <div class="stat-icon">📁</div>
-            <div>
-                <div class="stat-val" id="totalCount">—</div>
+    <div class="stats-strip"><div class="stat-pill"><div class="stat-icon"></div>
+            <div><div class="stat-val" id="totalCount">—</div>
                 <div class="stat-lbl">Total Resources</div>
             </div>
         </div>
-        <div class="stat-pill">
-            <div class="stat-icon">📄</div>
-            <div>
-                <div class="stat-val" id="pdfCount">—</div>
+        <div class="stat-pill"><div class="stat-icon"></div>
+            <div><div class="stat-val" id="pdfCount">—</div>
                 <div class="stat-lbl">PDFs & Docs</div>
             </div>
         </div>
-        <div class="stat-pill">
-            <div class="stat-icon">🎬</div>
-            <div>
-                <div class="stat-val" id="videoCount">—</div>
+        <div class="stat-pill"><div class="stat-icon"></div>
+            <div><div class="stat-val" id="videoCount">—</div>
                 <div class="stat-lbl">Video Recordings</div>
             </div>
         </div>
-        <div class="stat-pill">
-            <div class="stat-icon">📦</div>
-            <div>
-                <div class="stat-val" id="otherCount">—</div>
+        <div class="stat-pill"><div class="stat-icon"></div>
+            <div><div class="stat-val" id="otherCount">—</div>
                 <div class="stat-lbl">Templates & Kits</div>
             </div>
         </div>
     </div>
 
     <!-- Featured banner -->
-    <div class="featured-banner">
-        <div class="featured-icon">✨</div>
-        <div class="featured-text">
-            <h3>New resources added this week</h3>
+    <div class="featured-banner"><div class="featured-icon"></div>
+        <div class="featured-text"><h3>New resources added this week</h3>
             <p>Your mentors shared 3 new guides and templates. Check them out below!</p>
         </div>
         <button class="featured-btn" onclick="filterBySort('latest')">View New Arrivals</button>
     </div>
 
-    <form class="upload-panel" id="uploadPanel">
-        <h3>Upload Resource</h3>
-        <div class="upload-grid">
-            <input id="uploadTitle" placeholder="Title" required>
-            <input id="uploadDescription" placeholder="Description">
-            <select id="uploadType">
-                <option value="pdf">PDF</option>
+    <form class="upload-panel" id="uploadPanel"><h3>Upload Resource</h3>
+        <div class="upload-grid"><input id="uploadTitle" placeholder="Title" required><input id="uploadDescription" placeholder="Description"><select id="uploadType"><option value="pdf">PDF</option>
                 <option value="video">Video</option>
                 <option value="doc">Document</option>
                 <option value="xlsx">Spreadsheet</option>
                 <option value="zip">Archive</option>
                 <option value="other">Other</option>
             </select>
-            <input id="uploadCategory" placeholder="Category" value="General">
-            <input id="uploadUrl" placeholder="File URL or share link">
-            <button class="upload-submit" type="submit">Publish</button>
+            <input id="uploadCategory" placeholder="Category" value="General"><input id="uploadUrl" placeholder="File URL or share link"><button class="upload-submit" type="submit">Publish</button>
         </div>
     </form>
 
     <!-- Filters -->
-    <div class="filter-bar">
-        <button class="filter-btn active" data-cat="">All</button>
+    <div class="filter-bar"><button class="filter-btn active" data-cat="">All</button>
         <button class="filter-btn" data-cat="Design">Design</button>
         <button class="filter-btn" data-cat="Engineering">Engineering</button>
         <button class="filter-btn" data-cat="Career">Career</button>
         <button class="filter-btn" data-cat="General">General</button>
 
-        <div class="type-filter">
-            <label>Type:</label>
-            <select id="typeFilter" onchange="applyFilters()">
-                <option value="">All Types</option>
+        <div class="type-filter"><label>Type:</label>
+            <select id="typeFilter" onchange="applyFilters()"><option value="">All Types</option>
                 <option value="pdf">PDF</option>
                 <option value="video">Video</option>
                 <option value="xlsx">Spreadsheet</option>
@@ -288,15 +251,13 @@
             </select>
         </div>
 
-        <select class="sort-select" id="sortSelect" onchange="loadResources()">
-            <option value="latest">Latest</option>
+        <select class="sort-select" id="sortSelect" onchange="loadResources()"><option value="latest">Latest</option>
             <option value="popular">Most Downloaded</option>
         </select>
     </div>
 
     <!-- Resources grid -->
-    <div class="resources-grid" id="resourcesGrid">
-        <div class="loading"><div class="spinner"></div><p>Loading resources...</p></div>
+    <div class="resources-grid" id="resourcesGrid"><div class="loading"><div class="spinner"></div><p>Loading resources...</p></div>
     </div>
 
 </div>
@@ -314,14 +275,14 @@ const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()
     localStorage.getItem('activeDashboard') === 'mentor';
 
 const FILE_ICONS = {
-    pdf:   {icon:'📄', cls:'type-pdf'},
-    video: {icon:'🎬', cls:'type-video'},
-    xlsx:  {icon:'📊', cls:'type-xlsx'},
-    zip:   {icon:'📦', cls:'type-zip'},
-    doc:   {icon:'📝', cls:'type-doc'},
-    ppt:   {icon:'📋', cls:'type-ppt'},
-    image: {icon:'🖼️', cls:'type-image'},
-    other: {icon:'📁', cls:'type-other'},
+    pdf:   {icon:'PDF', cls:'type-pdf'},
+    video: {icon:'VID', cls:'type-video'},
+    xlsx:  {icon:'XLS', cls:'type-xlsx'},
+    zip:   {icon:'ZIP', cls:'type-zip'},
+    doc:   {icon:'DOC', cls:'type-doc'},
+    ppt:   {icon:'PPT', cls:'type-ppt'},
+    image: {icon:'IMG', cls:'type-image'},
+    other: {icon:'FILE', cls:'type-other'},
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -405,7 +366,7 @@ async function loadResources() {
 
     } catch {
         document.getElementById('resourcesGrid').innerHTML =
-            '<div class="loading"><p style="color:var(--error)">⚠️ Failed to load resources. Is the backend running?</p></div>';
+            '<div class="loading"><p style="color:var(--error)">Failed to load resources. Is the backend running?</p></div>';
     }
 }
 
@@ -447,8 +408,7 @@ function renderResources(list) {
 
     if (!list.length) {
         grid.innerHTML = `
-            <div class="empty">
-                <div style="font-size:2.5rem;margin-bottom:.75rem">📁</div>
+            <div class="empty"><div style="font-size:2.5rem;margin-bottom:.75rem"></div>
                 <p>No resources match your search.</p>
             </div>`;
         return;
@@ -459,31 +419,23 @@ function renderResources(list) {
         const initials = r.uploader.full_name.split(' ').map(n => n[0]).join('');
 
         return `
-        <div class="res-card">
-            <div class="res-card-top">
-                <div class="res-icon ${ft.cls}">${ft.icon}</div>
-                <div class="res-meta">
-                    <div class="res-title" title="${r.title}">${r.title}</div>
+        <div class="res-card"><div class="res-card-top"><div class="res-icon ${ft.cls}">${ft.icon}</div>
+                <div class="res-meta"><div class="res-title" title="${r.title}">${r.title}</div>
                     <div class="res-desc">${r.description || 'No description provided.'}</div>
                 </div>
             </div>
 
-            <div class="res-tags">
-                ${r.category ? `<span class="tag tag-cat">${r.category}</span>` : ''}
+            <div class="res-tags">${r.category ? `<span class="tag tag-cat">${r.category}</span>` : ''}
                 <span class="tag tag-type">${r.file_type.toUpperCase()}</span>
                 ${r.file_size ? `<span class="tag tag-size">${r.file_size}</span>` : ''}
             </div>
 
-            <div class="res-footer">
-                <div class="uploader-row">
-                    <div class="uploader-avatar">${initials}</div>
-                    <div>
-                        <div class="uploader-name">${r.uploader.full_name}</div>
+            <div class="res-footer"><div class="uploader-row"><div class="uploader-avatar">${initials}</div>
+                    <div><div class="uploader-name">${r.uploader.full_name}</div>
                         <div class="res-time">${r.time_ago}</div>
                     </div>
                 </div>
-                <button class="download-btn" onclick="downloadResource(${r.id}, '${r.title.replace(/'/g,"\\'")}', event)">
-                    ⬇ Download
+                <button class="download-btn" onclick="downloadResource(${r.id}, '${r.title.replace(/'/g,"\\'")}', event)">⬇ Download
                 </button>
             </div>
         </div>`;
@@ -536,5 +488,6 @@ function goDashboard(e) {
         : 'dashboard.html';
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

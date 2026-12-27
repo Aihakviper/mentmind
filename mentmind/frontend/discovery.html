@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Discover Mentors - MentMinds</title>
-    <style>
-        * {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Discover Mentors - MentMinds</title>
+    <style>* {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -601,127 +597,90 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <div class="logo">
-            <div class="logo-icon">🎓</div>
+<body><!-- Sidebar -->
+    <div class="sidebar"><div class="logo"><div class="logo-icon"></div>
             <span>MentMinds</span>
         </div>
 
-        <a href="dashboard.html" class="menu-item">
-            <span>📊</span>
+        <a href="dashboard.html" class="menu-item"><span></span>
             <span>Dashboard</span>
         </a>
-        <a href="discovery.html" class="menu-item active">
-            <span>🔍</span>
+        <a href="discovery.html" class="menu-item active"><span></span>
             <span>Find Mentors</span>
         </a>
-        <a href="classrooms.html" class="menu-item">
-            <span>🎓</span>
+        <a href="classrooms.html" class="menu-item"><span></span>
             <span>Classrooms</span>
         </a>
-        <a href="ai_mentor.html" class="menu-item">
-            <span>🤖</span>
+        <a href="ai_mentor.html" class="menu-item"><span></span>
             <span>AI Assistant</span>
         </a>
-        <a href="forum.html" class="menu-item">
-            <span>💬</span>
+        <a href="forum.html" class="menu-item"><span></span>
             <span>Community</span>
         </a>
 
-        <a href="resources.html" class="menu-item">
-            <span>📁</span>
+        <a href="resources.html" class="menu-item"><span></span>
             <span>Resources</span>
         </a>
-        <a href="opportunities.html" class="menu-item">
-            <span>🌟</span>
+        <a href="opportunities.html" class="menu-item"><span></span>
             <span>Opportunities</span>
         </a>
-        <a href="#" class="menu-item" onclick="logout()">
-            <span>🚪</span>
+        <a href="#" class="menu-item" onclick="logout()"><span></span>
             <span>Logout</span>
         </a>
 
-        <div class="user-profile">
-            <div class="user-avatar" id="userAvatar">JD</div>
-            <div style="flex: 1;">
-                <div style="font-weight: 600; font-size: 0.9rem;" id="userName">Loading...</div>
+        <div class="user-profile"><div class="user-avatar" id="userAvatar">JD</div>
+            <div style="flex: 1;"><div style="font-weight: 600; font-size: 0.9rem;" id="userName">Loading...</div>
                 <div style="font-size: 0.75rem; color: var(--text-light);">Mentee</div>
             </div>
         </div>
     </div>
 
     <!-- Main Content -->
-    <div class="main-content">
-        <!-- Header -->
-        <div class="page-header">
-            <div class="header-title">
-                <h1>Discover Mentors</h1>
+    <div class="main-content"><!-- Header -->
+        <div class="page-header"><div class="header-title"><h1>Discover Mentors</h1>
                 <p>AI-powered recommendations based on your learning goals.</p>
             </div>
 
-            <div class="header-actions">
-                <div class="search-bar">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" class="search-input" id="searchInput" placeholder="Search by name, skill, or industry...">
-                </div>
-                <button class="notification-btn">🔔</button>
+            <div class="header-actions"><div class="search-bar"><span class="search-icon"></span>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search by name, skill, or industry..."></div>
+                <button class="notification-btn"></button>
             </div>
         </div>
 
         <!-- AI Match Banner -->
-        <div class="ai-match-banner" id="aiBanner" style="display: none;">
-            <div class="ai-icon">✨</div>
-            <div class="ai-match-content">
-                <div class="ai-match-title" id="aiMatchName">AI Match: Sarah Jenkins</div>
-                <div class="ai-match-description" id="aiMatchDescription">
-                    Based on your interest in 'Product Design' and 'Career Growth', Sarah is a 98% match for your current path.
+        <div class="ai-match-banner" id="aiBanner" style="display: none;"><div class="ai-icon"></div>
+            <div class="ai-match-content"><div class="ai-match-title" id="aiMatchName">AI Match: Sarah Jenkins</div>
+                <div class="ai-match-description" id="aiMatchDescription">Based on your interest in 'Product Design' and 'Career Growth', Sarah is a 98% match for your current path.
                 </div>
             </div>
             <button class="connect-now-btn" onclick="connectToTopMatch()">Connect Now</button>
         </div>
 
         <!-- Main Grid -->
-        <div class="discovery-grid">
-            <!-- Filters Sidebar -->
-            <div class="filters-sidebar">
-                <div class="filter-section">
-                    <div class="filter-title">Category</div>
-                    <div class="filter-checkbox">
-                        <input type="checkbox" id="filter-design" value="Design" onchange="applyFilters()">
-                        <label for="filter-design">Design</label>
+        <div class="discovery-grid"><!-- Filters Sidebar -->
+            <div class="filters-sidebar"><div class="filter-section"><div class="filter-title">Category</div>
+                    <div class="filter-checkbox"><input type="checkbox" id="filter-design" value="Design" onchange="applyFilters()"><label for="filter-design">Design</label>
                     </div>
-                    <div class="filter-checkbox">
-                        <input type="checkbox" id="filter-engineering" value="Engineering" onchange="applyFilters()">
-                        <label for="filter-engineering">Engineering</label>
+                    <div class="filter-checkbox"><input type="checkbox" id="filter-engineering" value="Engineering" onchange="applyFilters()"><label for="filter-engineering">Engineering</label>
                     </div>
-                    <div class="filter-checkbox">
-                        <input type="checkbox" id="filter-marketing" value="Marketing" onchange="applyFilters()">
-                        <label for="filter-marketing">Marketing</label>
+                    <div class="filter-checkbox"><input type="checkbox" id="filter-marketing" value="Marketing" onchange="applyFilters()"><label for="filter-marketing">Marketing</label>
                     </div>
-                    <div class="filter-checkbox">
-                        <input type="checkbox" id="filter-leadership" value="Leadership" onchange="applyFilters()">
-                        <label for="filter-leadership">Leadership</label>
+                    <div class="filter-checkbox"><input type="checkbox" id="filter-leadership" value="Leadership" onchange="applyFilters()"><label for="filter-leadership">Leadership</label>
                     </div>
                 </div>
 
-                <div class="filter-section">
-                    <div class="filter-title">Experience Level</div>
-                    <select class="filter-dropdown" id="experienceFilter" onchange="applyFilters()">
-                        <option value="">All Levels</option>
+                <div class="filter-section"><div class="filter-title">Experience Level</div>
+                    <select class="filter-dropdown" id="experienceFilter" onchange="applyFilters()"><option value="">All Levels</option>
                         <option value="junior">Junior (1-3 years)</option>
                         <option value="mid">Mid (4-7 years)</option>
                         <option value="senior">Senior (8+ years)</option>
                     </select>
                 </div>
 
-                <div class="filter-section">
-                    <div class="filter-title">Match Score</div>
-                    <input type="range" class="match-score-slider" id="matchScoreSlider" min="0" max="100" value="0" oninput="updateMatchScore()">
-                    <div class="slider-labels">
-                        <span>Min <span id="minMatchScore">0</span>%</span>
+                <div class="filter-section"><div class="filter-title">Match Score</div>
+                    <input type="range" class="match-score-slider" id="matchScoreSlider" min="0" max="100" value="0" oninput="updateMatchScore()"><div class="slider-labels"><span>Min <span id="minMatchScore">0</span>%</span>
                         <span>100%</span>
                     </div>
                 </div>
@@ -730,13 +689,9 @@
             </div>
 
             <!-- Mentors List -->
-            <div class="mentors-section">
-                <div class="mentors-header">
-                    <div class="showing-count" id="showingCount">Loading mentors...</div>
-                    <div class="sort-dropdown">
-                        <label>Sort by:</label>
-                        <select id="sortBy" onchange="sortMentors()">
-                            <option value="match">Best Match</option>
+            <div class="mentors-section"><div class="mentors-header"><div class="showing-count" id="showingCount">Loading mentors...</div>
+                    <div class="sort-dropdown"><label>Sort by:</label>
+                        <select id="sortBy" onchange="sortMentors()"><option value="match">Best Match</option>
                             <option value="rating">Highest Rating</option>
                             <option value="experience">Most Experience</option>
                             <option value="alphabetical">A-Z</option>
@@ -745,8 +700,7 @@
                 </div>
 
                 <!-- Loading State -->
-                <div id="loadingState" class="loading">
-                    <div class="spinner"></div>
+                <div id="loadingState" class="loading"><div class="spinner"></div>
                     <p>Finding the best mentors for you...</p>
                 </div>
 
@@ -754,8 +708,7 @@
                 <div id="mentorsGrid" class="mentors-grid" style="display: none;"></div>
 
                 <!-- Empty State -->
-                <div id="emptyState" class="empty-state" style="display: none;">
-                    <div class="empty-icon">🔍</div>
+                <div id="emptyState" class="empty-state" style="display: none;"><div class="empty-icon"></div>
                     <h3>No mentors found</h3>
                     <p>Try adjusting your filters or search criteria</p>
                 </div>
@@ -763,8 +716,7 @@
         </div>
     </div>
 
-    <script>
-        const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
+    <script>const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
         let allMentors = [];
         let filteredMentors = [];
 
@@ -878,8 +830,7 @@
             } catch (error) {
                 console.error('Error loading mentors:', error);
                 document.getElementById('loadingState').innerHTML = `
-                    <div style="color: var(--error);">
-                        <p>⚠️ Failed to load mentors</p>
+                    <div style="color: var(--error);"><p>Failed to load mentors</p>
                         <button onclick="location.reload()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: var(--primary); border: none; border-radius: 8px; color: white; cursor: pointer;">Retry</button>
                     </div>
                 `;
@@ -951,34 +902,25 @@
             document.getElementById('showingCount').textContent = `Showing ${filteredMentors.length} Mentors`;
 
             grid.innerHTML = filteredMentors.map(mentor => `
-                <div class="mentor-card">
-                    <div class="mentor-card-header">
-                        <div class="mentor-avatar-large">${getInitials(mentor.name)}</div>
-                        <div class="mentor-info">
-                            <div class="mentor-name-row">
-                                <span class="mentor-name">${mentor.name}</span>
+                <div class="mentor-card"><div class="mentor-card-header"><div class="mentor-avatar-large">${getInitials(mentor.name)}</div>
+                        <div class="mentor-info"><div class="mentor-name-row"><span class="mentor-name">${mentor.name}</span>
                                 <span class="match-badge">${mentor.match_score}% Match</span>
                             </div>
                             <div class="mentor-title">${mentor.position || 'Mentor'}${mentor.company ? ' at ' + mentor.company : ''}</div>
-                            <div class="mentor-rating">
-                                <span class="star">⭐</span>
+                            <div class="mentor-rating"><span class="star">Rating</span>
                                 <span>${mentor.rating || 4.5}</span>
                                 <span class="review-count">(${mentor.reviews || 0} reviews)</span>
                             </div>
                         </div>
                     </div>
                     <div class="mentor-bio">${mentor.bio || 'Experienced mentor helping professionals achieve their goals.'}</div>
-                    <div class="mentor-skills">
-                        ${(mentor.skills || mentor.expertise_areas || []).slice(0, 3).map(skill => 
+                    <div class="mentor-skills">${(mentor.skills || mentor.expertise_areas || []).slice(0, 3).map(skill => 
                             `<span class="skill-tag">${skill}</span>`
                         ).join('')}
                     </div>
-                    <div class="mentor-card-footer">
-                        <div class="availability ${(mentor.availability || mentor.available || '').toLowerCase().includes('now') || (mentor.availability || '').toLowerCase().includes('flexible') ? 'available' : ''}">
-                            ${mentor.availability || mentor.available || 'Next Available Soon'}
+                    <div class="mentor-card-footer"><div class="availability ${(mentor.availability || mentor.available || '').toLowerCase().includes('now') || (mentor.availability || '').toLowerCase().includes('flexible') ? 'available' : ''}">${mentor.availability || mentor.available || 'Next Available Soon'}
                         </div>
-                        <div class="mentor-actions">
-                            <button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
+                        <div class="mentor-actions"><button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
                             <button class="btn-connect" ${mentor.connection_status ? 'disabled style="opacity:0.7;cursor:default;"' : ''} onclick="connectMentor(${mentor.id})">${mentor.connection_status === 'accepted' ? 'Connected ✓' : mentor.connection_status === 'pending' ? 'Request Pending' : mentor.connection_status === 'declined' ? 'Declined' : 'Connect'}</button>
                         </div>
                     </div>
@@ -1101,8 +1043,7 @@
             modal.id = 'mentorModal';
             modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:1000;align-items:center;justify-content:center;padding:1rem;';
             modal.innerHTML = `
-                <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;max-width:520px;width:100%;padding:1.5rem;color:#f8fafc;position:relative;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
-                    <button id="mentorModalClose" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:#94a3b8;font-size:1.5rem;cursor:pointer;">×</button>
+                <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;max-width:520px;width:100%;padding:1.5rem;color:#f8fafc;position:relative;box-shadow:0 20px 50px rgba(0,0,0,0.4);"><button id="mentorModalClose" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:#94a3b8;font-size:1.5rem;cursor:pointer;">×</button>
                     <div id="mentorModalBody"></div>
                 </div>
             `;
@@ -1127,15 +1068,13 @@
             document.getElementById('mentorModalBody').innerHTML = `
                 <h2 style="margin-bottom:0.25rem;font-size:1.35rem;">${mentor.name}</h2>
                 <p style="color:#94a3b8;margin-bottom:0.75rem;">${subtitle}</p>
-                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.85rem;color:#cbd5e1;margin-bottom:1rem;">
-                    <span>⭐ ${mentor.rating || 0}</span>
-                    <span>💼 ${yrs} yrs exp</span>
-                    <span>🕒 ${mentor.availability || 'Flexible'}</span>
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.85rem;color:#cbd5e1;margin-bottom:1rem;"><span>${mentor.rating || 0}</span>
+                    <span>${yrs} yrs exp</span>
+                    <span>${mentor.availability || 'Flexible'}</span>
                     <span style="color:#10b981;font-weight:700;">${mentor.match_score}% Match</span>
                 </div>
                 <p style="color:#e2e8f0;line-height:1.6;margin-bottom:1rem;">${mentor.bio || 'Experienced mentor helping professionals achieve their goals.'}</p>
-                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">
-                    ${(mentor.expertise_areas || []).map(tag => `<span class="skill-tag">${tag}</span>`).join('')}
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">${(mentor.expertise_areas || []).map(tag => `<span class="skill-tag">${tag}</span>`).join('')}
                 </div>
                 <textarea id="connectNoteInput" rows="3" placeholder="Write a short intro message about your goals (optional)..." ${btnDisabled ? 'disabled' : ''} style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#f8fafc;padding:0.75rem;font-family:inherit;margin-bottom:0.9rem;resize:vertical;"></textarea>
                 <button id="modalConnectBtn" ${btnDisabled ? 'disabled style="opacity:0.65;cursor:default;width:100%;"' : 'style="width:100%;"'} class="btn-connect" onclick="submitConnection(${mentor.id})">${btnLabel}</button>
@@ -1219,5 +1158,6 @@
             window.location.href = 'login.html';
         }
     </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

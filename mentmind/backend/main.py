@@ -28,7 +28,7 @@ def seed_sample_profiles():
         if mentor_count == 0:
             mentors = [
                 {
-                    "email": "david.okoro@mentminds.test",
+                    "email": "david.okoro@mentminds.com",
                     "full_name": "David Okoro",
                     "password": "MentMind$123",
                     "role": "mentor",
@@ -45,7 +45,7 @@ def seed_sample_profiles():
                     "languages": ["English"],
                 },
                 {
-                    "email": "ngozi.eze@mentminds.test",
+                    "email": "ngozi.eze@mentminds.com",
                     "full_name": "Ngozi Eze",
                     "password": "MentMind$123",
                     "role": "mentor",
@@ -62,7 +62,7 @@ def seed_sample_profiles():
                     "languages": ["English"],
                 },
                 {
-                    "email": "kemi.ade@mentminds.test",
+                    "email": "kemi.ade@mentminds.com",
                     "full_name": "Kemi Ade",
                     "password": "MentMind$123",
                     "role": "mentor",
@@ -108,7 +108,7 @@ def seed_sample_profiles():
 
         if mentee_count == 0:
             mentee_user = User(
-                email="amina.yusuf@mentminds.test",
+                email="amina.yusuf@mentminds.com",
                 full_name="Amina Yusuf",
                 hashed_password=hash_password("MentMind$123"),
                 role="mentee",

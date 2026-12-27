@@ -1,15 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MentMinds - Find Your Mentor</title>
-    <link rel="icon" href="src/images/favicon.ico" type="image/x-icon">
-    <link rel="shortcut icon" href="src/images/favicon.ico" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@300;400;600;700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <style>
-        :root {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>MentMinds - Find Your Mentor</title>
+    <link rel="icon" href="src/images/favicon.ico" type="image/x-icon"><link rel="shortcut icon" href="src/images/favicon.ico" type="image/x-icon"><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@300;400;600;700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" /><style>:root {
             --primary: #E67E22;
             --primary-dark: #D35400;
             --secondary: #27AE60;
@@ -566,51 +558,36 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <!-- Navigation -->
-    <nav class="nav">
-        <div class="nav-container">
-            <a href="index.html" class="logo">
-                <img src="src/images/header-logo.svg" alt="MentMinds" style="width:36px;height:36px;margin-right:0.5rem;vertical-align:middle;">
-                <span style="vertical-align:middle;">Ment<span style="color:var(--secondary)">Minds</span></span>
+<body><!-- Navigation -->
+    <nav class="nav"><div class="nav-container"><a href="index.html" class="logo"><img src="src/images/header-logo.svg" alt="MentMinds" style="width:36px;height:36px;margin-right:0.5rem;vertical-align:middle;"><span style="vertical-align:middle;">Ment<span style="color:var(--secondary)">Minds</span></span>
             </a>
 
-            <div style="display: flex; gap: 1.5rem; align-items: center;">
-                <a href="index.html" style="text-decoration: none; color: var(--text-dark); font-weight: 500;">← Back to Home</a>
+            <div style="display: flex; gap: 1.5rem; align-items: center;"><a href="index.html" style="text-decoration: none; color: var(--text-dark); font-weight: 500;">← Back to Home</a>
             </div>
         </div>
     </nav>
 
     <!-- Main Container -->
-    <div class="container">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="profile-section">
-                <div class="profile-avatar"><i class="fa-solid fa-user-graduate"></i></div>
+    <div class="container"><!-- Sidebar -->
+        <aside class="sidebar"><div class="profile-section"><div class="profile-avatar"><i class="fa-solid fa-user-graduate"></i></div>
                 <h3>Welcome!</h3>
                 <p>Tell us about yourself to find the perfect mentor</p>
             </div>
 
-            <form class="profile-form" id="menteeForm">
-                <div class="form-group">
-                    <label>Your Name</label>
-                    <input type="text" id="name" placeholder="Enter your name" required>
-                </div>
+            <form class="profile-form" id="menteeForm"><div class="form-group"><label>Your Name</label>
+                    <input type="text" id="name" placeholder="Enter your name" required></div>
 
-                <div class="form-group">
-                    <label>Experience Level</label>
-                    <select id="level" required>
-                        <option value="">Select level</option>
+                <div class="form-group"><label>Experience Level</label>
+                    <select id="level" required><option value="">Select level</option>
                         <option value="beginner">Beginner</option>
                         <option value="intermediate">Intermediate</option>
                         <option value="advanced">Advanced</option>
                     </select>
                 </div>
-        <div class="form-group">
-    <label>What do you want to learn?</label>
-        <select id="domains" multiple size="10" required>
-        <option value="Artificial Intelligence">Artificial Intelligence</option>
+        <div class="form-group"><label>What do you want to learn?</label>
+        <select id="domains" multiple size="10" required><option value="Artificial Intelligence">Artificial Intelligence</option>
         <option value="Machine Learning">Machine Learning</option>
         <option value="Data Science">Data Science</option>
         <option value="Software Engineering">Software Engineering</option>
@@ -635,11 +612,8 @@
     <small style="color: var(--text-gray); font-size: 0.85rem;">Hold Ctrl/Cmd to select multiple</small>
 </div>
         
-<div class="form-group">
-    <label>Your Current Skills</label>
-    <select id="skills" multiple size="12">
-
-        <option value="Python">Python</option>
+<div class="form-group"><label>Your Current Skills</label>
+    <select id="skills" multiple size="12"><option value="Python">Python</option>
         <option value="JavaScript">JavaScript</option>
         <option value="SQL">SQL</option>
         <option value="Data Analysis">Data Analysis</option>
@@ -667,15 +641,12 @@
 </div>
 
 
-                <div class="form-group">
-                    <label>Your Goals</label>
+                <div class="form-group"><label>Your Goals</label>
                     <textarea id="goals" placeholder="What do you hope to achieve?" required></textarea>
                 </div>
 
-                <div class="form-group">
-    <label>Industry</label>
-    <select id="industry" required>
-        <option value="">Select industry</option>
+                <div class="form-group"><label>Industry</label>
+    <select id="industry" required><option value="">Select industry</option>
         <option value="Technology">Technology</option>
         <option value="Artificial Intelligence">Artificial Intelligence</option>
         <option value="Finance">Finance</option>
@@ -699,37 +670,28 @@
         </select>
     </div>
 
-                    <div class="form-group">
-                    <label>Learning Style</label>
-                    <select id="style" required>
-                        <option value="">Select style</option>
+                    <div class="form-group"><label>Learning Style</label>
+                    <select id="style" required><option value="">Select style</option>
                         <option value="structured">Structured</option>
                         <option value="flexible">Flexible</option>
                         <option value="hands-on">Hands-on</option>
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label>Availability (hours/month)</label>
-                    <input type="number" id="availability" min="5" max="40" value="10" required>
-                </div>
+                <div class="form-group"><label>Availability (hours/month)</label>
+                    <input type="number" id="availability" min="5" max="40" value="10" required></div>
 
-                <button type="submit" class="btn" id="findBtn">
-                    Find My Mentors
+                <button type="submit" class="btn" id="findBtn">Find My Mentors
                 </button>
             </form>
         </aside>
 
         <!-- Main Content -->
-        <main class="main-content">
-            <div class="content-header">
-                <h2>Your Recommended Mentors</h2>
+        <main class="main-content"><div class="content-header"><h2>Your Recommended Mentors</h2>
                 <p>AI-powered matching based on your profile and goals</p>
             </div>
 
-            <div id="mentorsContainer">
-                <div class="empty-state">
-                    <div class="empty-icon"></div>
+            <div id="mentorsContainer"><div class="empty-state"><div class="empty-icon"></div>
                     <h3>Ready to Find Your Mentor?</h3>
                     <p>Fill out your profile on the left and click "Find My Mentors" to get personalized recommendations powered by AI.</p>
                 </div>
@@ -738,28 +700,20 @@
     </div>
 
     <!-- Chat Modal -->
-    <div class="modal" id="chatModal">
-        <div class="modal-content">
-            <button class="modal-close" onclick="closeChat()">×</button>
+    <div class="modal" id="chatModal"><div class="modal-content"><button class="modal-close" onclick="closeChat()">×</button>
             <h2 id="chatMentorName">Chat with Mentor</h2>
             <p style="color: var(--text-gray); margin-bottom: 1rem;">Start your mentorship journey!</p>
             
-            <div class="chat-container">
-                <div class="chat-messages" id="chatMessages">
-                    <div class="message received">
-                        Hello! I'm excited to be your mentor. How can I help you today? 
+            <div class="chat-container"><div class="chat-messages" id="chatMessages"><div class="message received">Hello! I'm excited to be your mentor. How can I help you today? 
                     </div>
                 </div>
-                <div class="chat-input-container">
-                    <input type="text" class="chat-input" id="messageInput" placeholder="Type your message...">
-                    <button class="btn-send" onclick="sendMessage()">Send</button>
+                <div class="chat-input-container"><input type="text" class="chat-input" id="messageInput" placeholder="Type your message..."><button class="btn-send" onclick="sendMessage()">Send</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script>
-    // API Configuration
+    <script>// API Configuration
     const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
     
     let currentMentorId = null;
@@ -774,8 +728,7 @@
 
         if (!token) {
             container.innerHTML = `
-                <div class="empty-state">
-                    <h3>Sign In Required</h3>
+                <div class="empty-state"><h3>Sign In Required</h3>
                     <p>Please sign in to get personalized AI mentor matches.</p>
                     <p style="margin-top:0.75rem"><a href="login.html" style="color:var(--primary);font-weight:700">Go to Login</a></p>
                 </div>
@@ -787,8 +740,7 @@
         findBtn.disabled = true;
         findBtn.textContent = 'Searching...';
         container.innerHTML = `
-            <div class="loading">
-                <div class="loader"></div>
+            <div class="loading"><div class="loader"></div>
                 <h3>Finding Your Perfect Mentors...</h3>
                 <p>Our AI is analyzing mentors in Advocacy, Poetry, and more...</p>
             </div>
@@ -822,8 +774,7 @@
 
             if (response.status === 401) {
                 container.innerHTML = `
-                    <div class="empty-state">
-                        <h3>Session Expired</h3>
+                    <div class="empty-state"><h3>Session Expired</h3>
                         <p>Please sign in again to get AI mentor matches.</p>
                         <p style="margin-top:0.75rem"><a href="login.html" style="color:var(--primary);font-weight:700">Go to Login</a></p>
                     </div>
@@ -844,8 +795,7 @@
         } catch (error) {
             console.error('Error:', error);
             container.innerHTML = `
-                <div class="empty-state">
-                    <h3>Connection Error</h3>
+                <div class="empty-state"><h3>Connection Error</h3>
                     <p>Make sure the FastAPI backend is running at <strong>${API_URL}</strong></p>
                     <p>Run: <code>uvicorn main:app --reload</code> inside <code>mentmind/backend</code>.</p>
                 </div>
@@ -861,8 +811,7 @@
         const container = document.getElementById('mentorsContainer');
         if (!mentors || mentors.length === 0) {
             container.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-icon"></div>
+                <div class="empty-state"><div class="empty-icon"></div>
                     <h3>No Mentors Found</h3>
                     <p>Try adjusting your preferences to find more matches.</p>
                 </div>`;
@@ -878,35 +827,27 @@
             const safeName = String(mentor.mentor_name || 'Mentor').replace(/'/g, "\\'");
 
             return `
-            <div class="mentor-card">
-                <div class="mentor-avatar">👤</div>
-                <div class="mentor-info">
-                    <div class="mentor-header">
-                        <div>
-                            <div class="mentor-name">${mentor.mentor_name}</div>
+            <div class="mentor-card"><div class="mentor-avatar"></div>
+                <div class="mentor-info"><div class="mentor-header"><div><div class="mentor-name">${mentor.mentor_name}</div>
                             <div style="color:var(--text-gray);font-size:0.85rem">${subtitle}</div>
                         </div>
                         <div class="match-score">${Math.round(mentor.match_score)}% Match</div>
                     </div>
-                    <div class="mentor-meta">
-                        <div class="meta-item"> ${mentor.years_of_experience} yrs</div>
-                        <div class="meta-item"> ${(mentor.rating || 0).toFixed(1)}/5</div>
-                        <div class="meta-item"> ${mentor.availability || 'Flexible'}</div>
+                    <div class="mentor-meta"><div class="meta-item">${mentor.years_of_experience} yrs</div>
+                        <div class="meta-item">${(mentor.rating || 0).toFixed(1)}/5</div>
+                        <div class="meta-item">${mentor.availability || 'Flexible'}</div>
                     </div>
                     ${mentor.bio ? `<p class="mentor-bio">${mentor.bio}</p>` : ''}
-                    <div class="mentor-domains">
-                        ${(mentor.expertise_areas || []).slice(0, 3).map(d => `<span class="domain-tag">${d}</span>`).join('')}
+                    <div class="mentor-domains">${(mentor.expertise_areas || []).slice(0, 3).map(d => `<span class="domain-tag">${d}</span>`).join('')}
                     </div>
-                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;font-size:0.8rem;color:var(--text-gray)">
-                        <span> ${(domainOverlap * 100).toFixed(0)}% domain</span>
-                        <span> ${(avail * 100).toFixed(0)}% avail</span>
-                        ${tfidfSim > 0 ? `<span> ${(tfidfSim * 100).toFixed(0)}% bio/goal</span>` : ''}
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;font-size:0.8rem;color:var(--text-gray)"><span>${(domainOverlap * 100).toFixed(0)}% domain</span>
+                        <span>${(avail * 100).toFixed(0)}% avail</span>
+                        ${tfidfSim > 0 ? `<span>${(tfidfSim * 100).toFixed(0)}% bio/goal</span>` : ''}
                         ${mentor.match_type === 'rule_based' ? '<span>(fallback score)</span>' : ''}
                     </div>
                 </div>
-                <div class="mentor-actions">
-                    <button class="btn-connect" onclick="openChat(${mentor.mentor_id}, '${safeName}')"> Connect</button>
-                    <button class="btn-view" onclick="viewProfile(${mentor.mentor_id})">👁 Profile</button>
+                <div class="mentor-actions"><button class="btn-connect" onclick="openChat(${mentor.mentor_id}, '${safeName}')">Connect</button>
+                    <button class="btn-view" onclick="viewProfile(${mentor.mentor_id})">Profile</button>
                 </div>
             </div>`;
         }).join('') + '</div>';
@@ -920,8 +861,7 @@
             currentMentorId = mentorId;
             document.getElementById('chatMentorName').textContent = `Connect with ${mentorName}`;
             document.getElementById('chatMessages').innerHTML = `
-                <div class="message received">
-                    Send a short intro message below to request mentorship from ${mentorName}.
+                <div class="message received">Send a short intro message below to request mentorship from ${mentorName}.
                 </div>
             `;
             document.getElementById('chatModal').classList.add('active');

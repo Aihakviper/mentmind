@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Join MentMinds - Registration</title>
-    <style>
-        * {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Join MentMinds - Registration</title>
+    <style>* {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -626,75 +622,58 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <!-- Header -->
-    <div class="header">
-        <div class="logo">
-            <div class="logo-icon">🎓</div>
+<body><!-- Header -->
+    <div class="header"><div class="logo"><div class="logo-icon"></div>
             <span>MentMinds</span>
         </div>
     </div>
 
     <!-- Main Container -->
-    <div class="container">
-        <div class="registration-card">
-            <!-- Steps Indicator -->
-            <div class="steps-indicator">
-                <div class="step active" data-step="1">
-                    <div class="step-number">1</div>
+    <div class="container"><div class="registration-card"><!-- Steps Indicator -->
+            <div class="steps-indicator"><div class="step active" data-step="1"><div class="step-number">1</div>
                     <div class="step-label">Role Selection</div>
                 </div>
-                <div class="step" data-step="2">
-                    <div class="step-number">2</div>
+                <div class="step" data-step="2"><div class="step-number">2</div>
                     <div class="step-label">Profile Details</div>
                 </div>
-                <div class="step" data-step="3">
-                    <div class="step-number">3</div>
+                <div class="step" data-step="3"><div class="step-number">3</div>
                     <div class="step-label">Verification</div>
                 </div>
             </div>
 
             <!-- Alert Messages -->
-            <div class="alert alert-error" id="errorAlert">
-                <span>⚠️</span>
+            <div class="alert alert-error" id="errorAlert"><span></span>
                 <span id="errorMessage"></span>
             </div>
 
-            <div class="alert alert-success" id="successAlert">
-                <span>✓</span>
+            <div class="alert alert-success" id="successAlert"><span>✓</span>
                 <span id="successMessage"></span>
             </div>
 
             <!-- Step 1: Role Selection -->
-            <div class="form-section active" id="step1">
-                <h2 class="section-title">Choose your path</h2>
+            <div class="form-section active" id="step1"><h2 class="section-title">Choose your path</h2>
                 <p class="section-description">Select how you want to engage with the MentMinds community.</p>
 
-                <div class="role-options">
-                    <div class="role-card" data-role="mentee">
-                        <div class="role-icon">👨‍🎓</div>
+                <div class="role-options"><div class="role-card" data-role="mentee"><div class="role-icon"></div>
                         <h3 class="role-title">I'm a Mentee</h3>
                         <p class="role-description">I want to learn, grow my skills, and connect with experienced mentors.</p>
                     </div>
 
-                    <div class="role-card" data-role="mentor">
-                        <div class="role-icon">👨‍🏫</div>
+                    <div class="role-card" data-role="mentor"><div class="role-icon"></div>
                         <h3 class="role-title">I'm a Mentor</h3>
                         <p class="role-description">I want to share knowledge, guide youth, and give back to the community.</p>
                     </div>
 
-                    <div class="role-card" data-role="partner">
-                        <div class="role-icon">🤝</div>
+                    <div class="role-card" data-role="partner"><div class="role-icon"></div>
                         <h3 class="role-title">I'm a Partner</h3>
                         <p class="role-description">Representing an organization looking to collaborate on opportunities.</p>
                     </div>
                 </div>
 
-                <div class="button-group">
-                    <div></div>
-                    <button class="btn btn-primary" id="continueStep1" disabled>
-                        <span class="btn-text">Continue to Profile Setup</span>
+                <div class="button-group"><div></div>
+                    <button class="btn btn-primary" id="continueStep1" disabled><span class="btn-text">Continue to Profile Setup</span>
                         <span class="spinner"></span>
                         <span>→</span>
                     </button>
@@ -702,55 +681,39 @@
             </div>
 
             <!-- Step 2: Profile Details -->
-            <div class="form-section" id="step2">
-                <h2 class="section-title">Basic Information</h2>
+            <div class="form-section" id="step2"><h2 class="section-title">Basic Information</h2>
                 <p class="section-description">Tell us about yourself to create your profile.</p>
 
-                <form id="profileForm" novalidate>
-                    <div class="form-grid two-col">
-                        <div class="form-group">
-                            <label for="fullName">Full Name *</label>
-                            <span class="input-icon">👤</span>
-                            <input type="text" id="fullName" placeholder="John Doe" required>
-                            <div class="field-error">Please enter your full name</div>
+                <form id="profileForm" novalidate><div class="form-grid two-col"><div class="form-group"><label for="fullName">Full Name *</label>
+                            <span class="input-icon"></span>
+                            <input type="text" id="fullName" placeholder="John Doe" required><div class="field-error">Please enter your full name</div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="email">Email Address *</label>
-                            <span class="input-icon">📧</span>
-                            <input type="email" id="email" placeholder="john@example.com" required>
-                            <div class="field-error">Please enter a valid email</div>
+                        <div class="form-group"><label for="email">Email Address *</label>
+                            <span class="input-icon"></span>
+                            <input type="email" id="email" placeholder="john@example.com" required><div class="field-error">Please enter a valid email</div>
                         </div>
                     </div>
 
-                    <div class="form-grid two-col">
-                        <div class="form-group">
-                            <label for="password">Password *</label>
-                            <span class="input-icon">🔒</span>
-                            <input type="password" id="password" placeholder="Min. 8 characters" required>
-                            <span class="password-toggle" onclick="togglePassword('password')">👁️</span>
-                            <div class="password-strength">
-                                <div class="password-strength-bar" id="passwordStrength"></div>
+                    <div class="form-grid two-col"><div class="form-group"><label for="password">Password *</label>
+                            <span class="input-icon"></span>
+                            <input type="password" id="password" placeholder="Min. 8 characters" required><span class="password-toggle" onclick="togglePassword('password')"></span>
+                            <div class="password-strength"><div class="password-strength-bar" id="passwordStrength"></div>
                             </div>
                             <div class="password-hint" id="passwordHint">Use 8+ characters with letters, numbers & symbols</div>
                             <div class="field-error">Password must be at least 8 characters</div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="confirmPassword">Confirm Password *</label>
-                            <span class="input-icon">🔒</span>
-                            <input type="password" id="confirmPassword" placeholder="Re-enter password" required>
-                            <span class="password-toggle" onclick="togglePassword('confirmPassword')">👁️</span>
+                        <div class="form-group"><label for="confirmPassword">Confirm Password *</label>
+                            <span class="input-icon"></span>
+                            <input type="password" id="confirmPassword" placeholder="Re-enter password" required><span class="password-toggle" onclick="togglePassword('confirmPassword')"></span>
                             <div class="field-error">Passwords must match</div>
                         </div>
                     </div>
 
-                    <div class="form-grid two-col">
-                        <div class="form-group">
-                            <label for="location">Location *</label>
-                            <span class="input-icon">📍</span>
-                            <select id="location" required>
-                                <option value="">Select your city</option>
+                    <div class="form-grid two-col"><div class="form-group"><label for="location">Location *</label>
+                            <span class="input-icon"></span>
+                            <select id="location" required><option value="">Select your city</option>
                                 <option value="Lagos">Lagos</option>
                                 <option value="Abuja">Abuja</option>
                                 <option value="Port Harcourt">Port Harcourt</option>
@@ -765,46 +728,36 @@
                             <div class="field-error">Please select your location</div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="phone">Phone Number (Optional)</label>
-                            <span class="input-icon">📱</span>
-                            <input type="tel" id="phone" placeholder="+234 xxx xxx xxxx">
-                        </div>
+                        <div class="form-group"><label for="phone">Phone Number (Optional)</label>
+                            <span class="input-icon"></span>
+                            <input type="tel" id="phone" placeholder="+234 xxx xxx xxxx"></div>
                     </div>
 
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="bio">Professional Bio</label>
-                            <span class="input-icon">✍️</span>
+                    <div class="form-grid"><div class="form-group"><label for="bio">Professional Bio</label>
+                            <span class="input-icon"></span>
                             <textarea id="bio" placeholder="Tell us a bit about yourself..." style="padding-left: 3rem;"></textarea>
                         </div>
 
-                        <div class="form-group">
-                            <label>Areas of Interest * (Select 1-5)</label>
+                        <div class="form-group"><label>Areas of Interest * (Select 1-5)</label>
                             <div class="checkbox-group option-list" id="interestOptions"></div>
                             <div class="field-error">Please select 1-5 areas of interest</div>
                         </div>
 
-                        <div class="form-group">
-                            <label>Current Skills (Optional)</label>
+                        <div class="form-group"><label>Current Skills (Optional)</label>
                             <div class="checkbox-group option-list" id="skillOptions"></div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="industry">Industry *</label>
-                            <span class="input-icon">🏢</span>
-                            <select id="industry" required>
-                                <option value="">Select industry</option>
+                        <div class="form-group"><label for="industry">Industry *</label>
+                            <span class="input-icon"></span>
+                            <select id="industry" required><option value="">Select industry</option>
                             </select>
                             <div class="field-error">Please select your industry</div>
                         </div>
                     </div>
                 </form>
 
-                <div class="button-group">
-                    <button class="btn btn-back" id="backToStep1">← Back</button>
-                    <button class="btn btn-primary" id="continueStep2">
-                        <span class="btn-text">Continue to Verification</span>
+                <div class="button-group"><button class="btn btn-back" id="backToStep1">← Back</button>
+                    <button class="btn btn-primary" id="continueStep2"><span class="btn-text">Continue to Verification</span>
                         <span class="spinner"></span>
                         <span>→</span>
                     </button>
@@ -812,53 +765,41 @@
             </div>
 
             <!-- Step 3: Verification -->
-            <div class="form-section" id="step3">
-                <h2 class="section-title">Check Your Email</h2>
+            <div class="form-section" id="step3"><h2 class="section-title">Check Your Email</h2>
                 <p class="section-description">We've sent a verification link to <strong id="verificationEmail"></strong></p>
 
-                <div style="text-align: center; margin: 3rem 0;">
-                    <div style="width: 100px; height: 100px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin: 0 auto 1.5rem;">
-                        📧
-                    </div>
+                <div style="text-align: center; margin: 3rem 0;"><div style="width: 100px; height: 100px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin: 0 auto 1.5rem;"></div>
                     <h3 style="margin-bottom: 1rem;">Verification Email Sent!</h3>
-                    <p style="color: var(--text-light); max-width: 500px; margin: 0 auto;">
-                        Click the link in your email to verify your account and start your journey with MentMinds.
+                    <p style="color: var(--text-light); max-width: 500px; margin: 0 auto;">Click the link in your email to verify your account and start your journey with MentMinds.
                     </p>
                 </div>
 
-                <div style="background: var(--bg-card); padding: 1.5rem; border-radius: 10px; border-left: 4px solid var(--primary);">
-                    <p style="margin-bottom: 0.5rem;"><strong>Didn't receive the email?</strong></p>
-                    <p style="color: var(--text-light); font-size: 0.9rem;">
-                        Check your spam folder or <a href="#" id="resendLink" style="color: var(--primary);">resend verification email</a>
+                <div style="background: var(--bg-card); padding: 1.5rem; border-radius: 10px; border-left: 4px solid var(--primary);"><p style="margin-bottom: 0.5rem;"><strong>Didn't receive the email?</strong></p>
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Check your spam folder or <a href="#" id="resendLink" style="color: var(--primary);">resend verification email</a>
                     </p>
                 </div>
 
-                <div class="button-group">
-                    <button class="btn btn-back" id="backToStep2">← Back</button>
-                    <button class="btn btn-primary" onclick="window.location.href='login.html'">
-                        <span class="btn-text">Go to Login</span>
+                <div class="button-group"><button class="btn btn-back" id="backToStep2">← Back</button>
+                    <button class="btn btn-primary" onclick="window.location.href='login.html'"><span class="btn-text">Go to Login</span>
                         <span>→</span>
                     </button>
                 </div>
             </div>
 
             <!-- Security Notice -->
-            <div class="security-notice">
-                <span>🔒</span>
+            <div class="security-notice"><span></span>
                 <span>Your data is encrypted and secure</span>
             </div>
         </div>
     </div>
 
     <!-- Footer -->
-    <div class="footer">
-        <a href="#">Terms of Service</a>
+    <div class="footer"><a href="#">Terms of Service</a>
         <span>•</span>
         <a href="#">Privacy Policy</a>
     </div>
 
-    <script>
-        // Configuration
+    <script>// Configuration
         
         // ── API URL helper ──────────────────────────────────────────────
         // Configured via js/config.js (window.MENTMINDS_API_URL)
@@ -967,9 +908,7 @@
             document.getElementById(containerId).innerHTML = values.map(value => {
                 const id = toOptionId(prefix, value);
                 return `
-                    <div class="checkbox-item">
-                        <input type="checkbox" id="${id}" name="${name}" value="${value}">
-                        <label for="${id}" class="checkbox-label">${value}</label>
+                    <div class="checkbox-item"><input type="checkbox" id="${id}" name="${name}" value="${value}"><label for="${id}" class="checkbox-label">${value}</label>
                     </div>`;
             }).join('');
         }

@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Classroom - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Classroom - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;
@@ -186,87 +182,64 @@
         @media(max-width:900px){.layout{grid-template-columns:1fr}.right-panel{display:none}}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<!-- Top bar -->
-<div class="topbar">
-    <div style="display:flex;align-items:center;gap:2rem">
-        <a class="logo" href="classrooms.html">
-            <div class="logo-icon">🎓</div>
+<body><!-- Top bar -->
+<div class="topbar"><div style="display:flex;align-items:center;gap:2rem"><a class="logo" href="classrooms.html"><div class="logo-icon"></div>
             MentMinds
         </a>
-        <div class="breadcrumb">
-            <a href="classrooms.html">Classrooms</a>
+        <div class="breadcrumb"><a href="classrooms.html">Classrooms</a>
             <span>›</span>
             <span id="breadcrumbCourse">Loading...</span>
         </div>
     </div>
-    <div class="topbar-actions">
-        <div class="status-badge" id="statusBadge">In Progress</div>
-        <div class="bookmark-btn">🔖</div>
-        <button class="bookmark-btn" onclick="logout()" title="Logout" style="color:var(--text)">🚪</button>
+    <div class="topbar-actions"><div class="status-badge" id="statusBadge">In Progress</div>
+        <div class="bookmark-btn"></div>
+        <button class="bookmark-btn" onclick="logout()" title="Logout" style="color:var(--text)"></button>
     </div>
 </div>
 
 <!-- Loading -->
-<div class="loading" id="loadingState">
-    <div class="spinner"></div>
+<div class="loading" id="loadingState"><div class="spinner"></div>
     <p>Loading classroom...</p>
 </div>
 
 <!-- Main layout -->
-<div class="layout" id="mainLayout" style="display:none">
-
-    <!-- ── Left: video + content ── -->
-    <div class="content-area">
-
-        <!-- Video player -->
-        <div class="video-wrap">
-            <video id="lessonVideo" controls playsinline></video>
-            <div class="video-placeholder" id="videoPlaceholder">
-                <div class="video-icon">🎬</div>
+<div class="layout" id="mainLayout" style="display:none"><!-- ── Left: video + content ── -->
+    <div class="content-area"><!-- Video player -->
+        <div class="video-wrap"><video id="lessonVideo" controls playsinline></video>
+            <div class="video-placeholder" id="videoPlaceholder"><div class="video-icon"></div>
                 <div class="video-title-overlay" id="videoModuleTitle">Select a module to start watching</div>
             </div>
             <div class="play-btn" id="playBtn" onclick="togglePlay()">▶</div>
-            <div class="video-controls">
-                <div class="video-seekbar">
-                    <div class="video-seekbar-fill" id="seekbarFill"></div>
+            <div class="video-controls"><div class="video-seekbar"><div class="video-seekbar-fill" id="seekbarFill"></div>
                 </div>
                 <div class="video-time" id="videoTime">0:00 / 0:00</div>
             </div>
         </div>
 
         <!-- Module subtitle -->
-        <div style="margin-bottom:1.25rem;font-size:.85rem;color:var(--muted)" id="moduleSubtitle">
-            Select a module from the transcript tab to begin
+        <div style="margin-bottom:1.25rem;font-size:.85rem;color:var(--muted)" id="moduleSubtitle">Select a module from the transcript tab to begin
         </div>
 
         <!-- Tabs -->
-        <div class="tabs">
-            <button class="tab active" onclick="switchTab('overview',this)">Overview</button>
+        <div class="tabs"><button class="tab active" onclick="switchTab('overview',this)">Overview</button>
             <button class="tab" onclick="switchTab('notes',this)">Notes</button>
             <button class="tab" onclick="switchTab('transcript',this)">Modules</button>
             <button class="tab" onclick="switchTab('reviews',this)">Reviews</button>
         </div>
 
         <!-- Overview tab -->
-        <div class="tab-content active" id="tab-overview">
-            <div class="about-title">About this lesson</div>
+        <div class="tab-content active" id="tab-overview"><div class="about-title">About this lesson</div>
             <div class="about-text" id="courseDescription">Loading...</div>
 
-            <div class="action-cards" id="classworkCards">
-                <div class="action-card">
-                    <div class="action-card-icon icon-blue">📋</div>
-                    <div>
-                        <div class="action-card-label">Classwork</div>
+            <div class="action-cards" id="classworkCards"><div class="action-card"><div class="action-card-icon icon-blue"></div>
+                    <div><div class="action-card-label">Classwork</div>
                         <div class="action-card-sub">Loading assignments and quizzes...</div>
                     </div>
                 </div>
-                <div class="action-card">
-                    <div class="action-card-icon icon-green">❓</div>
-                    <div>
-                        <div class="action-card-label">Course Quiz</div>
+                <div class="action-card"><div class="action-card-icon icon-green"></div>
+                    <div><div class="action-card-label">Course Quiz</div>
                         <div class="action-card-sub">Loading mentor quiz...</div>
                     </div>
                 </div>
@@ -274,22 +247,17 @@
         </div>
 
         <!-- Notes tab -->
-        <div class="tab-content" id="tab-notes">
-            <div class="notes-area">
-                <textarea id="notesArea" placeholder="Take notes here while watching..."></textarea>
-                <button class="notes-save" onclick="saveNotes()">💾 Save Notes</button>
+        <div class="tab-content" id="tab-notes"><div class="notes-area"><textarea id="notesArea" placeholder="Take notes here while watching..."></textarea>
+                <button class="notes-save" onclick="saveNotes()">Save Notes</button>
             </div>
         </div>
 
         <!-- Modules/Transcript tab -->
-        <div class="tab-content" id="tab-transcript">
-            <div id="moduleList"></div>
+        <div class="tab-content" id="tab-transcript"><div id="moduleList"></div>
         </div>
 
         <!-- Reviews tab -->
-        <div class="tab-content" id="tab-reviews">
-            <div style="color:var(--muted);padding:2rem;text-align:center">
-                <div style="font-size:2rem;margin-bottom:.5rem">⭐</div>
+        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:2rem;text-align:center"><div style="font-size:2rem;margin-bottom:.5rem"></div>
                 <p>Reviews coming soon!</p>
             </div>
         </div>
@@ -297,59 +265,44 @@
     </div>
 
     <!-- ── Right: AI Tutor + Downloads ── -->
-    <div class="right-panel">
-        <!-- AI Tutor header -->
-        <div class="ai-header">
-            <div class="ai-title">
-                <div class="ai-avatar">🤖</div>
+    <div class="right-panel"><!-- AI Tutor header -->
+        <div class="ai-header"><div class="ai-title"><div class="ai-avatar"></div>
                 AI Learning Tutor
             </div>
             <span class="ai-close">✕</span>
         </div>
 
         <!-- Messages -->
-        <div class="ai-messages" id="aiMessages">
-            <div class="msg ai" id="welcomeMsg">
-                Hello! I'm your AI learning tutor. I can answer questions about this course,
+        <div class="ai-messages" id="aiMessages"><div class="msg ai" id="welcomeMsg">Hello! I'm your AI learning tutor. I can answer questions about this course,
                 summarize key concepts, or help you understand anything you're stuck on.
             </div>
         </div>
 
         <!-- Complete lesson button -->
-        <button class="complete-btn" id="completeBtn" onclick="completeLesson()">
-            ✅ Mark Lesson as Complete
+        <button class="complete-btn" id="completeBtn" onclick="completeLesson()">Mark Lesson as Complete
         </button>
 
         <!-- Input -->
-        <div class="ai-input-row">
-            <input class="ai-input" id="aiInput" placeholder="Ask your AI tutor..."
-                   onkeydown="if(event.key==='Enter')sendMessage()">
-            <button class="ai-send" id="aiSendBtn" onclick="sendMessage()">➤</button>
+        <div class="ai-input-row"><input class="ai-input" id="aiInput" placeholder="Ask your AI tutor..."
+                   onkeydown="if(event.key==='Enter')sendMessage()"><button class="ai-send" id="aiSendBtn" onclick="sendMessage()">Send</button>
         </div>
 
         <!-- Downloads -->
-        <div class="downloads-section">
-            <div class="dl-title">Downloads</div>
-            <div class="dl-item">
-                <div class="dl-icon icon-pdf">📄</div>
-                <div class="dl-info">
-                    <div class="dl-name">Design_System_Guide.pdf</div>
+        <div class="downloads-section"><div class="dl-title">Downloads</div>
+            <div class="dl-item"><div class="dl-icon icon-pdf"></div>
+                <div class="dl-info"><div class="dl-name">Design_System_Guide.pdf</div>
                     <div class="dl-meta">4.2 MB • PDF</div>
                 </div>
                 <span class="dl-btn">⬇</span>
             </div>
-            <div class="dl-item">
-                <div class="dl-icon icon-xlsx">📊</div>
-                <div class="dl-info">
-                    <div class="dl-name">Token_Structure.xlsx</div>
+            <div class="dl-item"><div class="dl-icon icon-xlsx"></div>
+                <div class="dl-info"><div class="dl-name">Token_Structure.xlsx</div>
                     <div class="dl-meta">1.1 MB • Excel</div>
                 </div>
                 <span class="dl-btn">⬇</span>
             </div>
-            <div class="dl-item">
-                <div class="dl-icon icon-zip">📦</div>
-                <div class="dl-info">
-                    <div class="dl-name">Asset_Pack_v1.zip</div>
+            <div class="dl-item"><div class="dl-icon icon-zip"></div>
+                <div class="dl-info"><div class="dl-name">Asset_Pack_v1.zip</div>
                     <div class="dl-meta">25 MB • ZIP</div>
                 </div>
                 <span class="dl-btn">⬇</span>
@@ -408,7 +361,7 @@ async function loadCourse() {
         // Status badge
         const badge = document.getElementById('statusBadge');
         if (course.progress === 100) {
-            badge.textContent = '✅ Completed';
+            badge.textContent = ' Completed';
             badge.classList.add('completed');
         } else if (course.progress > 0) {
             badge.textContent = `${course.progress}% Complete`;
@@ -439,7 +392,7 @@ async function loadCourse() {
 
     } catch {
         document.getElementById('loadingState').innerHTML =
-            '<p style="color:#ef4444">⚠️ Failed to load course. <a href="classrooms.html" style="color:var(--primary)">Go back</a></p>';
+            '<p style="color:#ef4444">Failed to load course. <a href="classrooms.html" style="color:var(--primary)">Go back</a></p>';
     }
 }
 
@@ -447,13 +400,11 @@ function renderModules() {
     const list = course.modules || [];
     document.getElementById('moduleList').innerHTML = list.map((m, i) => `
         <div class="module-item ${m.completed ? 'done' : ''}" id="mod-${m.id}"
-             onclick="selectModule(${JSON.stringify(m).replace(/"/g,'&quot;')})">
-            <div class="module-num">${m.completed ? '' : i + 1}</div>
-            <div class="module-info">
-                <div class="module-name">${m.title}</div>
+             onclick="selectModule(${JSON.stringify(m).replace(/"/g,'&quot;')})"><div class="module-num">${m.completed ? '' : i + 1}</div>
+            <div class="module-info"><div class="module-name">${m.title}</div>
                 <div class="module-dur">⏱ ${m.duration_minutes} min</div>
             </div>
-            <span class="module-check">${m.completed ? '✅' : '○'}</span>
+            <span class="module-check">${m.completed ? '' : '○'}</span>
         </div>
     `).join('');
 }
@@ -499,10 +450,10 @@ function selectModule(m) {
     // Update complete button
     const btn = document.getElementById('completeBtn');
     if (m.completed) {
-        btn.textContent = '✅ Completed';
+        btn.textContent = ' Completed';
         btn.classList.add('done');
     } else {
-        btn.textContent = '✅ Mark Lesson as Complete';
+        btn.textContent = ' Mark Lesson as Complete';
         btn.classList.remove('done');
     }
 
@@ -582,7 +533,7 @@ async function loadClasswork() {
     const cards = [
         ...assignments.map(a => ({
             iconClass: 'icon-blue',
-            icon: '📋',
+            icon: '',
             title: a.title,
             sub: `${a.points || 0} points${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`
         })),
@@ -596,17 +547,13 @@ async function loadClasswork() {
 
     document.getElementById('classworkCards').innerHTML = cards.length
         ? cards.map(card => `
-            <div class="action-card">
-                <div class="action-card-icon ${card.iconClass}">${card.icon}</div>
-                <div>
-                    <div class="action-card-label">${escapeHtml(card.title)}</div>
+            <div class="action-card"><div class="action-card-icon ${card.iconClass}">${card.icon}</div>
+                <div><div class="action-card-label">${escapeHtml(card.title)}</div>
                     <div class="action-card-sub">${escapeHtml(card.sub)}</div>
                 </div>
             </div>`).join('')
-        : `<div class="action-card">
-            <div class="action-card-icon icon-blue">📋</div>
-            <div>
-                <div class="action-card-label">No classwork yet</div>
+        : `<div class="action-card"><div class="action-card-icon icon-blue"></div>
+            <div><div class="action-card-label">No classwork yet</div>
                 <div class="action-card-sub">Your mentor has not added assignments or quizzes.</div>
             </div>
         </div>`;
@@ -648,7 +595,7 @@ async function completeLesson() {
             const idx = course.modules.findIndex(m => m.id === currentModule.id);
             if (idx !== -1) course.modules[idx].completed = true;
 
-            btn.textContent = '✅ Completed';
+            btn.textContent = ' Completed';
             btn.classList.add('done');
             btn.disabled = false;
 
@@ -657,17 +604,17 @@ async function completeLesson() {
             // Update status badge
             const badge = document.getElementById('statusBadge');
             badge.textContent = data.course_progress === 100
-                ? '✅ Completed'
+                ? ' Completed'
                 : `${data.course_progress}% Complete`;
             if (data.course_progress === 100) badge.classList.add('completed');
 
             appendMessage('ai',
-                `Great job completing "${currentModule.title}"! 🎉 ` +
+                `Great job completing "${currentModule.title}"!  ` +
                 `Your overall progress is now ${data.course_progress}%.`
             );
         }
     } catch {
-        btn.textContent = '✅ Mark Lesson as Complete';
+        btn.textContent = ' Mark Lesson as Complete';
         btn.disabled = false;
     }
 }
@@ -688,7 +635,7 @@ function saveNotes() {
         ? `notes_${courseId}_${currentModule.id}`
         : `notes_${courseId}`;
     localStorage.setItem(key, document.getElementById('notesArea').value);
-    appendMessage('ai', 'Your notes have been saved locally. 📝');
+    appendMessage('ai', 'Your notes have been saved locally. ');
 }
 
 function loadNotes() {
@@ -731,7 +678,7 @@ async function sendMessage() {
         `Great question about "${moduleTitle}"! In design systems, the key principle is consistency — every component should follow the same rules for spacing, color, and typography.`,
         `When studying "${courseTitle}", I recommend taking notes on the core concepts and practicing with real projects. What specific part are you finding challenging?`,
         `That's a common question! The difference is important: components are reusable UI elements, while patterns are documented best practices for combining them.`,
-        `Excellent thinking! Let me break that down: first understand the theory, then apply it immediately in a small project. Practice is key! 💪`,
+        `Excellent thinking! Let me break that down: first understand the theory, then apply it immediately in a small project. Practice is key! `,
         `I'm glad you asked. In the context of "${moduleTitle}", this concept connects to the broader principle of atomic design — building complex UIs from simple, reusable parts.`,
     ];
 
@@ -742,5 +689,6 @@ async function sendMessage() {
     }, 1000);
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

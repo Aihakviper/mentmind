@@ -1,0 +1,1234 @@
+/* ==========================================================================
+   MentMinds Unified Design System
+   Clean, neutral, human-crafted SaaS UI inspired by the brand mark.
+   Primary navy/blue (#035082) + crisp slate neutrals + hairline borders.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    /* Surfaces */
+    --mm-bg: #F8FAFC;
+    --mm-surface: #FFFFFF;
+    --mm-surface-muted: #F1F5F9;
+    --mm-surface-hover: #F8FAFC;
+
+    /* Borders */
+    --mm-border: #E2E8F0;
+    --mm-border-strong: #CBD5E1;
+
+    /* Typography */
+    --mm-text: #0F172A;
+    --mm-text-secondary: #334155;
+    --mm-text-muted: #64748B;
+
+    /* Brand */
+    --mm-primary: #035082;
+    --mm-primary-hover: #023E66;
+    --mm-primary-soft: #EFF6FF;
+    --mm-primary-border: #BFDBFE;
+    --mm-accent: #0F766E;
+
+    /* Semantic */
+    --mm-success: #15803D;
+    --mm-success-soft: #F0FDF4;
+    --mm-warning: #B45309;
+    --mm-warning-soft: #FFFBEB;
+    --mm-danger: #B91C1C;
+    --mm-danger-soft: #FEF2F2;
+
+    /* Layout */
+    --mm-sidebar-w: 244px;
+    --mm-radius-sm: 6px;
+    --mm-radius: 8px;
+    --mm-radius-lg: 12px;
+    --mm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --mm-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --mm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Override legacy per-page CSS custom properties seamlessly */
+    --primary: #035082;
+    --primary-dark: #023E66;
+    --secondary: #0F766E;
+    --accent: #035082;
+    --success: #15803D;
+    --warning: #B45309;
+    --error: #B91C1C;
+    --danger: #B91C1C;
+    --bg: #F8FAFC;
+    --bg-dark: #F8FAFC;
+    --bg-light: #F8FAFC;
+    --bg-white: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card2: #F1F5F9;
+    --card: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-2: #F1F5F9;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --text-dark: #0F172A;
+    --text-light: #475569;
+    --text-gray: #64748B;
+    --text-muted: #64748B;
+    --muted: #64748B;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    font-family: var(--mm-font) !important;
+    background: var(--mm-bg) !important;
+    color: var(--mm-text) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--mm-font) !important;
+    color: var(--mm-text);
+    letter-spacing: -0.02em;
+}
+
+a {
+    color: var(--mm-primary);
+}
+
+/* Remove decorative gradient text fills */
+[style*="background-clip:text"],
+.hero h1 span,
+.logo-text,
+.welcome-section h1 {
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+/* ==========================================================================
+   Unified Left Sidebar (rendered by js/nav.js)
+   ========================================================================== */
+body.mm-has-sidebar {
+    display: block !important;
+    min-height: 100vh;
+}
+
+.mm-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--mm-sidebar-w);
+    background: var(--mm-surface);
+    border-right: 1px solid var(--mm-border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    z-index: 200;
+    transition: transform 0.2s ease;
+}
+
+.mm-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 16px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--mm-border);
+    text-decoration: none;
+    color: var(--mm-text);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.mm-brand img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.mm-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 4px;
+}
+
+.mm-nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mm-text-muted);
+    padding: 12px 10px 6px;
+}
+
+.mm-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--mm-radius-sm);
+    color: var(--mm-text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--mm-font);
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mm-nav-link svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    color: var(--mm-text-muted);
+    stroke-width: 1.75;
+}
+
+.mm-nav-link:hover {
+    background: var(--mm-surface-muted);
+    color: var(--mm-text);
+}
+
+.mm-nav-link:hover svg {
+    color: var(--mm-text-secondary);
+}
+
+.mm-nav-link.active {
+    background: var(--mm-primary-soft);
+    color: var(--mm-primary);
+    font-weight: 600;
+}
+
+.mm-nav-link.active svg {
+    color: var(--mm-primary);
+}
+
+.mm-sidebar-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--mm-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mm-user-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+}
+
+.mm-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--mm-primary);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mm-user-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.mm-user-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mm-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-user-role {
+    font-size: 11px;
+    color: var(--mm-text-muted);
+    text-transform: capitalize;
+}
+
+.mm-signout-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--mm-radius-sm);
+    border: 1px solid var(--mm-border);
+    background: var(--mm-surface);
+    color: var(--mm-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--mm-font);
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.mm-signout-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.75;
+}
+
+.mm-signout-btn:hover {
+    background: var(--mm-danger-soft);
+    border-color: #FECACA;
+    color: var(--mm-danger);
+}
+
+.mm-mobile-bar {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 150;
+    height: 52px;
+    padding: 0 16px;
+    background: var(--mm-surface);
+    border-bottom: 1px solid var(--mm-border);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mm-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mm-text);
+    text-decoration: none;
+}
+
+.mm-mobile-brand img {
+    width: 22px;
+    height: 22px;
+}
+
+.mm-menu-btn {
+    border: 1px solid var(--mm-border);
+    background: var(--mm-surface);
+    color: var(--mm-text);
+    border-radius: var(--mm-radius-sm);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.mm-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 180;
+}
+
+.mm-backdrop.open {
+    display: block;
+}
+
+/* Offset all legacy main containers cleanly beside the 244px sidebar */
+body.mm-has-sidebar .main,
+body.mm-has-sidebar .main-content,
+body.mm-has-sidebar .chat-main,
+body.mm-has-sidebar .content {
+    margin-left: var(--mm-sidebar-w) !important;
+    width: calc(100% - var(--mm-sidebar-w)) !important;
+    max-width: none !important;
+    min-height: 100vh;
+    background: var(--mm-bg) !important;
+    padding: 28px 32px !important;
+}
+
+/* Special case: AI Mentor chat uses flex full height layout */
+body.mm-has-sidebar.mm-chat-page .main,
+body.mm-has-sidebar.mm-chat-page .main-content,
+body.mm-has-sidebar.mm-chat-page .chat-main {
+    padding: 0 !important;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Hide legacy per-page sidebars when shared nav is mounted */
+body.mm-has-sidebar > .sidebar,
+body.mm-has-sidebar .mobile-header {
+    display: none !important;
+}
+
+/* Hide decorative empty icon boxes inside stat cards */
+.stat-icon:empty {
+    display: none !important;
+}
+
+/* ==========================================================================
+   Surfaces, Cards & Elevation
+   ========================================================================== */
+.card,
+.section-card,
+.stat-card,
+.tool-card,
+.mentor-card,
+.course-card,
+.topic-card,
+.opp-card,
+.resource-card,
+.filters-panel,
+.filters-sidebar,
+.panel,
+.detail-card,
+.module-card,
+.reply-card,
+.badge-item,
+.req-item,
+.mini-item,
+.mentee-item,
+.auth-card,
+.login-card,
+.card-box,
+.feature-card,
+.step-card,
+.form-card {
+    background: var(--mm-surface) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius-lg) !important;
+    box-shadow: var(--mm-shadow-sm) !important;
+    color: var(--mm-text) !important;
+}
+
+.stat-card:hover,
+.mentor-card:hover,
+.course-card:hover,
+.topic-card:hover,
+.opp-card:hover,
+.resource-card:hover,
+.feature-card:hover {
+    border-color: var(--mm-border-strong) !important;
+    box-shadow: var(--mm-shadow) !important;
+    transform: none !important;
+}
+
+.ai-card,
+.ai-match-banner {
+    background: var(--mm-primary-soft) !important;
+    border: 1px solid var(--mm-primary-border) !important;
+    border-radius: var(--mm-radius-lg) !important;
+    color: var(--mm-text) !important;
+    box-shadow: none !important;
+}
+
+.ai-card .ai-card-title,
+.ai-match-banner .ai-match-title {
+    color: var(--mm-primary) !important;
+}
+
+.ai-card .ai-text,
+.ai-match-banner .ai-match-description {
+    color: var(--mm-text-secondary) !important;
+}
+
+.ai-card .btn-generate,
+.ai-match-banner .connect-now-btn {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: var(--mm-radius-sm) !important;
+}
+
+/* Top bars / headers inside main pages */
+.dashboard-header,
+.page-header,
+.mentors-header,
+.chat-header,
+.top-bar {
+    background: transparent !important;
+    border-color: var(--mm-border) !important;
+    box-shadow: none !important;
+}
+
+.chat-header {
+    background: var(--mm-surface) !important;
+    border-bottom: 1px solid var(--mm-border) !important;
+    padding: 16px 24px !important;
+}
+
+.welcome-section h1,
+.page-header h1,
+.section-title,
+.card-title,
+.mentor-name,
+.course-title,
+.topic-title,
+.resource-title,
+.opp-title {
+    color: var(--mm-text) !important;
+}
+
+.welcome-section p,
+.page-header p,
+.stat-label,
+.mentor-position,
+.mentor-title,
+.mentor-bio,
+.mini-meta,
+.tool-hint,
+.mentee-topic,
+.req-date,
+.review-count {
+    color: var(--mm-text-muted) !important;
+}
+
+.stat-value {
+    color: var(--mm-text) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+.stat-badge,
+.stat-change {
+    background: var(--mm-success-soft) !important;
+    color: var(--mm-success) !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 2px 8px !important;
+}
+
+.stat-icon-wrap {
+    display: none !important;
+}
+
+/* Avatars */
+.mentor-avatar,
+.mentor-avatar-large,
+.mentee-avatar,
+.user-avatar,
+.avatar {
+    background: var(--mm-surface-muted) !important;
+    color: var(--mm-primary) !important;
+    border: 1px solid var(--mm-border) !important;
+    font-weight: 600 !important;
+}
+
+/* Buttons — flat, clean, no rainbow gradients */
+.btn-primary,
+.btn-connect,
+.connect-btn,
+.ai-mentor-btn,
+.btn-send,
+.btn-submit,
+.btn-apply,
+.btn-join,
+button[type="submit"].btn {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--mm-primary) !important;
+    border-radius: var(--mm-radius-sm) !important;
+    box-shadow: none !important;
+    font-family: var(--mm-font) !important;
+    font-weight: 500 !important;
+    transition: background 0.12s ease, border-color 0.12s ease !important;
+}
+
+.btn-primary:hover,
+.btn-connect:hover,
+.connect-btn:hover,
+.ai-mentor-btn:hover,
+.btn-send:hover,
+.btn-submit:hover,
+.btn-apply:hover,
+.btn-join:hover {
+    background: var(--mm-primary-hover) !important;
+    border-color: var(--mm-primary-hover) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.btn-outline,
+.btn-view,
+.btn-secondary,
+.reset-filters-btn,
+.mini-edit,
+.chart-filter,
+.notification-btn,
+.suggestion-chip,
+.filter-tab,
+.tab-btn {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text-secondary) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius-sm) !important;
+    box-shadow: none !important;
+    font-family: var(--mm-font) !important;
+}
+
+.btn-outline:hover,
+.btn-view:hover,
+.btn-secondary:hover,
+.reset-filters-btn:hover,
+.mini-edit:hover,
+.suggestion-chip:hover,
+.filter-tab:hover,
+.tab-btn:hover {
+    background: var(--mm-surface-muted) !important;
+    border-color: var(--mm-border-strong) !important;
+    color: var(--mm-text) !important;
+}
+
+.chart-filter.active,
+.filter-tab.active,
+.tab-btn.active {
+    background: var(--mm-primary-soft) !important;
+    border-color: var(--mm-primary-border) !important;
+    color: var(--mm-primary) !important;
+}
+
+.btn-accept {
+    background: var(--mm-success) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: var(--mm-radius-sm) !important;
+}
+
+.btn-decline {
+    background: var(--mm-danger-soft) !important;
+    color: var(--mm-danger) !important;
+    border: 1px solid #FECACA !important;
+    border-radius: var(--mm-radius-sm) !important;
+}
+
+/* Badges & Tags */
+.match-badge,
+.match-score {
+    background: var(--mm-success-soft) !important;
+    color: var(--mm-success) !important;
+    border: 1px solid #BBF7D0 !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 3px 9px !important;
+}
+
+.skill-tag,
+.domain-tag,
+.tag,
+.badge-pill,
+.category-badge,
+.level-badge {
+    background: var(--mm-surface-muted) !important;
+    color: var(--mm-text-secondary) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+
+.req-status.pending {
+    background: var(--mm-warning-soft) !important;
+    color: var(--mm-warning) !important;
+}
+
+.req-status.accepted {
+    background: var(--mm-success-soft) !important;
+    color: var(--mm-success) !important;
+}
+
+.req-status.declined {
+    background: var(--mm-danger-soft) !important;
+    color: var(--mm-danger) !important;
+}
+
+.req-badge {
+    background: var(--mm-warning-soft) !important;
+    color: var(--mm-warning) !important;
+}
+
+.req-item,
+.mini-item {
+    background: var(--mm-surface-hover) !important;
+}
+
+.req-msg {
+    color: var(--mm-text-secondary) !important;
+}
+
+/* Form controls */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="url"],
+input[type="datetime-local"],
+input[type="search"],
+textarea,
+select,
+.search-input,
+.filter-dropdown,
+.chat-input {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius-sm) !important;
+    font-family: var(--mm-font) !important;
+    box-shadow: none !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none !important;
+    border-color: var(--mm-primary) !important;
+    box-shadow: 0 0 0 3px rgba(3, 80, 130, 0.12) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #94A3B8 !important;
+}
+
+/* Progress bars & charts */
+.progress-bar-container,
+.progress-track {
+    background: var(--mm-surface-muted) !important;
+    border-radius: 999px !important;
+}
+
+.progress-bar,
+.progress-fill {
+    background: var(--mm-primary) !important;
+    border-radius: 999px !important;
+}
+
+.chart-bar {
+    background: var(--mm-primary) !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+
+/* Chat messages (AI Mentor) */
+.chat-messages,
+.messages-area,
+.chat-container {
+    background: var(--mm-bg) !important;
+    border-color: var(--mm-border) !important;
+}
+
+.message.assistant,
+.message.received,
+.msg.assistant .msg-bubble,
+.bubble.ai {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+    border: 1px solid var(--mm-border) !important;
+    box-shadow: none !important;
+}
+
+.message.user,
+.message.sent,
+.msg.user .msg-bubble,
+.bubble.user {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.chat-input-area,
+.chat-input-container {
+    background: var(--mm-surface) !important;
+    border-top: 1px solid var(--mm-border) !important;
+}
+
+/* Modals */
+.modal-content,
+#mentorModal > div {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius-lg) !important;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+}
+
+.modal-content h2,
+#mentorModal h2 {
+    color: var(--mm-text) !important;
+}
+
+.modal-content p,
+#mentorModal p {
+    color: var(--mm-text-secondary) !important;
+}
+
+/* Top nav on public / standalone pages (index.html, mentor_matching.html, etc.) */
+nav.nav,
+body > nav {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom: 1px solid var(--mm-border) !important;
+    backdrop-filter: blur(8px);
+    box-shadow: none !important;
+}
+
+nav.nav a,
+body > nav a,
+.nav-logo,
+.logo {
+    color: var(--mm-text) !important;
+}
+
+.logo span {
+    color: var(--mm-primary) !important;
+}
+
+.logo-icon {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+}
+
+/* Badge grid items on dashboard */
+.badge-icon {
+    background: var(--mm-surface-muted) !important;
+    color: var(--mm-primary) !important;
+    border: 1px solid var(--mm-border) !important;
+}
+
+/* CTA banner & social/auth button contrast fixes */
+.cta-section,
+.cta-inner {
+    background: var(--mm-surface) !important;
+    border-top: 1px solid var(--mm-border) !important;
+    border-bottom: 1px solid var(--mm-border) !important;
+    color: var(--mm-text) !important;
+}
+
+.cta-inner {
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius-lg) !important;
+    background: var(--mm-primary-soft) !important;
+    border-color: var(--mm-primary-border) !important;
+}
+
+.cta-inner h2,
+.cta-section h2 {
+    color: var(--mm-text) !important;
+}
+
+.cta-inner p,
+.cta-section p {
+    color: var(--mm-text-secondary) !important;
+}
+
+.btn-cta-primary,
+.btn-hero-primary,
+.btn-login,
+.btn-register,
+.btn-submit {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--mm-primary) !important;
+    border-radius: var(--mm-radius-sm) !important;
+    box-shadow: none !important;
+}
+
+.btn-cta-primary:hover,
+.btn-hero-primary:hover,
+.btn-login:hover,
+.btn-register:hover {
+    background: var(--mm-primary-hover) !important;
+    border-color: var(--mm-primary-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-cta-outline,
+.btn-hero-secondary,
+.social-btn {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+    border: 1px solid var(--mm-border-strong) !important;
+    border-radius: var(--mm-radius-sm) !important;
+    box-shadow: none !important;
+}
+
+.btn-cta-outline:hover,
+.btn-hero-secondary:hover,
+.social-btn:hover {
+    background: var(--mm-surface-muted) !important;
+    color: var(--mm-text) !important;
+}
+
+/* Remove leftover padding reserved for stripped emoji input icons */
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="text"] {
+    padding-left: 14px !important;
+}
+
+.input-icon:empty,
+.stat-icon:empty,
+.feature-icon:empty,
+.step-icon-wrap:empty,
+.story-img:empty {
+    display: none !important;
+}
+
+.step-icon-wrap {
+    background: var(--mm-primary-soft) !important;
+    border: 1px solid var(--mm-primary-border) !important;
+    color: var(--mm-primary) !important;
+}
+
+.stats-section,
+.stories-section,
+footer {
+    background: var(--mm-surface) !important;
+    border-color: var(--mm-border) !important;
+    color: var(--mm-text-secondary) !important;
+}
+
+footer a {
+    color: var(--mm-text-muted) !important;
+}
+
+footer a:hover {
+    color: var(--mm-primary) !important;
+}
+
+.header,
+.auth-header {
+    background: var(--mm-surface) !important;
+    border-bottom: 1px solid var(--mm-border) !important;
+}
+
+.password-toggle {
+    color: var(--mm-primary) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    top: 38px !important;
+}
+
+/* Hero & landing cleanup */
+.hero {
+    background: var(--mm-bg) !important;
+}
+
+.hero-badge {
+    background: var(--mm-primary-soft) !important;
+    color: var(--mm-primary) !important;
+    border: 1px solid var(--mm-primary-border) !important;
+}
+
+.hero p,
+.section-sub,
+.footer {
+    color: var(--mm-text-muted) !important;
+}
+
+/* Discovery page light header overrides */
+.discovery-header,
+.search-bar-container,
+.filters-card {
+    background: var(--mm-surface) !important;
+    border-color: var(--mm-border) !important;
+}
+
+/* Ensure inline dark colors in JS-injected strings remain readable */
+body.mm-has-sidebar .view-link,
+body.mm-has-sidebar .view-all {
+    color: var(--mm-primary) !important;
+}
+
+/* ==========================================================================
+   Polish Pass Fixes (AI Mentor layout, Forum contrast, Forms, Search icons)
+   ========================================================================== */
+
+/* AI Mentor chat page: chat-area and right-panel sit directly inside body */
+body.mm-has-sidebar.mm-chat-page {
+    display: flex !important;
+    flex-direction: row !important;
+    margin-left: var(--mm-sidebar-w) !important;
+    width: calc(100% - var(--mm-sidebar-w)) !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+    background: var(--mm-bg) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .chat-area {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: var(--mm-bg) !important;
+    border-right: 1px solid var(--mm-border) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .chat-topbar {
+    background: var(--mm-surface) !important;
+    border-bottom: 1px solid var(--mm-border) !important;
+    padding: 14px 24px !important;
+    flex-shrink: 0 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .ai-name {
+    color: var(--mm-text) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .ai-status {
+    color: var(--mm-success) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .messages-wrap {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding: 20px 24px !important;
+    background: var(--mm-bg) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .suggestions-row {
+    background: var(--mm-bg) !important;
+    padding: 8px 24px !important;
+    flex-shrink: 0 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .input-bar {
+    background: var(--mm-surface) !important;
+    border-top: 1px solid var(--mm-border) !important;
+    padding: 14px 24px !important;
+    flex-shrink: 0 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .input-wrap {
+    background: var(--mm-surface) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius) !important;
+    padding: 6px 8px 6px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .msg-input {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 6px 4px !important;
+    flex: 1 !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .send-btn {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: var(--mm-radius-sm) !important;
+    height: 36px !important;
+    width: auto !important;
+    min-width: 68px !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .right-panel {
+    width: 300px !important;
+    flex: 0 0 300px !important;
+    height: 100vh !important;
+    overflow-y: auto !important;
+    background: var(--mm-surface) !important;
+    padding: 20px !important;
+    border-left: none !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .panel-title,
+body.mm-has-sidebar.mm-chat-page .rec-title,
+body.mm-has-sidebar.mm-chat-page .mentor-name {
+    color: var(--mm-text) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .active-mentor,
+body.mm-has-sidebar.mm-chat-page .rec-item {
+    background: var(--mm-surface-hover) !important;
+    border: 1px solid var(--mm-border) !important;
+    border-radius: var(--mm-radius) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .impact-card {
+    background: var(--mm-primary-soft) !important;
+    border: 1px solid var(--mm-primary-border) !important;
+    color: var(--mm-text) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .impact-label,
+body.mm-has-sidebar.mm-chat-page .impact-num {
+    color: var(--mm-primary) !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .impact-sub {
+    color: var(--mm-text-secondary) !important;
+}
+
+/* Forum Community Impact widget contrast & layout polish */
+.impact-widget {
+    background: var(--mm-primary-soft) !important;
+    border: 1px solid var(--mm-primary-border) !important;
+    color: var(--mm-text) !important;
+}
+
+.impact-widget .impact-header,
+.impact-widget .impact-stat-val {
+    color: var(--mm-primary) !important;
+}
+
+.impact-widget .impact-stat-lbl {
+    color: var(--mm-text-secondary) !important;
+}
+
+.impact-widget .invite-btn {
+    background: var(--mm-primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: var(--mm-radius-sm) !important;
+    font-weight: 600 !important;
+}
+
+.widget,
+.ai-tip {
+    background: var(--mm-surface) !important;
+    border: 1px solid var(--mm-border) !important;
+    color: var(--mm-text) !important;
+}
+
+.page-header {
+    gap: 16px !important;
+}
+
+.page-header h1 {
+    white-space: nowrap;
+}
+
+body.mm-has-sidebar.mm-chat-page .suggestions-row {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .msg-avatar.ai,
+body.mm-has-sidebar.mm-chat-page .ai-avatar {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #FFFFFF !important;
+}
+
+body.mm-has-sidebar.mm-chat-page .msg-avatar.ai:empty::after,
+body.mm-has-sidebar.mm-chat-page .ai-avatar:empty::after {
+    content: "AI";
+}
+
+/* Uniform white inputs across mentor_dashboard and all forms */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+textarea,
+select {
+    background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+}
+
+/* Clean search bars when decorative magnifying glass emoji was removed */
+.search-bar input,
+.search-box input {
+    padding-left: 14px !important;
+}
+
+.search-icon:empty,
+.attach-btn:empty,
+.notif-btn:empty,
+.s-settings:empty,
+.icon-btn:empty {
+    display: none !important;
+}
+
+/* File type badge labels on resources.html */
+.file-icon,
+.res-icon,
+.resource-icon {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+}
+
+/* Properly align Show/Hide toggle inside login password field */
+.form-group .password-toggle {
+    top: auto !important;
+    bottom: 13px !important;
+    transform: none !important;
+}
+
+/* Ensure story & hero photos show top area (avoid slicing flyers) */
+.hero-img-wrap img,
+.story-img img {
+    object-fit: cover;
+    object-position: top center;
+}
+
+@media (max-width: 1100px) {
+    body.mm-has-sidebar.mm-chat-page .right-panel {
+        display: none !important;
+    }
+}
+
+@media (max-width: 960px) {
+    body.mm-has-sidebar.mm-chat-page {
+        margin-left: 0 !important;
+        width: 100% !important;
+        height: calc(100vh - 52px) !important;
+    }
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 960px) {
+    .mm-mobile-bar {
+        display: flex;
+    }
+
+    .mm-sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    .mm-sidebar.open {
+        transform: translateX(0);
+    }
+
+    body.mm-has-sidebar .main,
+    body.mm-has-sidebar .main-content,
+    body.mm-has-sidebar .chat-main,
+    body.mm-has-sidebar .content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 18px 16px !important;
+    }
+
+    body.mm-has-sidebar.mm-chat-page .main,
+    body.mm-has-sidebar.mm-chat-page .main-content,
+    body.mm-has-sidebar.mm-chat-page .chat-main {
+        padding: 0 !important;
+        height: calc(100vh - 52px);
+    }
+}

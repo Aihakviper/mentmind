@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Connection Test</title>
-    <style>
-        body {
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>API Connection Test</title>
+    <style>body {
             font-family: Arial, sans-serif;
             max-width: 800px;
             margin: 50px auto;
@@ -66,28 +62,21 @@
         }
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <div class="container">
-        <h1>🔍 MentMinds API Connection Test</h1>
+<body><div class="container"><h1>MentMinds API Connection Test</h1>
         
-        <div class="info">
-            <strong>Instructions:</strong><br>
-            1. Make sure you ran <code>python api.py</code> in your terminal<br>
-            2. Click the buttons below to test different endpoints<br>
-            3. Check the results
+        <div class="info"><strong>Instructions:</strong><br>1. Make sure you ran <code>python api.py</code> in your terminal<br>2. Click the buttons below to test different endpoints<br>3. Check the results
         </div>
 
-        <div>
-            <h3>Test Endpoints:</h3>
+        <div><h3>Test Endpoints:</h3>
             <button onclick="testHealth()">1. Test Health Check</button>
             <button onclick="testMentors()">2. Test Get Mentors</button>
             <button onclick="testMentees()">3. Test Get Mentees</button>
             <button onclick="testRecommend()">4. Test Recommendations</button>
         </div>
 
-        <div>
-            <h3>Try Different URLs:</h3>
+        <div><h3>Try Different URLs:</h3>
             <button onclick="testWithLocalhost()">Use localhost</button>
             <button onclick="testWith127()">Use 127.0.0.1</button>
         </div>
@@ -95,8 +84,7 @@
         <div id="result"></div>
     </div>
 
-    <script>
-        let baseURL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
+    <script>let baseURL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
         const result = document.getElementById('result');
 
         function testWithLocalhost() {
@@ -136,12 +124,8 @@
                 const data = await response.json();
                 
                 result.innerHTML = `
-                    <div class="success">✅ SUCCESS!</div>
-                    <strong>Endpoint:</strong> ${baseURL}${endpoint}<br>
-                    <strong>Status:</strong> ${response.status} ${response.statusText}<br>
-                    <strong>Time:</strong> ${elapsed}ms<br>
-                    <strong>Response:</strong><br>
-                    ${JSON.stringify(data, null, 2)}
+                    <div class="success">SUCCESS!</div>
+                    <strong>Endpoint:</strong> ${baseURL}${endpoint}<br><strong>Status:</strong> ${response.status} ${response.statusText}<br><strong>Time:</strong> ${elapsed}ms<br><strong>Response:</strong><br>${JSON.stringify(data, null, 2)}
                 `;
                 
             } catch (error) {
@@ -150,35 +134,19 @@
                 let errorDetails = '';
                 if (error.message.includes('Failed to fetch')) {
                     errorDetails = `
-                        <div class="warning">
-                            <strong>Connection Refused</strong><br>
-                            This usually means:<br>
-                            • The API is not running<br>
-                            • Firewall is blocking the connection<br>
-                            • Wrong port number<br><br>
-                            <strong>Solutions:</strong><br>
-                            1. Check if API is running: Look for "Starting server on..." message<br>
-                            2. Try using 127.0.0.1 instead (click button above)<br>
-                            3. Check firewall settings<br>
-                            4. Verify the port is 5000
+                        <div class="warning"><strong>Connection Refused</strong><br>This usually means:<br>• The API is not running<br>• Firewall is blocking the connection<br>• Wrong port number<br><br><strong>Solutions:</strong><br>1. Check if API is running: Look for "Starting server on..." message<br>2. Try using 127.0.0.1 instead (click button above)<br>3. Check firewall settings<br>4. Verify the port is 5000
                         </div>
                     `;
                 } else if (error.message.includes('CORS')) {
                     errorDetails = `
-                        <div class="warning">
-                            <strong>CORS Error</strong><br>
-                            Make sure flask-cors is installed:<br>
-                            <code>pip install flask-cors</code>
+                        <div class="warning"><strong>CORS Error</strong><br>Make sure flask-cors is installed:<br><code>pip install flask-cors</code>
                         </div>
                     `;
                 }
                 
                 result.innerHTML = `
-                    <div class="error">❌ ERROR</div>
-                    <strong>Endpoint:</strong> ${baseURL}${endpoint}<br>
-                    <strong>Error:</strong> ${error.message}<br>
-                    <strong>Time:</strong> ${elapsed}ms<br>
-                    ${errorDetails}
+                    <div class="error">ERROR</div>
+                    <strong>Endpoint:</strong> ${baseURL}${endpoint}<br><strong>Error:</strong> ${error.message}<br><strong>Time:</strong> ${elapsed}ms<br>${errorDetails}
                 `;
             }
         }
@@ -205,11 +173,7 @@
         // Auto-test on load
         window.onload = function() {
             result.innerHTML = `
-                <div class="info">
-                    <strong>Ready to test!</strong><br><br>
-                    Current API URL: <code>${baseURL}</code><br><br>
-                    Click a button above to start testing.<br><br>
-                    If tests fail, try clicking "Use 127.0.0.1" and test again.
+                <div class="info"><strong>Ready to test!</strong><br><br>Current API URL: <code>${baseURL}</code><br><br>Click a button above to start testing.<br><br>If tests fail, try clicking "Use 127.0.0.1" and test again.
                 </div>
             `;
         };

@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Discussion - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Discussion - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;--error:#ef4444;
@@ -77,10 +73,9 @@
         .toast.error{background:var(--error);color:#fff}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
-        <div class="back-btn" onclick="window.location.href='forum.html'" style="margin-bottom:0">← Back to Forum</div>
+<body><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem"><div class="back-btn" onclick="window.location.href='forum.html'" style="margin-bottom:0">← Back to Forum</div>
         <button class="back-btn" onclick="logout()" style="background:none;border:none;margin-bottom:0">Logout</button>
     </div>
 
@@ -123,7 +118,7 @@ async function loadTopic() {
         document.getElementById('content').style.display      = 'block';
     } catch {
         document.getElementById('loadingState').innerHTML =
-            '<p style="color:var(--error)">⚠️ Failed to load topic. <a href="forum.html" style="color:var(--primary)">Go back</a></p>';
+            '<p style="color:var(--error)">Failed to load topic. <a href="forum.html" style="color:var(--primary)">Go back</a></p>';
     }
 }
 
@@ -136,14 +131,10 @@ function avatar(name, id) {
 function render(t) {
     const catStyle = CAT_COLORS[t.category] || CAT_COLORS['General'];
     const repliesHtml = t.replies.map(r => `
-        <div class="reply-card">
-            <div class="author-row">
-                ${avatar(r.author.full_name, r.author.id)}
-                <div>
-                    <div class="author-name">${r.author.full_name}
+        <div class="reply-card"><div class="author-row">${avatar(r.author.full_name, r.author.id)}
+                <div><div class="author-name">${r.author.full_name}
                         <span style="font-size:.75rem;color:var(--muted);font-weight:400;
-                              background:rgba(102,126,234,.1);padding:.1rem .4rem;border-radius:4px;margin-left:.35rem">
-                            ${r.author.role}
+                              background:rgba(102,126,234,.1);padding:.1rem .4rem;border-radius:4px;margin-left:.35rem">${r.author.role}
                         </span>
                     </div>
                     <div class="post-time">${r.time_ago}</div>
@@ -155,12 +146,8 @@ function render(t) {
 
     document.getElementById('content').innerHTML = `
         <!-- Main topic -->
-        <div class="topic-card">
-            <div class="topic-header">
-                <div class="author-row">
-                    ${avatar(t.author.full_name, t.author.id)}
-                    <div>
-                        <div class="author-name">${t.author.full_name}</div>
+        <div class="topic-card"><div class="topic-header"><div class="author-row">${avatar(t.author.full_name, t.author.id)}
+                    <div><div class="author-name">${t.author.full_name}</div>
                         <div class="post-time">${t.time_ago}</div>
                     </div>
                 </div>
@@ -168,23 +155,20 @@ function render(t) {
             </div>
             <div class="topic-title">${t.title}</div>
             <div class="topic-body">${t.body}</div>
-            <div class="topic-actions">
-                <button class="action-btn ${t.liked_by_me ? 'liked' : ''}"
-                        id="likeBtn" onclick="toggleLike()">
-                    ♥ <span id="likeCount">${t.like_count}</span> Likes
+            <div class="topic-actions"><button class="action-btn ${t.liked_by_me ? 'liked' : ''}"
+                        id="likeBtn" onclick="toggleLike()"><span id="likeCount">${t.like_count}</span> Likes
                 </button>
-                <span class="action-btn">💬 ${t.reply_count} Replies</span>
-                <span class="action-btn">👁 ${t.views} Views</span>
+                <span class="action-btn">${t.reply_count} Replies</span>
+                <span class="action-btn">${t.views} Views</span>
             </div>
         </div>
 
         <!-- Replies -->
-        <div class="replies-header">💬 ${t.replies.length} ${t.replies.length === 1 ? 'Reply' : 'Replies'}</div>
+        <div class="replies-header">${t.replies.length} ${t.replies.length === 1 ? 'Reply' : 'Replies'}</div>
         <div id="repliesList">${repliesHtml || '<p style="color:var(--muted);text-align:center;padding:2rem">No replies yet. Be the first!</p>'}</div>
 
         <!-- Reply form -->
-        <div class="reply-form">
-            <h3>💬 Add Your Reply</h3>
+        <div class="reply-form"><h3>Add Your Reply</h3>
             <textarea id="replyBody" placeholder="Share your thoughts, tips, or resources..."></textarea>
             <button class="reply-submit" id="replyBtn" onclick="submitReply()">Post Reply</button>
         </div>
@@ -224,17 +208,13 @@ async function submitReply() {
 
         if (r.ok) {
             document.getElementById('replyBody').value = '';
-            showToast('Reply posted! ✅', 'success');
+            showToast('Reply posted! ', 'success');
             // Append new reply without reload
             const user = JSON.parse(localStorage.getItem('user') || '{}');
             const newReply = `
-                <div class="reply-card">
-                    <div class="author-row">
-                        <div class="avatar" style="background:#667eea">
-                            ${(user.full_name||'U').split(' ').map(n=>n[0]).join('')}
+                <div class="reply-card"><div class="author-row"><div class="avatar" style="background:#667eea">${(user.full_name||'U').split(' ').map(n=>n[0]).join('')}
                         </div>
-                        <div>
-                            <div class="author-name">${user.full_name || 'You'}</div>
+                        <div><div class="author-name">${user.full_name || 'You'}</div>
                             <div class="post-time">just now</div>
                         </div>
                     </div>
@@ -264,5 +244,6 @@ function logout() {
     window.location.href = 'login.html';
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

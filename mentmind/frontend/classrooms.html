@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Classrooms - MentMinds</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Classrooms - MentMinds</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}
         :root{
             --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
             --success:#10b981;--warning:#f59e0b;
@@ -129,56 +125,43 @@
         .toast.error{background:#ef4444;color:#fff}
     </style>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/theme.css">
 </head>
-<body>
-
-<div class="sidebar">
-    <div class="logo">
-        <div class="logo-icon">🎓</div>
+<body><div class="sidebar"><div class="logo"><div class="logo-icon"></div>
         MentMinds
     </div>
-    <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" href="discovery.html"><span class="nav-icon">👥</span>Mentors</a>
-    <a class="nav-item active" href="classrooms.html"><span class="nav-icon">🎓</span>Classrooms</a>
-    <a class="nav-item" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
-    <a class="nav-item" href="forum.html"><span class="nav-icon">💬</span>Community</a>
-    <a class="nav-item" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
-    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%">
-        <span class="nav-icon">🚪</span>Logout
+    <a class="nav-item" href="dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="discovery.html"><span class="nav-icon"></span>Mentors</a>
+    <a class="nav-item active" href="classrooms.html"><span class="nav-icon"></span>Classrooms</a>
+    <a class="nav-item" href="resources.html"><span class="nav-icon"></span>Resources</a>
+    <a class="nav-item" href="forum.html"><span class="nav-icon"></span>Community</a>
+    <a class="nav-item" href="opportunities.html"><span class="nav-icon"></span>Opportunities</a>
+    <button class="nav-item" onclick="logout()" style="border:none;background:transparent;text-align:left;width:100%"><span class="nav-icon"></span>Logout
     </button>
 
-    <div class="sidebar-footer">
-        <div class="s-avatar" id="sAvatar">JD</div>
-        <div>
-            <div class="s-name" id="sName">Loading...</div>
+    <div class="sidebar-footer"><div class="s-avatar" id="sAvatar">JD</div>
+        <div><div class="s-name" id="sName">Loading...</div>
             <div class="s-id" id="sId">ID: MM-0000</div>
         </div>
     </div>
 </div>
 
-<div class="main">
-    <!-- Header -->
-    <div class="page-header">
-        <div>
-            <h1>Classrooms</h1>
+<div class="main"><!-- Header -->
+    <div class="page-header"><div><h1>Classrooms</h1>
             <p>Learn from industry experts. Grow at your own pace.</p>
         </div>
-        <div class="search-bar">
-            <span>🔍</span>
-            <input type="text" id="searchInput" placeholder="Search courses...">
-        </div>
+        <div class="search-bar"><span></span>
+            <input type="text" id="searchInput" placeholder="Search courses..."></div>
     </div>
 
     <!-- Filters -->
-    <div class="filters">
-        <button class="filter-btn active" data-cat="">All Courses</button>
+    <div class="filters"><button class="filter-btn active" data-cat="">All Courses</button>
         <button class="filter-btn" data-cat="Design">Design</button>
         <button class="filter-btn" data-cat="Engineering">Engineering</button>
         <button class="filter-btn" data-cat="Marketing">Marketing</button>
         <button class="filter-btn" data-cat="Leadership">Leadership</button>
         <span class="filter-sep">|</span>
-        <select class="level-filter" id="levelFilter">
-            <option value="">All Levels</option>
+        <select class="level-filter" id="levelFilter"><option value="">All Levels</option>
             <option value="beginner">Beginner</option>
             <option value="intermediate">Intermediate</option>
             <option value="advanced">Advanced</option>
@@ -186,8 +169,7 @@
     </div>
 
     <!-- My courses -->
-    <div id="myCoursesSection" style="display:none">
-        <div class="section-title">Continue Learning</div>
+    <div id="myCoursesSection" style="display:none"><div class="section-title">Continue Learning</div>
         <div class="courses-grid" id="myCoursesGrid"></div>
     </div>
 
@@ -195,8 +177,7 @@
     <div class="section-title" id="allLabel">All Courses</div>
     <div id="loadingState" class="loading"><div class="spinner"></div><p>Loading courses...</p></div>
     <div class="courses-grid" id="allCoursesGrid" style="display:none"></div>
-    <div id="emptyState" class="empty" style="display:none">
-        <div class="empty-icon">📚</div>
+    <div id="emptyState" class="empty" style="display:none"><div class="empty-icon"></div>
         <p>No courses match your search.</p>
     </div>
 </div>
@@ -211,8 +192,8 @@ let activeCategory = '';
 let activeLevel = '';
 
 const ICONS = {
-    Design: '🎨', Engineering: '⚛️', Marketing: '📣',
-    Leadership: '🚀', default: '📚'
+    Design: '', Engineering: '', Marketing: '',
+    Leadership: '', default: ''
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -221,12 +202,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Populate sidebar
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
-        localStorage.getItem('activeDashboard') === 'mentor';
-    if (isMentorNav) {
-        window.location.href = 'mentor_dashboard.html';
-        return;
-    }
 
     if (user.full_name) {
         document.getElementById('sAvatar').textContent =
@@ -236,7 +211,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             `ID: MM-${String(user.id).padStart(4,'0')}`;
     }
 
-    await Promise.all([loadMyCourses(), loadAllCourses()]);
+    const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
+        localStorage.getItem('activeDashboard') === 'mentor';
+    await Promise.all(isMentorNav ? [loadAllCourses()] : [loadMyCourses(), loadAllCourses()]);
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('allCoursesGrid').style.display = 'grid';
 
@@ -283,7 +260,7 @@ async function loadAllCourses() {
         else throw new Error();
     } catch {
         document.getElementById('loadingState').innerHTML =
-            '<p style="color:#ef4444">⚠️ Failed to load courses. Is the backend running?</p>';
+            '<p style="color:#ef4444">Failed to load courses. Is the backend running?</p>';
     }
 }
 
@@ -319,12 +296,9 @@ function courseCard(c, isMyCourse) {
     const levelClass = {beginner:'beginner',intermediate:'intermediate',advanced:'advanced'}[c.level] || 'beginner';
 
     const progressHtml = enrolled ? `
-        <div class="progress-wrap">
-            <div class="progress-label">
-                <span>Progress</span><span>${pct}%</span>
+        <div class="progress-wrap"><div class="progress-label"><span>Progress</span><span>${pct}%</span>
             </div>
-            <div class="progress-bar">
-                <div class="progress-fill" style="width:${pct}%"></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div>
             </div>
         </div>` : '';
 
@@ -333,23 +307,18 @@ function courseCard(c, isMyCourse) {
         : `<button class="btn-enroll primary" onclick="enrollAndOpen(${c.id},event)">Enroll Free</button>`;
 
     return `
-    <div class="course-card" onclick="openCourse(${c.id},event)">
-        <div class="course-thumb">
-            <span>${icon}</span>
+    <div class="course-card" onclick="openCourse(${c.id},event)"><div class="course-thumb"><span>${icon}</span>
             <span class="course-badge badge-${levelClass}">${c.level || 'beginner'}</span>
             ${enrolled ? '<span class="enrolled-badge">Enrolled</span>' : ''}
         </div>
-        <div class="course-body">
-            <div class="course-category">${c.category || 'General'}</div>
+        <div class="course-body"><div class="course-category">${c.category || 'General'}</div>
             <div class="course-title">${c.title}</div>
             <div class="course-instructor">by ${c.instructor_name || 'MentMinds Team'}</div>
-            <div class="course-meta">
-                <span>⏱ ${c.duration_hours}h</span>
-                <span>📋 ${c.total_modules} modules</span>
+            <div class="course-meta"><span>⏱ ${c.duration_hours}h</span>
+                <span>${c.total_modules} modules</span>
             </div>
             ${progressHtml}
-            <div class="course-footer">
-                <span style="font-size:.8rem;color:var(--muted)">Free</span>
+            <div class="course-footer"><span style="font-size:.8rem;color:var(--muted)">Free</span>
                 ${btnHtml}
             </div>
         </div>
@@ -366,7 +335,7 @@ async function enrollAndOpen(courseId, e) {
         });
         const data = await r.json();
         if (r.ok) {
-            showToast('Enrolled successfully! 🎉', 'success');
+            showToast('Enrolled successfully! ', 'success');
             setTimeout(() => openCourse(courseId, e), 800);
         } else {
             // Already enrolled → just open
@@ -393,5 +362,6 @@ function logout() {
     window.location.href = 'login.html';
 }
 </script>
+    <script src="js/nav.js"></script>
 </body>
 </html>
