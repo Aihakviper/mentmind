@@ -165,6 +165,7 @@
         @media(max-width:1100px){.upload-grid{grid-template-columns:1fr 1fr}}
         @media(max-width:900px){.stats-strip{grid-template-columns:repeat(2,1fr)}}
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
 
@@ -303,7 +304,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const API   = 'http://localhost:8000/api';
+const API   = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
 const token = localStorage.getItem('accessToken');
 const user  = JSON.parse(localStorage.getItem('user') || '{}');
 

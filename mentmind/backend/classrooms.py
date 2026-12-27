@@ -11,7 +11,7 @@ POST /classrooms/assignments      - create assignment (mentors/admins)
 GET  /classrooms/quizzes          - list quizzes
 POST /classrooms/quizzes          - create quiz (mentors/admins)
 """
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, Numeric, JSON
 from sqlalchemy.orm import Session, relationship
 from sqlalchemy.sql import func
@@ -20,6 +20,7 @@ from typing import Optional
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
+from decouple import config
 
 from database import Base, get_db
 from models import User
@@ -44,6 +45,7 @@ MAX_VIDEO_BYTES = 200 * 1024 * 1024
 class Course(Base):
     __tablename__ = "courses"
     id              = Column(Integer, primary_key=True, index=True)
+    created_by      = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     title           = Column(String(255), nullable=False)
     description     = Column(Text)
     category        = Column(String(100))           # Design | Engineering | Marketing …
@@ -58,6 +60,7 @@ class Course(Base):
 
     modules     = relationship("Module", back_populates="course", order_by="Module.order")
     enrollments = relationship("Enrollment", back_populates="course")
+    creator     = relationship("User")
 
 
 class Module(Base):
@@ -181,7 +184,7 @@ class EnrollResponse(BaseModel):
 class ProgressUpdate(BaseModel):
     module_id: int
     completed: bool
-    watch_time: Optional[int] = 0
+    watch_time: int = Field(default=0, ge=0)
 
 
 class ProgressResponse(BaseModel):
@@ -190,17 +193,17 @@ class ProgressResponse(BaseModel):
 
 
 class ModuleCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = None
     video_url: Optional[str] = None
-    duration_minutes: int = 0
+    duration_minutes: int = Field(default=0, ge=0)
 
 
 class CourseCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = None
     category: Optional[str] = "General"
-    level: str = "beginner"
+    level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
     thumbnail: Optional[str] = None
     duration_hours: Optional[float] = None
     instructor_bio: Optional[str] = None
@@ -208,13 +211,33 @@ class CourseCreate(BaseModel):
     modules: list[ModuleCreate] = Field(default_factory=list)
 
 
+class CourseUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    description: Optional[str] = None
+    category: Optional[str] = None
+    level: Optional[str] = Field(default=None, pattern="^(beginner|intermediate|advanced)$")
+    thumbnail: Optional[str] = None
+    duration_hours: Optional[float] = Field(default=None, ge=0)
+    instructor_bio: Optional[str] = None
+    is_published: Optional[bool] = None
+
+
 class AssignmentCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=255)
     instructions: Optional[str] = None
     course_id: Optional[int] = None
     due_at: Optional[datetime] = None
-    points: int = 100
+    points: int = Field(default=100, ge=1)
     is_published: bool = True
+
+
+class AssignmentUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    instructions: Optional[str] = None
+    course_id: Optional[int] = None
+    due_at: Optional[datetime] = None
+    points: Optional[int] = Field(default=None, ge=1)
+    is_published: Optional[bool] = None
 
 
 class AssignmentOut(BaseModel):
@@ -232,12 +255,21 @@ class AssignmentOut(BaseModel):
 
 
 class QuizCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = None
     course_id: Optional[int] = None
     questions: list[dict] = Field(default_factory=list)
-    time_limit_minutes: int = 10
+    time_limit_minutes: int = Field(default=10, ge=1, le=300)
     is_published: bool = True
+
+
+class QuizUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    description: Optional[str] = None
+    course_id: Optional[int] = None
+    questions: Optional[list[dict]] = None
+    time_limit_minutes: Optional[int] = Field(default=None, ge=1, le=300)
+    is_published: Optional[bool] = None
 
 
 class QuizOut(BaseModel):
@@ -270,12 +302,35 @@ def require_mentee(current_user: User):
         )
 
 
-def public_video_url(filename: str) -> str:
-    return f"http://localhost:8000/uploads/videos/{filename}"
+def owned_course_or_404(db: Session, course_id: int, current_user: User) -> Course:
+    query = db.query(Course).filter(Course.id == course_id)
+    if current_user.role.lower() != "admin":
+        query = query.filter(Course.created_by == current_user.id)
+    course = query.first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found or not owned by you")
+    return course
+
+
+def owned_record_or_404(db: Session, model, record_id: int, current_user: User):
+    query = db.query(model).filter(model.id == record_id)
+    if current_user.role.lower() != "admin":
+        query = query.filter(model.created_by == current_user.id)
+    record = query.first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Record not found or not owned by you")
+    return record
+
+
+def public_video_url(request: Request, filename: str) -> str:
+    configured_url = config("PUBLIC_API_URL", default="").rstrip("/")
+    api_url = configured_url or str(request.base_url).rstrip("/")
+    return f"{api_url}/uploads/videos/{filename}"
 
 
 @router.post("/videos")
 async def upload_module_video(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
 ):
@@ -311,7 +366,7 @@ async def upload_module_video(
 
     return {
         "message": "Video uploaded",
-        "video_url": public_video_url(filename),
+        "video_url": public_video_url(request, filename),
         "file_name": filename,
         "content_type": file.content_type,
         "size_bytes": total,
@@ -408,6 +463,11 @@ def seed_courses_if_empty(db: Session):
     db.commit()
 
 
+def seed_courses_if_enabled(db: Session):
+    if config("SEED_SAMPLE_DATA", default=False, cast=bool):
+        seed_courses_if_empty(db)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  GET /classrooms/my  (must be before /{id})
 # ─────────────────────────────────────────────────────────────────────────────
@@ -419,7 +479,7 @@ def my_courses(
 ):
     """Return all courses the current user is enrolled in."""
     require_mentee(current_user)
-    seed_courses_if_empty(db)
+    seed_courses_if_enabled(db)
 
     enrollments = db.query(Enrollment).filter(
         Enrollment.user_id == current_user.id
@@ -458,9 +518,13 @@ def list_courses(
     db:           Session = Depends(get_db),
 ):
     """List all published courses with optional filtering."""
-    seed_courses_if_empty(db)
+    seed_courses_if_enabled(db)
 
-    q = db.query(Course).filter(Course.is_published == True)
+    q = db.query(Course)
+    if current_user.role.lower() == "mentor":
+        q = q.filter(Course.created_by == current_user.id)
+    elif current_user.role.lower() != "admin":
+        q = q.filter(Course.is_published == True)
 
     if search:
         q = q.filter(
@@ -522,6 +586,7 @@ def create_course(
         duration_hours = round(sum(max(m.duration_minutes, 0) for m in modules) / 60, 1)
 
     course = Course(
+        created_by=current_user.id,
         title=title,
         description=payload.description,
         category=payload.category or "General",
@@ -577,6 +642,41 @@ def create_course(
     )
 
 
+@router.patch("/{course_id}", response_model=CourseDetail)
+def update_course(
+    course_id: int,
+    payload: CourseUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update course metadata. Mentors can update only courses they created."""
+    require_mentor_or_admin(current_user)
+    course = owned_course_or_404(db, course_id, current_user)
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "title" and value is not None:
+            value = value.strip()
+        setattr(course, field, value)
+
+    db.commit()
+    db.refresh(course)
+    return CourseDetail(
+        id=course.id,
+        title=course.title,
+        description=course.description,
+        category=course.category,
+        level=course.level,
+        thumbnail=course.thumbnail,
+        duration_hours=float(course.duration_hours or 0),
+        total_modules=course.total_modules,
+        instructor_name=course.instructor_name,
+        instructor_bio=course.instructor_bio,
+        is_enrolled=False,
+        progress=0,
+        modules=[ModuleOut.model_validate(module) for module in course.modules],
+    )
+
+
 @router.get("/assignments", response_model=list[AssignmentOut])
 def list_assignments(
     course_id: Optional[int] = Query(None),
@@ -585,7 +685,9 @@ def list_assignments(
 ):
     """List published assignments for mentees; mentors can see all."""
     q = db.query(Assignment)
-    if current_user.role.lower() not in ["mentor", "admin"]:
+    if current_user.role.lower() == "mentor":
+        q = q.filter(Assignment.created_by == current_user.id)
+    elif current_user.role.lower() != "admin":
         q = q.filter(Assignment.is_published == True)
     if course_id:
         q = q.filter(Assignment.course_id == course_id)
@@ -600,8 +702,8 @@ def create_assignment(
 ):
     """Create an assignment. Mentors and admins only."""
     require_mentor_or_admin(current_user)
-    if payload.course_id and not db.query(Course).filter(Course.id == payload.course_id).first():
-        raise HTTPException(status_code=404, detail="Course not found")
+    if payload.course_id:
+        owned_course_or_404(db, payload.course_id, current_user)
 
     assignment = Assignment(
         created_by=current_user.id,
@@ -618,6 +720,26 @@ def create_assignment(
     return assignment
 
 
+@router.patch("/assignments/{assignment_id}", response_model=AssignmentOut)
+def update_assignment(
+    assignment_id: int,
+    payload: AssignmentUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update an assignment owned by the current mentor."""
+    require_mentor_or_admin(current_user)
+    assignment = owned_record_or_404(db, Assignment, assignment_id, current_user)
+    changes = payload.model_dump(exclude_unset=True)
+    if "course_id" in changes and changes["course_id"] is not None:
+        owned_course_or_404(db, changes["course_id"], current_user)
+    for field, value in changes.items():
+        setattr(assignment, field, value.strip() if field == "title" else value)
+    db.commit()
+    db.refresh(assignment)
+    return assignment
+
+
 @router.get("/quizzes", response_model=list[QuizOut])
 def list_quizzes(
     course_id: Optional[int] = Query(None),
@@ -626,7 +748,9 @@ def list_quizzes(
 ):
     """List published quizzes for mentees; mentors can see all."""
     q = db.query(Quiz)
-    if current_user.role.lower() not in ["mentor", "admin"]:
+    if current_user.role.lower() == "mentor":
+        q = q.filter(Quiz.created_by == current_user.id)
+    elif current_user.role.lower() != "admin":
         q = q.filter(Quiz.is_published == True)
     if course_id:
         q = q.filter(Quiz.course_id == course_id)
@@ -641,8 +765,8 @@ def create_quiz(
 ):
     """Create a quiz. Mentors and admins only."""
     require_mentor_or_admin(current_user)
-    if payload.course_id and not db.query(Course).filter(Course.id == payload.course_id).first():
-        raise HTTPException(status_code=404, detail="Course not found")
+    if payload.course_id:
+        owned_course_or_404(db, payload.course_id, current_user)
 
     quiz = Quiz(
         created_by=current_user.id,
@@ -659,6 +783,26 @@ def create_quiz(
     return quiz
 
 
+@router.patch("/quizzes/{quiz_id}", response_model=QuizOut)
+def update_quiz(
+    quiz_id: int,
+    payload: QuizUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update a quiz owned by the current mentor."""
+    require_mentor_or_admin(current_user)
+    quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
+    changes = payload.model_dump(exclude_unset=True)
+    if "course_id" in changes and changes["course_id"] is not None:
+        owned_course_or_404(db, changes["course_id"], current_user)
+    for field, value in changes.items():
+        setattr(quiz, field, value.strip() if field == "title" else value)
+    db.commit()
+    db.refresh(quiz)
+    return quiz
+
+
 @router.get("/{course_id}", response_model=CourseDetail)
 def get_course(
     course_id:    int,
@@ -667,7 +811,7 @@ def get_course(
 ):
     """Get full course detail including all modules and user progress."""
     require_mentee(current_user)
-    seed_courses_if_empty(db)
+    seed_courses_if_enabled(db)
 
     course = db.query(Course).filter(
         Course.id == course_id,
@@ -734,7 +878,10 @@ def enroll(
 ):
     """Enroll the current user in a course."""
     require_mentee(current_user)
-    course = db.query(Course).filter(Course.id == course_id).first()
+    course = db.query(Course).filter(
+        Course.id == course_id,
+        Course.is_published == True,
+    ).first()
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
 
@@ -780,6 +927,13 @@ def update_progress(
     if not enrollment:
         raise HTTPException(status_code=400, detail="Not enrolled in this course")
 
+    module = db.query(Module).filter(
+        Module.id == payload.module_id,
+        Module.course_id == course_id,
+    ).first()
+    if not module:
+        raise HTTPException(status_code=404, detail="Module not found in this course")
+
     # Upsert lesson progress
     lp = db.query(LessonProgress).filter(
         LessonProgress.user_id   == current_user.id,
@@ -788,7 +942,7 @@ def update_progress(
 
     if lp:
         lp.completed  = payload.completed
-        lp.watch_time = payload.watch_time or lp.watch_time
+        lp.watch_time = max(lp.watch_time or 0, payload.watch_time)
     else:
         lp = LessonProgress(
             user_id   = current_user.id,
@@ -813,6 +967,8 @@ def update_progress(
 
     if pct == 100:
         enrollment.completed_at = datetime.now(timezone.utc)
+    else:
+        enrollment.completed_at = None
 
     db.commit()
 

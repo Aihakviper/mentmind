@@ -76,6 +76,7 @@
         .toast.success{background:var(--success);color:#fff}
         .toast.error{background:var(--error);color:#fff}
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
@@ -89,7 +90,7 @@
     <div class="toast" id="toast"></div>
 
 <script>
-const API     = 'http://localhost:8000/api';
+const API     = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
 const token   = localStorage.getItem('accessToken');
 const topicId = new URLSearchParams(window.location.search).get('id');
 

@@ -600,6 +600,7 @@
             }
         }
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
     <!-- Sidebar -->
@@ -718,9 +719,9 @@
 
                 <div class="filter-section">
                     <div class="filter-title">Match Score</div>
-                    <input type="range" class="match-score-slider" id="matchScoreSlider" min="0" max="100" value="80" oninput="updateMatchScore()">
+                    <input type="range" class="match-score-slider" id="matchScoreSlider" min="0" max="100" value="0" oninput="updateMatchScore()">
                     <div class="slider-labels">
-                        <span>Min <span id="minMatchScore">80</span>%</span>
+                        <span>Min <span id="minMatchScore">0</span>%</span>
                         <span>100%</span>
                     </div>
                 </div>
@@ -731,7 +732,7 @@
             <!-- Mentors List -->
             <div class="mentors-section">
                 <div class="mentors-header">
-                    <div class="showing-count" id="showingCount">Showing 24 Mentors</div>
+                    <div class="showing-count" id="showingCount">Loading mentors...</div>
                     <div class="sort-dropdown">
                         <label>Sort by:</label>
                         <select id="sortBy" onchange="sortMentors()">
@@ -763,7 +764,7 @@
     </div>
 
     <script>
-        const API_URL = 'http://localhost:8000/api'; // FastAPI backend
+        const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
         let allMentors = [];
         let filteredMentors = [];
 
@@ -795,16 +796,21 @@
 
             // Setup search
             document.getElementById('searchInput').addEventListener('input', searchMentors);
+
+            // Auto-open mentor modal if navigated from dashboard (?mentor=ID)
+            const requestedMentor = parseInt(new URLSearchParams(window.location.search).get('mentor'), 10);
+            if (requestedMentor) {
+                viewProfile(requestedMentor);
+            }
         });
 
         async function loadMentors() {
             try {
                 const token = localStorage.getItem('accessToken');
 
-                // Call mentor list API with filters
+                // Call mentor list API (do not filter out valid ML scores below 80%)
                 const params = new URLSearchParams({
-                    sort_by: 'match',
-                    min_match: '80'
+                    sort_by: 'match'
                 });
 
                 const response = await fetch(`${API_URL}/mentors?${params}`, {
@@ -968,12 +974,12 @@
                         ).join('')}
                     </div>
                     <div class="mentor-card-footer">
-                        <div class="availability ${mentor.available?.toLowerCase().includes('now') ? 'available' : ''}">
-                            ${mentor.available || 'Next Available Soon'}
+                        <div class="availability ${(mentor.availability || mentor.available || '').toLowerCase().includes('now') || (mentor.availability || '').toLowerCase().includes('flexible') ? 'available' : ''}">
+                            ${mentor.availability || mentor.available || 'Next Available Soon'}
                         </div>
                         <div class="mentor-actions">
                             <button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
-                            <button class="btn-connect" onclick="connectMentor(${mentor.id})">Connect</button>
+                            <button class="btn-connect" ${mentor.connection_status ? 'disabled style="opacity:0.7;cursor:default;"' : ''} onclick="connectMentor(${mentor.id})">${mentor.connection_status === 'accepted' ? 'Connected ✓' : mentor.connection_status === 'pending' ? 'Request Pending' : mentor.connection_status === 'declined' ? 'Declined' : 'Connect'}</button>
                         </div>
                     </div>
                 </div>
@@ -1031,6 +1037,17 @@
                 );
             }
             
+            // Experience filter
+            const expLevel = document.getElementById('experienceFilter').value;
+            if (expLevel) {
+                const ranges = { junior: [1, 3], mid: [4, 7], senior: [8, 99] };
+                const [lo, hi] = ranges[expLevel] || [0, 99];
+                results = results.filter(mentor => {
+                    const yrs = mentor.years_of_experience ?? mentor.years_experience ?? 0;
+                    return yrs >= lo && yrs <= hi;
+                });
+            }
+
             // Match score filter
             const minMatch = parseInt(document.getElementById('matchScoreSlider').value);
             results = results.filter(mentor => mentor.match_score >= minMatch);
@@ -1055,7 +1072,7 @@
                     case 'rating':
                         return (b.rating || 0) - (a.rating || 0);
                     case 'experience':
-                        return (b.years_experience || 0) - (a.years_experience || 0);
+                        return (b.years_of_experience ?? b.years_experience ?? 0) - (a.years_of_experience ?? a.years_experience ?? 0);
                     case 'alphabetical':
                         return a.name.localeCompare(b.name);
                     default:
@@ -1069,20 +1086,126 @@
         function resetFilters() {
             document.querySelectorAll('.filter-checkbox input').forEach(cb => cb.checked = false);
             document.getElementById('experienceFilter').value = '';
-            document.getElementById('matchScoreSlider').value = 80;
-            document.getElementById('minMatchScore').textContent = '80';
+            document.getElementById('matchScoreSlider').value = 0;
+            document.getElementById('minMatchScore').textContent = '0';
             document.getElementById('searchInput').value = '';
             
             filteredMentors = [...allMentors];
             renderMentors();
         }
 
+        function ensureMentorModal() {
+            let modal = document.getElementById('mentorModal');
+            if (modal) return modal;
+            modal = document.createElement('div');
+            modal.id = 'mentorModal';
+            modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:1000;align-items:center;justify-content:center;padding:1rem;';
+            modal.innerHTML = `
+                <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;max-width:520px;width:100%;padding:1.5rem;color:#f8fafc;position:relative;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+                    <button id="mentorModalClose" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:#94a3b8;font-size:1.5rem;cursor:pointer;">×</button>
+                    <div id="mentorModalBody"></div>
+                </div>
+            `;
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal || e.target.id === 'mentorModalClose') {
+                    modal.style.display = 'none';
+                }
+            });
+            document.body.appendChild(modal);
+            return modal;
+        }
+
         function viewProfile(mentorId) {
-            alert(`Viewing profile for mentor ID: ${mentorId}. Profile page coming soon!`);
+            const mentor = allMentors.find(m => m.id === mentorId);
+            if (!mentor) return;
+            const modal = ensureMentorModal();
+            const status = mentor.connection_status;
+            const btnLabel = status === 'accepted' ? 'Connected ✓' : status === 'pending' ? 'Request Pending' : 'Send Connection Request';
+            const btnDisabled = status === 'accepted' || status === 'pending';
+            const yrs = mentor.years_of_experience ?? mentor.years_experience ?? 0;
+            const subtitle = [mentor.position, mentor.company].filter(Boolean).join(' at ') || 'Mentor';
+            document.getElementById('mentorModalBody').innerHTML = `
+                <h2 style="margin-bottom:0.25rem;font-size:1.35rem;">${mentor.name}</h2>
+                <p style="color:#94a3b8;margin-bottom:0.75rem;">${subtitle}</p>
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.85rem;color:#cbd5e1;margin-bottom:1rem;">
+                    <span>⭐ ${mentor.rating || 0}</span>
+                    <span>💼 ${yrs} yrs exp</span>
+                    <span>🕒 ${mentor.availability || 'Flexible'}</span>
+                    <span style="color:#10b981;font-weight:700;">${mentor.match_score}% Match</span>
+                </div>
+                <p style="color:#e2e8f0;line-height:1.6;margin-bottom:1rem;">${mentor.bio || 'Experienced mentor helping professionals achieve their goals.'}</p>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+                    ${(mentor.expertise_areas || []).map(tag => `<span class="skill-tag">${tag}</span>`).join('')}
+                </div>
+                <textarea id="connectNoteInput" rows="3" placeholder="Write a short intro message about your goals (optional)..." ${btnDisabled ? 'disabled' : ''} style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#f8fafc;padding:0.75rem;font-family:inherit;margin-bottom:0.9rem;resize:vertical;"></textarea>
+                <button id="modalConnectBtn" ${btnDisabled ? 'disabled style="opacity:0.65;cursor:default;width:100%;"' : 'style="width:100%;"'} class="btn-connect" onclick="submitConnection(${mentor.id})">${btnLabel}</button>
+                <div id="modalConnectFeedback" style="margin-top:0.65rem;font-size:0.88rem;color:#94a3b8;"></div>
+            `;
+            modal.style.display = 'flex';
         }
 
         function connectMentor(mentorId) {
-            alert(`Sending connection request to mentor ID: ${mentorId}. This feature will be implemented next!`);
+            viewProfile(mentorId);
+        }
+
+        async function submitConnection(mentorId) {
+            const btn = document.getElementById('modalConnectBtn');
+            const feedback = document.getElementById('modalConnectFeedback');
+            const noteEl = document.getElementById('connectNoteInput');
+            const message = noteEl ? noteEl.value.trim() : '';
+            const token = localStorage.getItem('accessToken');
+
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/mentors/${mentorId}/connect`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ message }),
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Could not send connection request');
+                }
+
+                const mentor = allMentors.find(m => m.id === mentorId);
+                if (mentor) mentor.connection_status = data.status || 'pending';
+                renderMentors();
+
+                if (btn) {
+                    btn.textContent = data.status === 'accepted' ? 'Connected ✓' : 'Request Pending';
+                    btn.style.opacity = '0.7';
+                    btn.style.cursor = 'default';
+                }
+                if (noteEl) noteEl.disabled = true;
+                if (feedback) {
+                    feedback.style.color = '#10b981';
+                    feedback.textContent = data.already_requested
+                        ? `Request already sent (status: ${data.status}).`
+                        : 'Connection request sent! Your mentor can accept or decline it.';
+                }
+            } catch (err) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Send Connection Request';
+                }
+                if (feedback) {
+                    feedback.style.color = '#ef4444';
+                    feedback.textContent = err.message;
+                }
+            }
         }
 
         function connectToTopMatch() {

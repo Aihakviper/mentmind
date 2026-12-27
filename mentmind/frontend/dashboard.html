@@ -584,6 +584,7 @@
             to { transform: rotate(360deg); }
         }
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
     <!-- Sidebar -->
@@ -615,23 +616,31 @@
                 <span class="nav-icon">🌟</span>Opportunities</a>
             <a href="forum.html" class="menu-item">
                 <span class="menu-item-icon">💬</span>
-                <span>Messages</span>
+                <span>Community Forum</span>
+            </a>
+            <a href="ai_mentor.html" class="menu-item">
+                <span class="menu-item-icon">🤖</span>
+                <span>AI Mentor</span>
+            </a>
+            <a href="mentor_matching.html" class="menu-item">
+                <span class="menu-item-icon">✨</span>
+                <span>AI Matching</span>
             </a>
         </div>
 
         <div class="menu-section">
             <div class="menu-label">PERSONAL</div>
-            <a href="#" class="menu-item">
+            <a href="#earnedBadges" class="menu-item">
                 <span class="menu-item-icon">🏆</span>
                 <span>My Badges</span>
             </a>
-            <a href="#" class="menu-item">
+            <a href="#" class="menu-item" onclick="event.preventDefault(); alert('Profile settings page coming soon!');">
                 <span class="menu-item-icon">⚙️</span>
                 <span>Settings</span>
             </a>
-             <a href="#" class="menu-item" onclick="logout()">
-                <span class="menu-item-icon">   </span>
-                <span>logout</span>
+             <a href="#" class="menu-item" onclick="event.preventDefault(); logout();">
+                <span class="menu-item-icon">🚪</span>
+                <span>Logout</span>
             </a>
 
         </div>
@@ -670,9 +679,9 @@
                 </div>
 
                 <div class="header-actions">
-                    <button class="notification-btn">🔔</button>
-                    <button class="ai-mentor-btn">
-                        <span></span>
+                    <button class="notification-btn" onclick="alert('No new notifications yet.')" title="Notifications">🔔</button>
+                    <button class="ai-mentor-btn" onclick="window.location.href='ai_mentor.html'">
+                        <span>✨</span>
                         <span>Ask AI Mentor</span>
                     </button>
                 </div>
@@ -710,7 +719,7 @@
                     <div class="section-card" style="margin-bottom: 1.5rem;">
                         <div class="section-header">
                             <h2 class="section-title">Learning Progress</h2>
-                            <a href="#" class="view-link">View Curriculum</a>
+                            <a href="classrooms.html" class="view-link">View Curriculum</a>
                         </div>
 
                         <div id="learningProgress">
@@ -747,7 +756,7 @@
                     <div class="section-card" style="margin-bottom: 1.5rem;">
                         <div class="section-header">
                             <h2 class="section-title"> AI Mentor Matches</h2>
-                            <a href="#" class="view-link">View All Recommendations</a>
+                            <a href="discovery.html" class="view-link">View All Recommendations</a>
                         </div>
 
                         <div id="mentorMatches">
@@ -756,12 +765,12 @@
                     </div>
 
                     <!-- Earned Badges -->
-                    <div class="section-card">
+                    <div class="section-card" id="earnedBadges">
                         <div class="section-header">
                             <h2 class="section-title">Earned Badges</h2>
                         </div>
 
-                        <div class="badges-grid">
+                        <div class="badges-grid" id="badgesGrid">
                             <div class="badge-item">
                                 <div class="badge-icon">🎯</div>
                                 <div class="badge-name">Fast Learner</div>
@@ -786,7 +795,7 @@
     </div>
 
     <script>
-        const API_URL = 'http://localhost:8000/api'; // FastAPI backend
+        const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
 
         // Check authentication
         document.addEventListener('DOMContentLoaded', async () => {
@@ -798,6 +807,13 @@
                 return;
             }
             localStorage.setItem('activeDashboard', 'mentee');
+
+            // Mobile sidebar toggle
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebar = document.querySelector('.sidebar');
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+            }
 
             // Load dashboard data
             await loadDashboard();
@@ -833,6 +849,7 @@
                 renderLearningProgress(data.learning_progress);
                 renderWeeklyChart(data.weekly_engagement);
                 renderMentorMatches(data.mentor_matches);
+                renderBadges(data.badges);
                 
                 // Update welcome message
                 document.getElementById('welcomeMessage').textContent = data.welcome_message;
@@ -973,15 +990,19 @@
             return name.split(' ').map(n => n[0]).join('').toUpperCase();
         }
 
-        function connectMentor(mentorId) {
-            alert(`Connecting with mentor ID: ${mentorId}. This feature will be implemented next!`);
+        function renderBadges(badges) {
+            const grid = document.getElementById('badgesGrid');
+            if (!grid || !badges || badges.length === 0) return;
+            grid.innerHTML = badges.map(badge => `
+                <div class="badge-item" title="${badge.description || ''}">
+                    <div class="badge-icon ${badge.color || ''}">${badge.icon || '🏆'}</div>
+                    <div class="badge-name">${badge.name}</div>
+                </div>
+            `).join('');
         }
 
-        function logout() {
-            if (confirm('Are you sure you want to logout?')) {
-                localStorage.clear();
-                window.location.href = 'login.html';
-            }
+        function connectMentor(mentorId) {
+            window.location.href = `discovery.html?mentor=${mentorId}`;
         }
     </script>
 </body>

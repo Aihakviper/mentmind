@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from pathlib import Path
+from decouple import config
 
 from database import engine, Base, SessionLocal
 from models import User, MentorProfile, MenteeProfile
@@ -151,10 +152,12 @@ async def lifespan(app: FastAPI):
     from forum         import ForumTopic, ForumReply, ForumLike
     from opportunities import Opportunity, Application
     from resources     import Resource
+    from mentors       import MentorshipRequest
     from ai_matching   import  MLMatchResult
     from ai_mentor     import ChatMessage
     Base.metadata.create_all(bind=engine)
-    seed_sample_profiles()
+    if config('SEED_SAMPLE_DATA', default=False, cast=bool):
+        seed_sample_profiles()
     print(" Database tables ready")
     yield
     print(" Shutting down...")
@@ -169,10 +172,21 @@ app = FastAPI(
     redoc_url   = "/redoc",
 )
 
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in config(
+        "CORS_ORIGINS",
+        default=(
+            "http://localhost:5500,http://127.0.0.1:5500,"
+            "http://localhost:3000,http://localhost:8000"
+        ),
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins     = ["http://localhost:5500", "http://127.0.0.1:5500",
-                         "http://localhost:3000", "http://localhost:8000"],
+    allow_origins     = CORS_ORIGINS,
     allow_credentials = True,
     allow_methods     = ["*"],
     allow_headers     = ["*"],

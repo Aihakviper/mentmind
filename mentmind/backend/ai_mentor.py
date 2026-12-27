@@ -1,9 +1,10 @@
 """
 AI Mentor Chat routes
-POST /ai-mentor/chat          - send a message, get AI response
-GET  /ai-mentor/history       - get conversation history
+GET    /ai-mentor/status      - check active AI provider/model configuration
+POST   /ai-mentor/chat        - send a message, get AI response
+GET    /ai-mentor/history     - get conversation history
 DELETE /ai-mentor/history     - clear conversation history
-GET  /ai-mentor/suggestions   - get quick suggestion prompts
+GET    /ai-mentor/suggestions - get quick suggestion prompts
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 from decouple import config
 import asyncio
 import json
+import logging
 import urllib.error
 import urllib.request
 
@@ -22,12 +24,81 @@ from database import Base, get_db
 from models import User, MenteeProfile, MentorProfile
 from dependencies import get_current_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai-mentor", tags=["AI Mentor Chat"])
 
-# OpenAI API config
-OPENAI_API_URL = "https://api.openai.com/v1/responses"
-OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
-OPENAI_MODEL = config("OPENAI_MODEL", default="gpt-5.2")
+# ─────────────────────────────────────────────────────────────────────────────
+#  Provider configuration (OpenAI-compatible Chat Completions)
+#  Supports: groq (free tier), xai (Grok), openai, or custom base URL
+# ─────────────────────────────────────────────────────────────────────────────
+
+PROVIDER_DEFAULTS = {
+    "groq": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "openai/gpt-oss-20b",
+    },
+    "xai": {
+        "url": "https://api.x.ai/v1/chat/completions",
+        "model": "grok-4.3",
+    },
+    "openai": {
+        "url": "https://api.openai.com/v1/chat/completions",
+        "model": "gpt-5.2",
+    },
+}
+
+
+def resolve_ai_config() -> dict:
+    """Resolve the active LLM provider, endpoint URL, model, and API key."""
+    explicit_provider = config("AI_PROVIDER", default="").strip().lower()
+    groq_key = config("GROQ_API_KEY", default="").strip()
+    xai_key = config("XAI_API_KEY", default="").strip()
+    openai_key = config("OPENAI_API_KEY", default="").strip()
+    custom_key = config("AI_API_KEY", default="").strip()
+    custom_url = config("AI_BASE_URL", default="").strip()
+    custom_model = config("AI_MODEL", default="").strip()
+
+    provider = explicit_provider
+    if not provider:
+        if groq_key:
+            provider = "groq"
+        elif xai_key:
+            provider = "xai"
+        elif openai_key:
+            provider = "openai"
+        elif custom_url:
+            provider = "custom"
+        else:
+            provider = "groq"  # Default free-tier provider
+
+    if provider == "groq":
+        url = custom_url or PROVIDER_DEFAULTS["groq"]["url"]
+        model = config("GROQ_MODEL", default=custom_model or PROVIDER_DEFAULTS["groq"]["model"]).strip()
+        api_key = groq_key or custom_key
+    elif provider in ("xai", "grok"):
+        provider = "xai"
+        url = custom_url or PROVIDER_DEFAULTS["xai"]["url"]
+        model = config("XAI_MODEL", default=custom_model or PROVIDER_DEFAULTS["xai"]["model"]).strip()
+        api_key = xai_key or custom_key
+    elif provider == "openai":
+        url = custom_url or PROVIDER_DEFAULTS["openai"]["url"]
+        model = config("OPENAI_MODEL", default=custom_model or PROVIDER_DEFAULTS["openai"]["model"]).strip()
+        api_key = openai_key or custom_key
+    else:
+        url = custom_url
+        model = custom_model
+        api_key = custom_key
+
+    # Normalize bare base URL (e.g. https://api.groq.com/openai/v1) to chat/completions
+    if url and not url.rstrip("/").endswith("/chat/completions"):
+        url = url.rstrip("/") + "/chat/completions"
+
+    return {
+        "provider": provider,
+        "url": url,
+        "model": model,
+        "api_key": api_key,
+    }
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -138,37 +209,66 @@ def get_recent_history(user_id: int, db: Session, limit: int = 10) -> list[dict]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+#  GET /ai-mentor/status
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/status")
+def ai_mentor_status():
+    """Return active AI chat provider configuration (never exposes secrets)."""
+    cfg = resolve_ai_config()
+    configured = bool(cfg["api_key"] and cfg["url"] and cfg["model"])
+    return {
+        "provider": cfg["provider"],
+        "model": cfg["model"],
+        "endpoint": cfg["url"],
+        "api_key_configured": bool(cfg["api_key"]),
+        "mode": "live" if configured else "fallback",
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 #  POST /ai-mentor/chat
 # ─────────────────────────────────────────────────────────────────────────────
 
-def extract_openai_text(data: dict) -> Optional[str]:
-    """Pull text from a Responses API payload."""
+def extract_chat_completion_text(data: dict) -> Optional[str]:
+    """Pull assistant text from an OpenAI-compatible Chat Completions payload."""
+    choices = data.get("choices") or []
+    if choices:
+        message = choices[0].get("message") or {}
+        content = message.get("content")
+        if isinstance(content, str) and content.strip():
+            return content.strip()
+        if isinstance(content, list):
+            parts = [
+                item.get("text", "")
+                for item in content
+                if isinstance(item, dict) and item.get("text")
+            ]
+            joined = "\n".join(parts).strip()
+            if joined:
+                return joined
+
     if data.get("output_text"):
-        return data["output_text"].strip()
-
-    chunks: list[str] = []
-    for item in data.get("output", []):
-        for content in item.get("content", []):
-            text = content.get("text")
-            if text and content.get("type") in {"output_text", "text"}:
-                chunks.append(text)
-    return "\n".join(chunks).strip() or None
+        return str(data["output_text"]).strip()
+    return None
 
 
-def _post_openai_response(system_prompt: str, history: list[dict]) -> Optional[str]:
+def _post_chat_completion(cfg: dict, system_prompt: str, history: list[dict]) -> Optional[str]:
+    messages = [{"role": "system", "content": system_prompt}, *history]
     body = json.dumps({
-        "model": OPENAI_MODEL,
-        "instructions": system_prompt,
-        "input": history,
-        "max_output_tokens": 800,
+        "model": cfg["model"],
+        "messages": messages,
+        "max_tokens": 800,
+        "temperature": 0.7,
     }).encode("utf-8")
 
     request = urllib.request.Request(
-        OPENAI_API_URL,
+        cfg["url"],
         data=body,
         headers={
-            "Authorization": f"Bearer {OPENAI_API_KEY}",
+            "Authorization": f"Bearer {cfg['api_key']}",
             "Content-Type": "application/json",
+            "User-Agent": "MentMinds-API/1.0",
         },
         method="POST",
     )
@@ -176,18 +276,33 @@ def _post_openai_response(system_prompt: str, history: list[dict]) -> Optional[s
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
             data = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+    except urllib.error.HTTPError as e:
+        err_body = ""
+        try:
+            err_body = e.read().decode("utf-8", errors="replace")[:400]
+        except Exception:
+            pass
+        logger.warning(
+            "AI Mentor %s HTTP %s (model=%s): %s",
+            cfg["provider"], e.code, cfg["model"], err_body,
+        )
+        print(f"AI Mentor {cfg['provider']} HTTP {e.code} (model={cfg['model']}): {err_body}")
+        return None
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        logger.warning("AI Mentor %s request failed: %s", cfg["provider"], e)
+        print(f"AI Mentor {cfg['provider']} request failed: {e}")
         return None
 
-    return extract_openai_text(data)
+    return extract_chat_completion_text(data)
 
 
-async def call_openai_ai_mentor(system_prompt: str, history: list[dict]) -> Optional[str]:
-    """Call OpenAI and return the assistant text, or None so callers can fallback."""
-    if not OPENAI_API_KEY:
+async def call_ai_mentor(system_prompt: str, history: list[dict]) -> Optional[str]:
+    """Call the configured OpenAI-compatible provider, or return None for fallback."""
+    cfg = resolve_ai_config()
+    if not cfg["api_key"] or not cfg["url"] or not cfg["model"]:
         return None
 
-    return await asyncio.to_thread(_post_openai_response, system_prompt, history)
+    return await asyncio.to_thread(_post_chat_completion, cfg, system_prompt, history)
 
 
 @router.post("/chat", response_model=ChatResponse, status_code=status.HTTP_201_CREATED)
@@ -212,21 +327,20 @@ async def chat(
     db.add(user_msg)
     db.flush()
 
-    # 2. Build conversation history for OpenAI
+    # 2. Build conversation history
     history = get_recent_history(current_user.id, db, limit=12)
-    # history already includes the message we just saved
     if not history or history[-1]["content"] != payload.message.strip():
         history.append({"role": "user", "content": payload.message.strip()})
 
-    # 3. Call OpenAI API
+    # 3. Call configured AI provider (Groq / xAI Grok / OpenAI / custom)
     system_prompt = build_system_prompt(current_user, db)
 
     try:
-        ai_text = await call_openai_ai_mentor(system_prompt, history)
+        ai_text = await call_ai_mentor(system_prompt, history)
         if not ai_text:
             ai_text = _fallback_response(payload.message, current_user)
-    except Exception:
-        # Network error — use fallback
+    except Exception as e:
+        print(f"AI Mentor unexpected error: {e}")
         ai_text = _fallback_response(payload.message, current_user)
 
     # 4. Save AI response
@@ -259,7 +373,7 @@ async def chat(
 
 
 def _fallback_response(message: str, user: User) -> str:
-    """Smart fallback when OpenAI is unavailable."""
+    """Smart fallback when no LLM API key is configured or the provider is unavailable."""
     name = user.full_name.split()[0]
     msg  = message.lower()
 

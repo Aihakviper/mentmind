@@ -561,6 +561,7 @@
             }
         }
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
     <!-- Navigation -->
@@ -751,7 +752,7 @@
 
     <script>
     // API Configuration
-    const API_URL = 'http://localhost:5000/api';
+    const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
     
     let currentMentorId = null;
 
@@ -761,6 +762,18 @@
         
         const findBtn = document.getElementById('findBtn');
         const container = document.getElementById('mentorsContainer');
+        const token = localStorage.getItem('accessToken');
+
+        if (!token) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <h3>Sign In Required</h3>
+                    <p>Please sign in to get personalized AI mentor matches.</p>
+                    <p style="margin-top:0.75rem"><a href="login.html" style="color:var(--primary);font-weight:700">Go to Login</a></p>
+                </div>
+            `;
+            return;
+        }
         
         // UI Feedback
         findBtn.disabled = true;
@@ -775,43 +788,58 @@
 
         // 1. Gather all data from the form
         const selectedDomains = Array.from(document.getElementById('domains').selectedOptions).map(opt => opt.value);
-        
-        const menteeData = {
-            name: document.getElementById('name').value,
+        const selectedSkills = Array.from(document.getElementById('skills').selectedOptions).map(opt => opt.value);
+
+        const payload = {
             desired_domains: selectedDomains,
-            current_skills: Array.from(document.getElementById('skills').selectedOptions).map(opt => opt.value),
+            current_skills: selectedSkills,
             current_level: document.getElementById('level').value,
-            industry: document.getElementById('industry').value,
-            preferred_style: document.getElementById('style').value,
+            industry: document.getElementById('industry').value || null,
+            preferred_style: document.getElementById('style').value || null,
             availability_hours: parseInt(document.getElementById('availability').value) || 5,
-            goals: document.getElementById('goals')?.value || ""
+            goals: document.getElementById('goals')?.value || '',
+            top_k: 5,
         };
 
-        // 2. Send to API using the 'mentee_data' key
+        // 2. Send to FastAPI ML endpoint
         try {
-            const response = await fetch(`${API_URL}/recommend`, {
+            const response = await fetch(`${API_URL}/ml/recommend`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    mentee_data: menteeData, 
-                    top_k: 5 
-                })
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
             });
 
-            if (!response.ok) throw new Error('API request failed');
+            if (response.status === 401) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>Session Expired</h3>
+                        <p>Please sign in again to get AI mentor matches.</p>
+                        <p style="margin-top:0.75rem"><a href="login.html" style="color:var(--primary);font-weight:700">Go to Login</a></p>
+                    </div>
+                `;
+                return;
+            }
 
-            const data = await response.json();
+            if (!response.ok) {
+                const errData = await response.json().catch(() => ({}));
+                throw new Error(errData.detail || 'API request failed');
+            }
+
+            const recommendations = await response.json();
             
             // 3. Success! Display the results
-            displayMentors(data.recommendations);
+            displayMentors(recommendations);
             
         } catch (error) {
             console.error('Error:', error);
             container.innerHTML = `
                 <div class="empty-state">
                     <h3>Connection Error</h3>
-                    <p>Make sure your Python API is running at <strong>${API_URL}</strong></p>
-                    <p>Run: <code>python api.py</code> in your terminal.</p>
+                    <p>Make sure the FastAPI backend is running at <strong>${API_URL}</strong></p>
+                    <p>Run: <code>uvicorn main:app --reload</code> inside <code>mentmind/backend</code>.</p>
                 </div>
             `;
         } finally {
@@ -833,38 +861,47 @@
             return;
         }
 
-        container.innerHTML = '<div class="mentors-grid">' + mentors.map(mentor => `
+        container.innerHTML = '<div class="mentors-grid">' + mentors.map(mentor => {
+            const features = mentor.features || {};
+            const avail = features.availability_compat ?? features.availability_compatibility ?? 0;
+            const domainOverlap = features.domain_overlap ?? 0;
+            const tfidfSim = features.bio_goal_tfidf_sim ?? 0;
+            const subtitle = [mentor.position, mentor.company].filter(Boolean).join(' · ');
+            const safeName = String(mentor.mentor_name || 'Mentor').replace(/'/g, "\\'");
+
+            return `
             <div class="mentor-card">
                 <div class="mentor-avatar">👤</div>
                 <div class="mentor-info">
                     <div class="mentor-header">
                         <div>
                             <div class="mentor-name">${mentor.mentor_name}</div>
-                            <div style="color:var(--text-gray);font-size:0.85rem">${mentor.industry || ''}</div>
+                            <div style="color:var(--text-gray);font-size:0.85rem">${subtitle}</div>
                         </div>
-                        <div class="match-score">${(mentor.match_score * 100).toFixed(0)}% Match</div>
+                        <div class="match-score">${Math.round(mentor.match_score)}% Match</div>
                     </div>
                     <div class="mentor-meta">
-                        <div class="meta-item"> ${mentor.experience_years} yrs</div>
-                        <div class="meta-item"> ${(mentor.rating||0).toFixed(1)}/5</div>
-                        <div class="meta-item"> ${mentor.availability_hours||'—'} hrs/mo</div>
+                        <div class="meta-item"> ${mentor.years_of_experience} yrs</div>
+                        <div class="meta-item"> ${(mentor.rating || 0).toFixed(1)}/5</div>
+                        <div class="meta-item"> ${mentor.availability || 'Flexible'}</div>
                     </div>
                     ${mentor.bio ? `<p class="mentor-bio">${mentor.bio}</p>` : ''}
                     <div class="mentor-domains">
-                        ${(mentor.domains||[]).slice(0,3).map(d => `<span class="domain-tag">${d}</span>`).join('')}
+                        ${(mentor.expertise_areas || []).slice(0, 3).map(d => `<span class="domain-tag">${d}</span>`).join('')}
                     </div>
                     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;font-size:0.8rem;color:var(--text-gray)">
-                        <span> ${(mentor.match_details.domain_overlap*100).toFixed(0)}% domain</span>
-                        <span>${mentor.match_details.style_match ? '' : ''} style</span>
-                        <span> ${(mentor.match_details.availability_compatibility*100).toFixed(0)}% avail</span>
-                        ${mentor.match_details.industry_match ? '<span> same industry</span>' : ''}
+                        <span> ${(domainOverlap * 100).toFixed(0)}% domain</span>
+                        <span> ${(avail * 100).toFixed(0)}% avail</span>
+                        ${tfidfSim > 0 ? `<span> ${(tfidfSim * 100).toFixed(0)}% bio/goal</span>` : ''}
+                        ${mentor.match_type === 'rule_based' ? '<span>(fallback score)</span>' : ''}
                     </div>
                 </div>
                 <div class="mentor-actions">
-                    <button class="btn-connect" onclick="openChat(${mentor.mentor_id}, '${mentor.mentor_name}')"> Connect</button>
+                    <button class="btn-connect" onclick="openChat(${mentor.mentor_id}, '${safeName}')"> Connect</button>
                     <button class="btn-view" onclick="viewProfile(${mentor.mentor_id})">👁 Profile</button>
                 </div>
-            </div>`).join('') + '</div>';
+            </div>`;
+        }).join('') + '</div>';
     }
 
                 
@@ -873,7 +910,12 @@
 
         function openChat(mentorId, mentorName) {
             currentMentorId = mentorId;
-            document.getElementById('chatMentorName').textContent = `Chat with ${mentorName}`;
+            document.getElementById('chatMentorName').textContent = `Connect with ${mentorName}`;
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="message received">
+                    Send a short intro message below to request mentorship from ${mentorName}.
+                </div>
+            `;
             document.getElementById('chatModal').classList.add('active');
         }
 
@@ -882,37 +924,60 @@
             document.getElementById('messageInput').value = '';
         }
 
-        function sendMessage() {
+        async function sendMessage() {
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
-            
-            if (!message) return;
-            
+            if (!message || !currentMentorId) return;
+
+            const token = localStorage.getItem('accessToken');
             const messagesContainer = document.getElementById('chatMessages');
-            
-            // Add sent message
+
             const sentMsg = document.createElement('div');
             sentMsg.className = 'message sent';
             sentMsg.textContent = message;
             messagesContainer.appendChild(sentMsg);
-            
-            // Clear input
             input.value = '';
-            
-            // Simulate mentor response
-            setTimeout(() => {
-                const receivedMsg = document.createElement('div');
-                receivedMsg.className = 'message received';
-                receivedMsg.textContent = "Thanks for your message! I'll get back to you soon. Looking forward to our mentorship journey! ";
-                messagesContainer.appendChild(receivedMsg);
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            }, 1000);
-            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            if (!token) {
+                const errMsg = document.createElement('div');
+                errMsg.className = 'message received';
+                errMsg.textContent = 'Please sign in first to send a connection request.';
+                messagesContainer.appendChild(errMsg);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/mentors/${currentMentorId}/connect`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ message }),
+                });
+                const data = await response.json().catch(() => ({}));
+                const replyMsg = document.createElement('div');
+                replyMsg.className = 'message received';
+                if (!response.ok) {
+                    replyMsg.textContent = data.detail || 'Could not send connection request.';
+                } else if (data.already_requested) {
+                    replyMsg.textContent = `Request already sent (status: ${data.status}). Your message was updated.`;
+                } else {
+                    replyMsg.textContent = `Connection request sent to ${data.mentor_name}! Status: ${data.status}.`;
+                }
+                messagesContainer.appendChild(replyMsg);
+            } catch (err) {
+                const errMsg = document.createElement('div');
+                errMsg.className = 'message received';
+                errMsg.textContent = 'Network error — could not reach the MentMinds server.';
+                messagesContainer.appendChild(errMsg);
+            }
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
 
         function viewProfile(mentorId) {
-            alert(`Viewing profile for mentor ID: ${mentorId}\n\nFull profile view coming soon!`);
+            window.location.href = `discovery.html?mentor=${mentorId}`;
         }
 
         // Enter key to send message

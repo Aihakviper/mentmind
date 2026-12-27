@@ -65,6 +65,7 @@
             margin: 20px 0;
         }
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
     <div class="container">
@@ -95,11 +96,11 @@
     </div>
 
     <script>
-        let baseURL = 'http://localhost:5000/api';
+        let baseURL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
         const result = document.getElementById('result');
 
         function testWithLocalhost() {
-            baseURL = 'http://localhost:5000/api';
+            baseURL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api');
             result.innerHTML = '<div class="info">Switched to: ' + baseURL + '<br>Now try testing the endpoints again.</div>';
         }
 

@@ -138,6 +138,30 @@
         .mini-item{background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:.75rem}
         .mini-title{font-weight:600;font-size:.85rem}
         .mini-meta{color:var(--text-muted);font-size:.76rem;margin-top:.2rem}
+        .mini-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+        .mini-actions{display:flex;gap:.4rem;flex-shrink:0}
+        .mini-edit{padding:.35rem .6rem;border:1px solid var(--border);border-radius:7px;
+                   background:transparent;color:var(--primary);cursor:pointer;font-size:.75rem}
+        .mini-edit:hover{border-color:var(--primary);background:rgba(102,126,234,.08)}
+        .req-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;
+                   padding:0 .45rem;border-radius:999px;font-size:.72rem;font-weight:700;
+                   background:rgba(245,158,11,.15);color:var(--warning);margin-left:.45rem}
+        .req-item{padding:.85rem;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.35)}
+        .req-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+        .req-name{font-weight:600;font-size:.88rem}
+        .req-date{font-size:.72rem;color:var(--text-muted)}
+        .req-msg{color:#cbd5e1;font-size:.8rem;line-height:1.45;margin:.45rem 0 .6rem;white-space:pre-wrap}
+        .req-actions{display:flex;gap:.45rem}
+        .btn-accept,.btn-decline{padding:.35rem .7rem;border:none;border-radius:7px;cursor:pointer;
+                                 font-size:.75rem;font-weight:600;transition:opacity .15s}
+        .btn-accept{background:var(--success);color:#fff}
+        .btn-decline{background:rgba(239,68,68,.15);color:var(--error);border:1px solid rgba(239,68,68,.35)}
+        .btn-accept:hover,.btn-decline:hover{opacity:.88}
+        .btn-accept:disabled,.btn-decline:disabled{opacity:.55;cursor:default}
+        .req-status{display:inline-block;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;text-transform:capitalize}
+        .req-status.accepted{background:rgba(16,185,129,.15);color:var(--success)}
+        .req-status.declined{background:rgba(239,68,68,.15);color:var(--error)}
+        .req-status.pending{background:rgba(245,158,11,.15);color:var(--warning)}
         .toast{position:fixed;right:1.5rem;bottom:1.5rem;padding:.8rem 1rem;border-radius:10px;
                background:var(--primary);color:#fff;font-weight:600;font-size:.85rem;
                transform:translateY(120px);opacity:0;transition:all .2s;z-index:999}
@@ -156,6 +180,7 @@
         @media(max-width:1100px){.mentor-tools{grid-template-columns:1fr}}
         @media(max-width:900px){.content-grid{grid-template-columns:1fr}}
     </style>
+    <script src="js/config.js"></script>
 </head>
 <body>
 
@@ -166,8 +191,8 @@
         MentMinds
      
     </div>
-    <a class="nav-item active" href="#"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" href="#"><span class="nav-icon">👥</span>My Mentees</a>
+    <a class="nav-item active" href="mentor_dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
+    <a class="nav-item" href="#incomingRequestsCard"><span class="nav-icon">👥</span>My Mentees</a>
     <a class="nav-item" href="resources.html"><span class="nav-icon">📁</span>Resources</a>
     <a class="nav-item" href="forum.html"><span class="nav-icon">📈</span>Engagement</a>
     <a class="nav-item" href="opportunities.html"><span class="nav-icon">🌟</span>Opportunities</a>
@@ -364,31 +389,25 @@
 
             <!-- Right column -->
             <div>
+                <!-- Incoming Mentorship Requests -->
+                <div class="card" id="incomingRequestsCard" style="margin-bottom:1.25rem">
+                    <div class="card-header">
+                        <span class="card-title">Incoming Requests <span class="req-badge" id="pendingRequestsBadge">0</span></span>
+                        <button class="mini-edit" type="button" onclick="loadIncomingRequests()">Refresh</button>
+                    </div>
+                    <div class="mini-list" id="incomingRequestsList">
+                        <p class="tool-hint">Loading requests...</p>
+                    </div>
+                </div>
+
                 <!-- Active mentees -->
                 <div class="card" style="margin-bottom:1.25rem">
                     <div class="card-header">
                         <span class="card-title">Active Mentees</span>
-                        <a class="view-all" href="#">View All</a>
+                        <a class="view-all" href="#incomingRequestsCard">View All</a>
                     </div>
                     <div id="menteeList">
-                        <div class="mentee-item">
-                            <div class="mentee-avatar">AJ</div>
-                            <div class="mentee-info">
-                                <div class="mentee-name">Alex Johnson</div>
-                                <div class="mentee-topic">UI/UX Design</div>
-                            </div>
-                            <div class="mentee-session">Today, 4:00 PM</div>
-                            <div class="msg-btn">💬</div>
-                        </div>
-                        <div class="mentee-item">
-                            <div class="mentee-avatar">SW</div>
-                            <div class="mentee-info">
-                                <div class="mentee-name">Sarah Williams</div>
-                                <div class="mentee-topic">Product Management</div>
-                            </div>
-                            <div class="mentee-session">Fri, 2:00 PM</div>
-                            <div class="msg-btn">💬</div>
-                        </div>
+                        <p class="tool-hint">No accepted mentees yet.</p>
                     </div>
                 </div>
 
@@ -399,6 +418,13 @@
                         Loading insights for your mentees...
                     </div>
                     <button class="btn-generate" onclick="generateMessage()">Generate Message</button>
+                </div>
+
+                <div class="card" style="margin-top:1.25rem">
+                    <div class="card-header">
+                        <span class="card-title">Your Classes</span>
+                    </div>
+                    <div class="mini-list" id="mentorCourses"></div>
                 </div>
 
                 <div class="card" style="margin-top:1.25rem">
@@ -416,7 +442,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    const API_URL = 'http://localhost:8000/api'; // FastAPI backend
+    const API_URL = (window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api'); // FastAPI backend
+    let mentorCourses = [];
+    let mentorAssignments = [];
+    let mentorQuizzes = [];
 
     document.addEventListener('DOMContentLoaded', async () => {
         const token = localStorage.getItem('accessToken');
@@ -464,7 +493,129 @@
     });
 
     async function loadMentorTools() {
-        await Promise.all([loadCoursesForTools(), loadMentorTasks(), loadResourceStats()]);
+        await Promise.all([
+            loadIncomingRequests(),
+            loadCoursesForTools(),
+            loadMentorTasks(),
+            loadResourceStats(),
+        ]);
+    }
+
+    async function loadIncomingRequests() {
+        const listEl = document.getElementById('incomingRequestsList');
+        const badgeEl = document.getElementById('pendingRequestsBadge');
+        try {
+            const res = await fetch(`${API_URL}/mentors/connections/me`, { headers: authHeaders() });
+            if (!res.ok) throw new Error('Could not load mentorship requests');
+            const data = await res.json();
+            const received = data.received || [];
+            const pendingCount = received.filter(r => r.status === 'pending').length;
+            if (badgeEl) badgeEl.textContent = pendingCount;
+            renderIncomingRequests(received);
+            renderActiveMentees(received.filter(r => r.status === 'accepted'));
+        } catch (err) {
+            if (listEl) {
+                listEl.innerHTML = `<p class="tool-hint" style="color:var(--error)">${escapeHtml(err.message)}</p>`;
+            }
+        }
+    }
+
+    function renderIncomingRequests(requests) {
+        const listEl = document.getElementById('incomingRequestsList');
+        if (!listEl) return;
+
+        if (!requests.length) {
+            listEl.innerHTML = '<p class="tool-hint">No incoming mentorship requests yet.</p>';
+            return;
+        }
+
+        const ordered = [...requests].sort((a, b) => {
+            if (a.status === 'pending' && b.status !== 'pending') return -1;
+            if (b.status === 'pending' && a.status !== 'pending') return 1;
+            return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        });
+
+        listEl.innerHTML = ordered.map(req => {
+            const dateStr = req.created_at ? new Date(req.created_at).toLocaleDateString() : '';
+            const msgHtml = req.message
+                ? `<div class="req-msg">${escapeHtml(req.message)}</div>`
+                : '<div class="req-msg" style="color:var(--text-muted);font-style:italic">No intro message provided.</div>';
+
+            const actionsHtml = req.status === 'pending'
+                ? `<div class="req-actions">
+                        <button class="btn-accept" type="button" onclick="respondToRequest(${req.id}, 'accepted', this)">Accept</button>
+                        <button class="btn-decline" type="button" onclick="respondToRequest(${req.id}, 'declined', this)">Decline</button>
+                   </div>`
+                : `<span class="req-status ${escapeHtml(req.status)}">${escapeHtml(req.status)}</span>`;
+
+            return `
+                <div class="req-item">
+                    <div class="req-head">
+                        <div class="req-name">${escapeHtml(req.mentee_name)}</div>
+                        <div class="req-date">${escapeHtml(dateStr)}</div>
+                    </div>
+                    ${msgHtml}
+                    ${actionsHtml}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderActiveMentees(accepted) {
+        const listEl = document.getElementById('menteeList');
+        if (!listEl) return;
+
+        if (!accepted.length) {
+            listEl.innerHTML = '<p class="tool-hint">No accepted mentees yet.</p>';
+            return;
+        }
+
+        listEl.innerHTML = accepted.map(req => {
+            const initials = (req.mentee_name || 'M')
+                .split(' ')
+                .filter(Boolean)
+                .map(n => n[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase();
+            return `
+                <div class="mentee-item">
+                    <div class="mentee-avatar">${escapeHtml(initials)}</div>
+                    <div class="mentee-info">
+                        <div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
+                        <div class="mentee-topic">${escapeHtml(req.message || 'Connected mentee')}</div>
+                    </div>
+                    <div class="mentee-session"><span class="req-status accepted">Connected</span></div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function respondToRequest(requestId, status, btnEl) {
+        const card = btnEl?.closest('.req-item');
+        if (card) {
+            card.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        }
+        try {
+            await patchTool(
+                `${API_URL}/mentors/connections/${requestId}`,
+                { status },
+                status === 'accepted' ? 'Mentorship request accepted!' : 'Mentorship request declined'
+            );
+            await loadIncomingRequests();
+            if (status === 'accepted') {
+                const countEl = document.getElementById('totalMentees');
+                if (countEl) {
+                    const current = parseInt(countEl.textContent, 10) || 0;
+                    countEl.textContent = current + 1;
+                }
+            }
+        } catch (err) {
+            if (card) {
+                card.querySelectorAll('button').forEach(b => { b.disabled = false; });
+            }
+            showToast(err.message, 'error');
+        }
     }
 
     function bindMentorForms() {
@@ -486,6 +637,8 @@
         const res = await fetch(`${API_URL}/classrooms`, { headers: authHeaders() });
         if (!res.ok) return;
         const courses = await res.json();
+        mentorCourses = courses;
+        renderMentorCourses();
         const options = ['<option value="">All mentees / no course</option>']
             .concat(courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`))
             .join('');
@@ -558,6 +711,8 @@
         ]);
         const assignments = assignmentsRes.ok ? await assignmentsRes.json() : [];
         const quizzes = quizzesRes.ok ? await quizzesRes.json() : [];
+        mentorAssignments = assignments;
+        mentorQuizzes = quizzes;
         renderMentorTasks(assignments, quizzes);
     }
 
@@ -572,11 +727,15 @@
     function renderMentorTasks(assignments, quizzes) {
         const items = [
             ...assignments.slice(0, 3).map(a => ({
+                id: a.id,
+                type: 'assignment',
                 kind: 'Assignment',
                 title: a.title,
                 meta: `${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`
             })),
             ...quizzes.slice(0, 3).map(q => ({
+                id: q.id,
+                type: 'quiz',
                 kind: 'Quiz',
                 title: q.title,
                 meta: `${q.questions?.length || 0} questions · ${q.time_limit_minutes || 0} min`
@@ -586,10 +745,90 @@
         document.getElementById('mentorTasks').innerHTML = items.length
             ? items.map(item => `
                 <div class="mini-item">
-                    <div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
-                    <div class="mini-meta">${escapeHtml(item.meta)}</div>
+                    <div class="mini-row">
+                        <div>
+                            <div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
+                            <div class="mini-meta">${escapeHtml(item.meta)}</div>
+                        </div>
+                        <button class="mini-edit" type="button" onclick="${item.type === 'assignment' ? 'editAssignment' : 'editQuiz'}(${item.id})">Edit</button>
+                    </div>
                 </div>`).join('')
             : '<div class="mini-item"><div class="mini-meta">No assignments or quizzes yet.</div></div>';
+    }
+
+    function renderMentorCourses() {
+        document.getElementById('mentorCourses').innerHTML = mentorCourses.length
+            ? mentorCourses.map(course => `
+                <div class="mini-item">
+                    <div class="mini-row">
+                        <div>
+                            <div class="mini-title">${escapeHtml(course.title)}</div>
+                            <div class="mini-meta">${escapeHtml(course.category || 'General')} · ${escapeHtml(course.level || 'beginner')}</div>
+                        </div>
+                        <button class="mini-edit" type="button" onclick="editCourse(${course.id})">Edit</button>
+                    </div>
+                </div>`).join('')
+            : '<div class="mini-item"><div class="mini-meta">No classes assigned to this account.</div></div>';
+    }
+
+    async function editCourse(courseId) {
+        const course = mentorCourses.find(item => item.id === courseId);
+        if (!course) return;
+        const title = prompt('Class title', course.title);
+        if (title === null) return;
+        const description = prompt('Class description', course.description || '');
+        if (description === null) return;
+        try {
+            await patchTool(`${API_URL}/classrooms/${courseId}`, {
+                title: title.trim(),
+                description: description.trim()
+            }, 'Class updated');
+            await loadCoursesForTools();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function editAssignment(assignmentId) {
+        const assignment = mentorAssignments.find(item => item.id === assignmentId);
+        if (!assignment) return;
+        const title = prompt('Assignment title', assignment.title);
+        if (title === null) return;
+        const instructions = prompt('Instructions', assignment.instructions || '');
+        if (instructions === null) return;
+        const points = prompt('Points', assignment.points || 100);
+        if (points === null) return;
+        try {
+            await patchTool(`${API_URL}/classrooms/assignments/${assignmentId}`, {
+                title: title.trim(),
+                instructions: instructions.trim(),
+                points: Number(points)
+            }, 'Assignment updated');
+            await loadMentorTasks();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function editQuiz(quizId) {
+        const quiz = mentorQuizzes.find(item => item.id === quizId);
+        if (!quiz) return;
+        const title = prompt('Quiz title', quiz.title);
+        if (title === null) return;
+        const description = prompt('Quiz description', quiz.description || '');
+        if (description === null) return;
+        const timeLimit = prompt('Time limit in minutes', quiz.time_limit_minutes || 10);
+        if (timeLimit === null) return;
+        try {
+            await patchTool(`${API_URL}/classrooms/quizzes/${quizId}`, {
+                title: title.trim(),
+                description: description.trim(),
+                time_limit_minutes: Number(timeLimit)
+            }, 'Quiz updated');
+            await loadMentorTasks();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     async function createResource(e) {
@@ -690,6 +929,18 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || 'Could not save');
         showToast(successMessage, 'success');
+    }
+
+    async function patchTool(url, payload, successMessage) {
+        const res = await fetch(url, {
+            method: 'PATCH',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || 'Could not update');
+        showToast(successMessage, 'success');
+        return data;
     }
 
     function focusTool(id) {

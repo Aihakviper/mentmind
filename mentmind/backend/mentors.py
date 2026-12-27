@@ -1,19 +1,49 @@
 """
 Mentor Discovery routes
-GET /mentors                - browse & search with filters
-GET /mentors/{mentor_id}    - single mentor detail
-GET /mentors/recommended    - top AI matches for current mentee
+GET   /mentors                          - browse & search with filters
+GET   /mentors/recommended              - top AI matches for current mentee
+GET   /mentors/connections/me           - list my sent/received mentorship requests
+PATCH /mentors/connections/{request_id} - mentor accepts or declines a request
+POST  /mentors/{mentor_id}/connect      - send a connection request to a mentor
+GET   /mentors/{mentor_id}              - single mentor detail
 """
-from fastapi import APIRouter, Depends, Query, HTTPException, status
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from datetime import datetime
 from typing import Optional
 
-from database import get_db
+from fastapi import APIRouter, Depends, Query, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Session, relationship
+from sqlalchemy.sql import func
+
+from database import Base, get_db
 from models import User, MentorProfile, MenteeProfile
 from dependencies import get_current_user
+from ai_matching import get_match_score
 
 router = APIRouter(prefix="/mentors", tags=["Mentor Discovery"])
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  DB Model — mentorship connection requests
+# ─────────────────────────────────────────────────────────────────────────────
+
+class MentorshipRequest(Base):
+    __tablename__ = "mentorship_requests"
+    __table_args__ = (
+        UniqueConstraint("mentee_user_id", "mentor_id", name="uq_mentee_mentor_request"),
+    )
+
+    id             = Column(Integer, primary_key=True, index=True)
+    mentee_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    mentor_id      = Column(Integer, ForeignKey("mentor_profiles.id"), nullable=False, index=True)
+    message        = Column(Text, nullable=True)
+    status         = Column(String(20), nullable=False, default="pending")  # pending | accepted | declined
+    created_at     = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at     = Column(DateTime(timezone=True), onupdate=func.now())
+
+    mentee_user = relationship("User", foreign_keys=[mentee_user_id])
+    mentor      = relationship("MentorProfile", foreign_keys=[mentor_id])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -36,6 +66,7 @@ class MentorCard(BaseModel):
     avatar_url: Optional[str]
     linkedin_url: Optional[str]
     verification_status: str
+    connection_status: Optional[str] = None
 
 
 class MentorListResponse(BaseModel):
@@ -49,29 +80,53 @@ class RecommendedResponse(BaseModel):
     based_on: dict
 
 
+class ConnectRequestBody(BaseModel):
+    message: Optional[str] = ""
+
+
+class ConnectionUpdateBody(BaseModel):
+    status: str  # accepted | declined
+
+
+class ConnectionRequestOut(BaseModel):
+    id: int
+    mentee_user_id: int
+    mentee_name: str
+    mentor_id: int
+    mentor_name: str
+    message: Optional[str]
+    status: str
+    created_at: Optional[datetime]
+    already_requested: bool = False
+
+
+class MyConnectionsResponse(BaseModel):
+    sent: list[ConnectionRequestOut]
+    received: list[ConnectionRequestOut]
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  Helper - match score
 # ─────────────────────────────────────────────────────────────────────────────
 
 def calc_score(mentee: Optional[MenteeProfile], mentor: MentorProfile) -> int:
-    score = 70
-    if mentee:
-        overlap = set(mentee.areas_of_interest or []) & set(mentor.expertise_areas or [])
-        score += len(overlap) * 5
-        if mentor.rating and float(mentor.rating) >= 4.5:
-            score += 3
-        if mentor.years_of_experience:
-            level_bonus = {
-                "beginner":     mentor.years_of_experience >= 5,
-                "intermediate": mentor.years_of_experience >= 8,
-                "advanced":     mentor.years_of_experience >= 10,
-            }
-            if level_bonus.get(mentee.current_level, False):
-                score += 2
-    return min(score, 98)
+    if mentee is not None:
+        return int(round(get_match_score(mentor, mentee)))
+    # Neutral fallback when a mentor/non-mentee browses mentors without a mentee profile
+    rating_score = min(float(mentor.rating or 0) / 5.0, 1.0) * 60.0
+    exp_score = min(float(mentor.years_of_experience or 0) / 15.0, 1.0) * 25.0
+    rate = float(mentor.acceptance_rate or 0)
+    if rate > 1.0:
+        rate /= 100.0
+    accept_score = max(0.0, min(1.0, rate)) * 15.0
+    return int(round(rating_score + exp_score + accept_score))
 
 
-def mentor_to_card(mentor: MentorProfile, score: int) -> MentorCard:
+def mentor_to_card(
+    mentor: MentorProfile,
+    score: int,
+    connection_status: Optional[str] = None,
+) -> MentorCard:
     return MentorCard(
         id                  = mentor.id,
         name                = mentor.user.full_name,
@@ -88,6 +143,28 @@ def mentor_to_card(mentor: MentorProfile, score: int) -> MentorCard:
         avatar_url          = mentor.user.profile_image,
         linkedin_url        = mentor.user.linkedin_url,
         verification_status = mentor.verification_status,
+        connection_status   = connection_status,
+    )
+
+
+def get_connection_status_map(db: Session, user_id: int) -> dict[int, str]:
+    rows = db.query(MentorshipRequest).filter(
+        MentorshipRequest.mentee_user_id == user_id
+    ).all()
+    return {r.mentor_id: r.status for r in rows}
+
+
+def serialize_connection(req: MentorshipRequest, already_requested: bool = False) -> ConnectionRequestOut:
+    return ConnectionRequestOut(
+        id                = req.id,
+        mentee_user_id    = req.mentee_user_id,
+        mentee_name       = req.mentee_user.full_name if req.mentee_user else "Mentee",
+        mentor_id         = req.mentor_id,
+        mentor_name       = req.mentor.user.full_name if req.mentor and req.mentor.user else "Mentor",
+        message           = req.message,
+        status            = req.status,
+        created_at        = req.created_at,
+        already_requested = already_requested,
     )
 
 
@@ -166,7 +243,11 @@ def list_mentors(
 
     # ── Compute match scores ──────────────────────────────────────────────────
     mentee_profile = get_mentee_profile(current_user, db)
-    cards = [mentor_to_card(m, calc_score(mentee_profile, m)) for m in mentors]
+    status_map = get_connection_status_map(db, current_user.id)
+    cards = [
+        mentor_to_card(m, calc_score(mentee_profile, m), status_map.get(m.id))
+        for m in mentors
+    ]
 
     # ── Match score filter ────────────────────────────────────────────────────
     if min_match:
@@ -203,8 +284,12 @@ def recommended_mentors(
         MentorProfile.verification_status == "verified"
     ).all()
 
+    status_map = get_connection_status_map(db, current_user.id)
     cards = sorted(
-        [mentor_to_card(m, calc_score(mentee_profile, m)) for m in mentors],
+        [
+            mentor_to_card(m, calc_score(mentee_profile, m), status_map.get(m.id))
+            for m in mentors
+        ],
         key=lambda c: c.match_score,
         reverse=True,
     )
@@ -217,6 +302,112 @@ def recommended_mentors(
             "level":     mentee_profile.current_level if mentee_profile else "beginner",
         },
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Connections — send, list, accept/decline (must be BEFORE /{mentor_id})
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/connections/me", response_model=MyConnectionsResponse)
+def my_connections(
+    current_user: User    = Depends(get_current_user),
+    db:           Session = Depends(get_db),
+):
+    """List mentorship connection requests sent by or addressed to the current user."""
+    sent_rows = (
+        db.query(MentorshipRequest)
+        .filter(MentorshipRequest.mentee_user_id == current_user.id)
+        .order_by(MentorshipRequest.created_at.desc())
+        .all()
+    )
+
+    received_rows: list[MentorshipRequest] = []
+    mentor_profile = db.query(MentorProfile).filter(MentorProfile.user_id == current_user.id).first()
+    if mentor_profile:
+        received_rows = (
+            db.query(MentorshipRequest)
+            .filter(MentorshipRequest.mentor_id == mentor_profile.id)
+            .order_by(MentorshipRequest.created_at.desc())
+            .all()
+        )
+
+    return MyConnectionsResponse(
+        sent=[serialize_connection(r) for r in sent_rows],
+        received=[serialize_connection(r) for r in received_rows],
+    )
+
+
+@router.patch("/connections/{request_id}", response_model=ConnectionRequestOut)
+def update_connection_status(
+    request_id:   int,
+    payload:      ConnectionUpdateBody,
+    current_user: User    = Depends(get_current_user),
+    db:           Session = Depends(get_db),
+):
+    """Accept or decline an incoming mentorship request (target mentor or admin only)."""
+    new_status = payload.status.strip().lower()
+    if new_status not in {"accepted", "declined"}:
+        raise HTTPException(status_code=400, detail="Status must be 'accepted' or 'declined'")
+
+    req = db.query(MentorshipRequest).filter(MentorshipRequest.id == request_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Connection request not found")
+
+    mentor = req.mentor
+    is_owner = mentor is not None and mentor.user_id == current_user.id
+    if not is_owner and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized to update this request")
+
+    was_accepted = req.status == "accepted"
+    req.status = new_status
+    if new_status == "accepted" and not was_accepted and mentor is not None:
+        mentor.total_mentees = (mentor.total_mentees or 0) + 1
+
+    db.commit()
+    db.refresh(req)
+    return serialize_connection(req)
+
+
+@router.post("/{mentor_id}/connect", response_model=ConnectionRequestOut, status_code=status.HTTP_201_CREATED)
+def connect_with_mentor(
+    mentor_id:    int,
+    payload:      Optional[ConnectRequestBody] = None,
+    current_user: User    = Depends(get_current_user),
+    db:           Session = Depends(get_db),
+):
+    """Send a mentorship connection request to a verified mentor."""
+    mentor = db.query(MentorProfile).filter(
+        MentorProfile.id == mentor_id,
+        MentorProfile.verification_status == "verified",
+    ).first()
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Mentor not found")
+
+    if mentor.user_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot connect with yourself")
+
+    existing = db.query(MentorshipRequest).filter(
+        MentorshipRequest.mentee_user_id == current_user.id,
+        MentorshipRequest.mentor_id == mentor.id,
+    ).first()
+    if existing:
+        if payload and payload.message and payload.message.strip():
+            existing.message = payload.message.strip()
+            db.commit()
+            db.refresh(existing)
+        return serialize_connection(existing, already_requested=True)
+
+    intro = (payload.message or "").strip() if payload else ""
+    req = MentorshipRequest(
+        mentee_user_id = current_user.id,
+        mentor_id      = mentor.id,
+        message        = intro or None,
+        status         = "pending",
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return serialize_connection(req, already_requested=False)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -239,4 +430,12 @@ def get_mentor(
         raise HTTPException(status_code=404, detail="Mentor not found")
 
     mentee_profile = get_mentee_profile(current_user, db)
-    return mentor_to_card(mentor, calc_score(mentee_profile, mentor))
+    existing = db.query(MentorshipRequest).filter(
+        MentorshipRequest.mentee_user_id == current_user.id,
+        MentorshipRequest.mentor_id == mentor.id,
+    ).first()
+    return mentor_to_card(
+        mentor,
+        calc_score(mentee_profile, mentor),
+        existing.status if existing else None,
+    )
