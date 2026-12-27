@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session, relationship
 from sqlalchemy.sql import func
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, date, timezone
+from datetime import datetime, date, timedelta, timezone
+from decouple import config
 
 from database import Base, get_db
 from models import User
@@ -113,18 +114,21 @@ class ApplicationOut(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def seed_opportunities_if_empty(db: Session):
+    if not config("SEED_SAMPLE_DATA", default=False, cast=bool):
+        return
     if db.query(Opportunity).count() > 0:
         return
 
+    today = date.today()
     samples = [
         {
-            "title": "UI/UX Design Summer '24",
+            "title": "UI/UX Design Summer Fellowship",
             "organization": "FinTech Startup",
             "type": "Internship",
             "location": "Remote / Global",
             "description": "Join our product team to build the next generation of fintech tools for African markets. Work alongside senior designers.",
             "requirements": "Portfolio required. Figma experience preferred.",
-            "deadline": date(2024, 10, 30),
+            "deadline": today + timedelta(days=30),
         },
         {
             "title": "STEM Excellence Grant",
@@ -133,16 +137,16 @@ def seed_opportunities_if_empty(db: Session):
             "location": "Academic",
             "description": "Full tuition coverage for undergraduate students pursuing degrees in STEM fields. Monthly stipend included.",
             "requirements": "Min GPA 3.5. Open to African students.",
-            "deadline": date(2024, 11, 15),
+            "deadline": today + timedelta(days=45),
         },
         {
             "title": "Leadership Bootcamp",
             "organization": "AfriLeaders Initiative",
             "type": "Workshop",
-            "location": "Nairobi, Kenya",
+            "location": "Lagos / Virtual",
             "description": "A 3-day intensive workshop focused on community organizing and public speaking for young African leaders.",
             "requirements": "18-30 years old. Letter of motivation required.",
-            "deadline": date(2024, 10, 25),
+            "deadline": today + timedelta(days=20),
         },
         {
             "title": "Green Earth Initiative",
@@ -151,7 +155,7 @@ def seed_opportunities_if_empty(db: Session):
             "location": "Hybrid",
             "description": "Collaborate with local partners to implement sustainable waste management solutions in Lagos communities.",
             "requirements": "Passion for sustainability. 5 hours/week commitment.",
-            "deadline": date(2024, 12, 1),
+            "deadline": today + timedelta(days=60),
         },
         {
             "title": "Backend Engineering Internship",
@@ -160,7 +164,7 @@ def seed_opportunities_if_empty(db: Session):
             "location": "Lagos, Nigeria",
             "description": "Work with Python and Go to scale our community-driven API services. Mentorship provided.",
             "requirements": "Python knowledge required. Django/FastAPI preferred.",
-            "deadline": date(2024, 10, 28),
+            "deadline": today + timedelta(days=25),
         },
         {
             "title": "Startup Mentorship Circle",
@@ -169,7 +173,7 @@ def seed_opportunities_if_empty(db: Session):
             "location": "Virtual",
             "description": "Exclusive access to venture capitalists and serial entrepreneurs. Build your network and learn to pitch.",
             "requirements": "Must have a startup idea or early-stage business.",
-            "deadline": date(2025, 1, 10),
+            "deadline": today + timedelta(days=50),
         },
     ]
 

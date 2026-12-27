@@ -587,20 +587,20 @@
             
 
                 // 2. Redirect based on role
+                const userRole = (data.user.role || '').toLowerCase();
+                const targetPage = userRole === 'admin'
+                    ? 'admin.html'
+                    : (userRole === 'mentor' ? 'mentor_dashboard.html' : 'dashboard.html');
                 localStorage.setItem(
                     'activeDashboard',
-                    data.user.role.toLowerCase() === 'mentor' ? 'mentor' : 'mentee'
+                    userRole === 'mentor' ? 'mentor' : (userRole === 'admin' ? 'admin' : 'mentee')
                 );
 
                 // Check if email is verified
                 if (!data.is_verified) {
                     showWarning('Please verify your email before accessing all features.');
                     setTimeout(() => {
-                        if (data.user.role.toLowerCase() === 'mentor') {
-                    window.location.href = 'mentor_dashboard.html';
-                } else {
-                    window.location.href = 'dashboard.html';
-                }
+                        window.location.href = targetPage;
                     }, 2000);
                     return;
                 }
@@ -608,12 +608,7 @@
                 // Success - redirect to dashboard
                 showSuccess('Login successful! Redirecting...');
                 setTimeout(() => {
-                    if (data.user.role.toLowerCase() === 'mentor') {
-                    window.location.href = 'mentor_dashboard.html';
-                } else {
-                    window.location.href = 'dashboard.html';
-                }
-                    
+                    window.location.href = targetPage;
                 }, 1000);
 
             } catch (error) {

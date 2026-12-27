@@ -1,5 +1,0 @@
- print("Clearing existing data...")
-        conn.execute(text("DELETE FROM interactions;"))
-        conn.execute(text("DELETE FROM mentees;"))
-        conn.execute(text("DELETE FROM mentors;"))
-        conn.commit()

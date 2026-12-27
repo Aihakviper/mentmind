@@ -14,6 +14,7 @@
         opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
         community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
         requests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+        admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
         logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
         collapse: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
@@ -52,7 +53,7 @@
         const api = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
         try {
             if (token) {
-                await fetch(`${api}/logout`, {
+                await fetch(`${api}/auth/logout`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}` },
                 });
@@ -71,6 +72,8 @@
     function mount() {
         const page = (window.location.pathname.split('/').pop() || '').toLowerCase();
         const user = getUser();
+        const role = (user.role || '').toLowerCase();
+        const isAdmin = role === 'admin';
         const mentor = isMentorUser(user);
 
         document.body.classList.add('mm-has-sidebar');
@@ -78,7 +81,16 @@
             document.body.classList.add('mm-chat-page');
         }
 
-        const primaryLinks = mentor
+        const primaryLinks = isAdmin
+            ? [
+                { label: 'Verification', href: 'admin.html', icon: 'admin', match: ['admin.html'] },
+                { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
+                { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
+                { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
+                { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
+                { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+            ]
+            : mentor
             ? [
                 { label: 'Dashboard', href: 'mentor_dashboard.html', icon: 'dashboard', match: ['mentor_dashboard.html'] },
                 { label: 'Requests', href: 'mentor_dashboard.html#incomingRequestsCard', icon: 'requests', match: [] },
@@ -104,9 +116,9 @@
             return `<a class="mm-nav-link${active}" href="${item.href}" title="${item.label}">${ICONS[item.icon]}<span>${item.label}</span></a>`;
         }).join('');
 
-        const homeHref = mentor ? 'mentor_dashboard.html' : 'dashboard.html';
+        const homeHref = isAdmin ? 'admin.html' : (mentor ? 'mentor_dashboard.html' : 'dashboard.html');
         const displayName = user.full_name || 'Guest';
-        const displayRole = mentor ? 'Mentor' : 'Mentee';
+        const displayRole = isAdmin ? 'Admin' : (mentor ? 'Mentor' : 'Mentee');
 
         // Restore persisted desktop collapse preference
         const isCollapsed = localStorage.getItem('mm_sidebar_collapsed') === '1';

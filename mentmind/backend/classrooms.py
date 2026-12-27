@@ -810,16 +810,21 @@ def get_course(
     db:           Session = Depends(get_db),
 ):
     """Get full course detail including all modules and user progress."""
-    require_mentee(current_user)
     seed_courses_if_enabled(db)
 
-    course = db.query(Course).filter(
-        Course.id == course_id,
-        Course.is_published == True,
-    ).first()
-
+    role = (current_user.role or "").lower()
+    course = db.query(Course).filter(Course.id == course_id).first()
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
+
+    if role == "admin":
+        pass
+    elif role == "mentor":
+        if not course.is_published and course.created_by != current_user.id:
+            raise HTTPException(status_code=404, detail="Course not found")
+    else:
+        if not course.is_published:
+            raise HTTPException(status_code=404, detail="Course not found")
 
     # Check enrollment
     enrollment = db.query(Enrollment).filter(

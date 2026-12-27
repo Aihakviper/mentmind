@@ -13,7 +13,7 @@ from database import engine, Base, SessionLocal
 from models import User, MentorProfile, MenteeProfile
 from dependencies import get_current_user
 from security import hash_password
-import auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor
+import admin, auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor
 
 
 def seed_sample_profiles():
@@ -196,6 +196,7 @@ UPLOAD_ROOT = Path(__file__).resolve().parent / "uploads"
 UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_ROOT)), name="uploads")
 
+app.include_router(admin.router,          prefix="/api")
 app.include_router(auth.router,           prefix="/api")
 app.include_router(dashboard.router,      prefix="/api")
 app.include_router(mentors.router,        prefix="/api")
@@ -214,6 +215,7 @@ def root():
         "message":   "MentMinds API ",
         "docs":      "/docs",
         "endpoints": {
+            "admin":         "/api/admin",
             "auth":          "/api/auth",
             "dashboard":     "/api/dashboard",
             "mentors":       "/api/mentors",

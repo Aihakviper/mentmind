@@ -1,28 +1,29 @@
 """
 Dashboard routes
-GET  /dashboard/mentee   - Full mentee dashboard data
-GET  /dashboard/mentor   - Full mentor dashboard data
-POST /dashboard/update-stats   - Add learning hours / tasks / points
-GET  /dashboard/badges   - Earned badges
+GET  /dashboard/mentee        - Full mentee dashboard data (real DB-backed)
+GET  /dashboard/mentor        - Full mentor dashboard data (real DB-backed)
+POST /dashboard/update-stats  - Add learning hours / tasks / points
+GET  /dashboard/badges        - Dynamically computed earned badges
 """
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from datetime import datetime, timedelta, timezone
 from typing import Optional
-from datetime import datetime, timezone
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from ai_matching import get_match_score
 from database import get_db
-from models import User, MenteeProfile, MentorProfile
-from schemas import UserResponse
 from dependencies import get_current_user
-from ai_matching import get_match_score, recommend_for_mentee
-
+from models import MenteeProfile, MentorProfile, User
+from schemas import UserResponse
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Inline response schemas (simple, no separate file needed)
+#  Response / Request Schemas
 # ─────────────────────────────────────────────────────────────────────────────
 
 class StatsResponse(BaseModel):
@@ -39,7 +40,7 @@ class ProgressItem(BaseModel):
     name: str
     icon: str
     progress: int
-    status: str   # on_track | behind | completed
+    status: str  # on_track | behind | completed
 
 
 class WeeklyEngagement(BaseModel):
@@ -91,38 +92,16 @@ class UpdateStatsRequest(BaseModel):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Helpers
+#  Helpers (real DB queries — no hardcoded demo placeholders)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def calculate_match_score(mentee: MenteeProfile, mentor: MentorProfile) -> int:
-    """
-    Simple match scoring:
-    - Base 70 points
-    - +5 per overlapping interest / expertise area
-    - +3 if mentor has rating >= 4.5
-    - Cap at 98
-    """
-    score = 70
-
-    mentee_interests = set(mentee.areas_of_interest or [])
-    mentor_expertise = set(mentor.expertise_areas or [])
-    overlap = mentee_interests & mentor_expertise
-    score += len(overlap) * 5
-
-    if mentor.rating and float(mentor.rating) >= 4.5:
-        score += 3
-
-    return min(score, 98)
-
-def get_top_matches(db, mentee_profile, top_k=3):
+def get_top_matches(db: Session, mentee_profile: MenteeProfile, top_k: int = 3) -> list[MentorMatch]:
     mentors = db.query(MentorProfile).filter(
         MentorProfile.verification_status == "verified"
     ).all()
 
-    results = []
-
-    for m in mentors:
-        results.append(MentorMatch(
+    results = [
+        MentorMatch(
             id=m.id,
             name=m.user.full_name,
             position=m.current_position,
@@ -131,73 +110,212 @@ def get_top_matches(db, mentee_profile, top_k=3):
             rating=float(m.rating or 0),
             expertise_areas=m.expertise_areas or [],
             avatar_url=m.user.profile_image,
-        ))
-
+        )
+        for m in mentors
+    ]
     results.sort(key=lambda x: x.match_score, reverse=True)
     return results[:top_k]
 
 
-
-def get_weekly_engagement_data(db: Session, user_id: int) -> WeeklyEngagement:
-    """
-    Returns last 7 days labels + engagement data based on recent activities.
-    Engagement = number of lesson progress updates in the last 7 days.
-    """
-    from datetime import timedelta
-    from sqlalchemy import func
-    from classrooms import LessonProgress  # import here to avoid circular
+def get_mentee_weekly_engagement(db: Session, user_id: int) -> WeeklyEngagement:
+    """Last 7 days count of lesson progress updates for a mentee."""
+    from classrooms import LessonProgress
 
     today = datetime.now(timezone.utc).date()
-    labels = []
-    data = []
+    labels: list[str] = []
+    data: list[int] = []
 
     for i in range(6, -1, -1):
         day = today - timedelta(days=i)
         labels.append(day.strftime("%a"))
-
-        # Count progress updates on this day
         start_of_day = datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc)
         end_of_day = start_of_day + timedelta(days=1)
 
         count = db.query(func.count(LessonProgress.id)).filter(
             LessonProgress.user_id == user_id,
             LessonProgress.updated_at >= start_of_day,
-            LessonProgress.updated_at < end_of_day
-        ).scalar()
-
+            LessonProgress.updated_at < end_of_day,
+        ).scalar() or 0
         data.append(int(count))
 
     return WeeklyEngagement(labels=labels, data=data)
 
 
-def get_default_badges() -> list[Badge]:
-    """
-    Hardcoded badge definitions.
-    Move to a DB table when you build the full gamification system.
-    """
-    return [
-        Badge(id=1, name="Fast Learner",  icon="🎯", color="gold",
-              description="Complete 10 hours of learning in a week"),
-        Badge(id=2, name="Deep Thinker",  icon="🧠", color="blue",
-              description="Complete 5 advanced courses"),
-        Badge(id=3, name="Team Player",   icon="👥", color="green",
-              description="Participate in 10 group discussions"),
-        Badge(id=4, name="Bookworm",      icon="📚", color="pink",
-              description="Read 20 articles"),
-    ]
+def get_mentor_weekly_engagement(db: Session, user_id: int, mentor_profile_id: int) -> WeeklyEngagement:
+    """Last 7 days count of mentoring activity (incoming requests + published courses/assignments/quizzes)."""
+    from classrooms import Assignment, Course, Quiz
+    from mentors import MentorshipRequest
+
+    today = datetime.now(timezone.utc).date()
+    labels: list[str] = []
+    data: list[int] = []
+
+    for i in range(6, -1, -1):
+        day = today - timedelta(days=i)
+        labels.append(day.strftime("%a"))
+        start_of_day = datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc)
+        end_of_day = start_of_day + timedelta(days=1)
+
+        req_count = db.query(func.count(MentorshipRequest.id)).filter(
+            MentorshipRequest.mentor_id == mentor_profile_id,
+            MentorshipRequest.created_at >= start_of_day,
+            MentorshipRequest.created_at < end_of_day,
+        ).scalar() or 0
+
+        course_count = db.query(func.count(Course.id)).filter(
+            Course.created_by == user_id,
+            Course.created_at >= start_of_day,
+            Course.created_at < end_of_day,
+        ).scalar() or 0
+
+        assign_count = db.query(func.count(Assignment.id)).filter(
+            Assignment.created_by == user_id,
+            Assignment.created_at >= start_of_day,
+            Assignment.created_at < end_of_day,
+        ).scalar() or 0
+
+        quiz_count = db.query(func.count(Quiz.id)).filter(
+            Quiz.created_by == user_id,
+            Quiz.created_at >= start_of_day,
+            Quiz.created_at < end_of_day,
+        ).scalar() or 0
+
+        data.append(int(req_count + course_count + assign_count + quiz_count))
+
+    return WeeklyEngagement(labels=labels, data=data)
 
 
-def get_default_progress() -> list[ProgressItem]:
-    """
-    Placeholder learning progress.
-    Replace with real Enrollment + Course tables later.
-    """
-    return [
-        ProgressItem(id=1, name="Advanced Prototyping",
-                     icon="🎨", progress=82, status="on_track"),
-        ProgressItem(id=2, name="React for Designers",
-                     icon="⚛️",  progress=45, status="behind"),
-    ]
+def get_real_learning_progress(db: Session, user_id: int) -> list[ProgressItem]:
+    """Build learning progress cards from actual course enrollments."""
+    from classrooms import Course, Enrollment
+
+    enrollments = (
+        db.query(Enrollment)
+        .join(Course, Enrollment.course_id == Course.id)
+        .filter(Enrollment.user_id == user_id)
+        .order_by(Enrollment.enrolled_at.desc())
+        .limit(6)
+        .all()
+    )
+
+    items: list[ProgressItem] = []
+    for enr in enrollments:
+        if not enr.course:
+            continue
+        pct = int(enr.progress or 0)
+        status_label = "completed" if pct >= 100 else ("on_track" if pct >= 50 else "behind")
+        code = (enr.course.category or enr.course.title or "CR").strip()[:2].upper()
+        items.append(
+            ProgressItem(
+                id=enr.course.id,
+                name=enr.course.title,
+                icon=code,
+                progress=pct,
+                status=status_label,
+            )
+        )
+    return items
+
+
+def compute_weekly_stat_deltas(db: Session, user_id: int) -> tuple[str, str, str]:
+    """Compute truthful week-over-week activity indicators from LessonProgress."""
+    from classrooms import LessonProgress
+
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    two_weeks_ago = now - timedelta(days=14)
+
+    this_week_watch_s = db.query(func.coalesce(func.sum(LessonProgress.watch_time), 0)).filter(
+        LessonProgress.user_id == user_id,
+        LessonProgress.updated_at >= week_ago,
+    ).scalar() or 0
+
+    prev_week_watch_s = db.query(func.coalesce(func.sum(LessonProgress.watch_time), 0)).filter(
+        LessonProgress.user_id == user_id,
+        LessonProgress.updated_at >= two_weeks_ago,
+        LessonProgress.updated_at < week_ago,
+    ).scalar() or 0
+
+    this_week_completed = db.query(func.count(LessonProgress.id)).filter(
+        LessonProgress.user_id == user_id,
+        LessonProgress.completed == True,
+        LessonProgress.updated_at >= week_ago,
+    ).scalar() or 0
+
+    if prev_week_watch_s > 0:
+        pct_change = round(((this_week_watch_s - prev_week_watch_s) / prev_week_watch_s) * 100)
+        hours_change = f"{'+' if pct_change >= 0 else ''}{pct_change}% vs last wk"
+    else:
+        hrs = round(float(this_week_watch_s) / 3600.0, 1)
+        hours_change = f"+{hrs}h this wk"
+
+    tasks_change = f"+{int(this_week_completed)} this wk"
+    points_change = f"+{int(this_week_completed) * 20} pts"
+    return hours_change, tasks_change, points_change
+
+
+def compute_earned_badges(db: Session, user: User, profile: Optional[MenteeProfile]) -> list[Badge]:
+    """Derive earned badges from real user activity in the database."""
+    from classrooms import Enrollment, LessonProgress
+    from forum import ForumReply, ForumTopic
+    from mentors import MentorshipRequest
+
+    badges: list[Badge] = []
+
+    enrolled_count = db.query(func.count(Enrollment.id)).filter(
+        Enrollment.user_id == user.id
+    ).scalar() or 0
+    completed_courses = db.query(func.count(Enrollment.id)).filter(
+        Enrollment.user_id == user.id,
+        Enrollment.progress >= 100,
+    ).scalar() or 0
+    completed_lessons = db.query(func.count(LessonProgress.id)).filter(
+        LessonProgress.user_id == user.id,
+        LessonProgress.completed == True,
+    ).scalar() or 0
+    forum_posts = (
+        (db.query(func.count(ForumTopic.id)).filter(ForumTopic.user_id == user.id).scalar() or 0)
+        + (db.query(func.count(ForumReply.id)).filter(ForumReply.user_id == user.id).scalar() or 0)
+    )
+    connections_sent = db.query(func.count(MentorshipRequest.id)).filter(
+        MentorshipRequest.mentee_user_id == user.id
+    ).scalar() or 0
+
+    hours = float(profile.learning_hours or 0) if profile else 0.0
+    tasks = int(profile.completed_tasks or 0) if profile else 0
+
+    if enrolled_count >= 1 or completed_lessons >= 1:
+        badges.append(Badge(
+            id=1, name="First Step", icon="FS", color="blue",
+            description="Started learning in a MentMinds classroom",
+        ))
+    if hours >= 10:
+        badges.append(Badge(
+            id=2, name="Fast Learner", icon="FL", color="gold",
+            description="Logged 10 or more learning hours",
+        ))
+    if tasks >= 5 or completed_lessons >= 5:
+        badges.append(Badge(
+            id=3, name="Consistent Builder", icon="CB", color="green",
+            description="Completed 5 or more lessons or tasks",
+        ))
+    if completed_courses >= 1:
+        badges.append(Badge(
+            id=4, name="Course Finisher", icon="CF", color="gold",
+            description="Completed an entire classroom course",
+        ))
+    if forum_posts >= 1:
+        badges.append(Badge(
+            id=5, name="Community Voice", icon="CV", color="blue",
+            description="Contributed a discussion or reply in the forum",
+        ))
+    if connections_sent >= 1:
+        badges.append(Badge(
+            id=6, name="Mentor Connected", icon="MC", color="pink",
+            description="Reached out to a verified mentor",
+        ))
+
+    return badges
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +329,7 @@ def mentee_dashboard(
 ):
     """
     Return everything the mentee dashboard needs in one call:
-    user info, stats, learning progress, weekly chart,
+    user info, stats, real learning progress, weekly chart,
     top 3 AI mentor matches, and earned badges.
     """
     if current_user.role.lower() != "mentee":
@@ -220,7 +338,6 @@ def mentee_dashboard(
             detail=f"This endpoint is only for mentees. Your role is: '{current_user.role}'",
         )
 
-    # ── Mentee profile ───────────────────────────────────────────────────────
     profile = db.query(MenteeProfile).filter(
         MenteeProfile.user_id == current_user.id
     ).first()
@@ -231,53 +348,37 @@ def mentee_dashboard(
             detail="Mentee profile not found",
         )
 
-    # ── Stats ────────────────────────────────────────────────────────────────
+    hours_change, tasks_change, points_change = compute_weekly_stat_deltas(db, current_user.id)
     stats = StatsResponse(
-        learning_hours  = float(profile.learning_hours or 0),
-        completed_tasks = profile.completed_tasks or 0,
-        total_points    = profile.total_points or 0,
-        hours_change    = "+12%",   # TODO: compare with last week
-        tasks_change    = "+5",
-        points_change   = "+240",
+        learning_hours=float(profile.learning_hours or 0),
+        completed_tasks=profile.completed_tasks or 0,
+        total_points=profile.total_points or 0,
+        hours_change=hours_change,
+        tasks_change=tasks_change,
+        points_change=points_change,
     )
 
-    # # ── AI Mentor matches ────────────────────────────────────────────────────
-    # mentors = db.query(MentorProfile).filter(
-    #     MentorProfile.verification_status == "verified"
-    # ).all()
-
-    # scored = sorted(
-    #     [
-    #         MentorMatch(
-    #             id              = m.id,
-    #             name            = m.user.full_name,
-    #             position        = m.current_position,
-    #             company         = m.company,
-    #             match_score     = get_match_score(m, profile),
-    #             rating          = float(m.rating or 0),
-    #             expertise_areas = m.expertise_areas or [],
-    #             avatar_url      = m.user.profile_image,
-    #         )
-    #         for m in mentors
-    #     ],
-    #     key=lambda x: x.match_score,
-    #     reverse=True,
-    # )
-    # top_matches = scored[:3]
+    progress_items = get_real_learning_progress(db, current_user.id)
+    weekly = get_mentee_weekly_engagement(db, current_user.id)
     top_matches = get_top_matches(db, profile)
+    badges = compute_earned_badges(db, current_user, profile)
 
-    # ── Build first name for welcome ─────────────────────────────────────────
     first_name = current_user.full_name.split()[0]
+    if progress_items:
+        active_count = len(progress_items)
+        progress_msg = f"You have {active_count} active course{'s' if active_count != 1 else ''} in progress."
+    else:
+        progress_msg = "Explore Classrooms or connect with a mentor to start your learning journey."
 
     return MenteeDashboardResponse(
-        user               = UserResponse.model_validate(current_user),
-        stats              = stats,
-        learning_progress  = get_default_progress(),
-        weekly_engagement  = get_weekly_engagement_data(db, current_user.id),
-        mentor_matches     = top_matches,
-        badges             = get_default_badges(),
-        welcome_message    = f"Welcome back, {first_name}! 👋",
-        progress_message   = "You're making great progress on your learning journey!",
+        user=UserResponse.model_validate(current_user),
+        stats=stats,
+        learning_progress=progress_items,
+        weekly_engagement=weekly,
+        mentor_matches=top_matches,
+        badges=badges,
+        welcome_message=f"Welcome back, {first_name}",
+        progress_message=progress_msg,
     )
 
 
@@ -307,21 +408,34 @@ def mentor_dashboard(
             detail="Mentor profile not found",
         )
 
-    first_name = current_user.full_name.split()[0]
+    from classrooms import Course
+    from mentors import MentorshipRequest
 
+    pending_requests = db.query(func.count(MentorshipRequest.id)).filter(
+        MentorshipRequest.mentor_id == profile.id,
+        MentorshipRequest.status == "pending",
+    ).scalar() or 0
+
+    courses_created = db.query(func.count(Course.id)).filter(
+        Course.created_by == current_user.id
+    ).scalar() or 0
+
+    first_name = current_user.full_name.split()[0]
     stats = {
-        "total_mentees":      profile.total_mentees or 0,
-        "total_sessions":     profile.total_sessions or 0,
-        "rating":             float(profile.rating or 0),
-        "acceptance_rate":    float(profile.acceptance_rate or 0),
+        "total_mentees": profile.total_mentees or 0,
+        "total_sessions": profile.total_sessions or 0,
+        "rating": float(profile.rating or 0),
+        "acceptance_rate": float(profile.acceptance_rate or 0),
         "verification_status": profile.verification_status,
+        "pending_requests": int(pending_requests),
+        "courses_created": int(courses_created),
     }
 
     return MentorDashboardResponse(
-        user              = UserResponse.model_validate(current_user),
-        stats             = stats,
-        weekly_engagement = get_weekly_engagement_data(db, current_user.id),
-        welcome_message   = f"Welcome back, {first_name}! 👋",
+        user=UserResponse.model_validate(current_user),
+        stats=stats,
+        weekly_engagement=get_mentor_weekly_engagement(db, current_user.id, profile.id),
+        welcome_message=f"Welcome back, {first_name}",
     )
 
 
@@ -350,11 +464,11 @@ def update_stats(
         raise HTTPException(status_code=404, detail="Mentee profile not found")
 
     if payload.learning_hours:
-        profile.learning_hours  = float(profile.learning_hours or 0) + payload.learning_hours
+        profile.learning_hours = float(profile.learning_hours or 0) + payload.learning_hours
     if payload.completed_tasks:
         profile.completed_tasks = (profile.completed_tasks or 0) + payload.completed_tasks
     if payload.points:
-        profile.total_points    = (profile.total_points or 0) + payload.points
+        profile.total_points = (profile.total_points or 0) + payload.points
 
     db.commit()
     db.refresh(profile)
@@ -362,10 +476,10 @@ def update_stats(
     return {
         "message": "Stats updated successfully",
         "stats": {
-            "learning_hours":  float(profile.learning_hours),
+            "learning_hours": float(profile.learning_hours),
             "completed_tasks": profile.completed_tasks,
-            "total_points":    profile.total_points,
-        }
+            "total_points": profile.total_points,
+        },
     }
 
 
@@ -374,9 +488,16 @@ def update_stats(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/badges")
-def get_badges(current_user: User = Depends(get_current_user)):
-    """Return the user's earned badges."""
+def get_badges(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the user's dynamically computed earned badges."""
+    profile = db.query(MenteeProfile).filter(
+        MenteeProfile.user_id == current_user.id
+    ).first()
+    earned = compute_earned_badges(db, current_user, profile)
     return {
-        "badges":       get_default_badges(),
-        "total_badges": len(get_default_badges()),
+        "badges": earned,
+        "total_badges": len(earned),
     }

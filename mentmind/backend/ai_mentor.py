@@ -418,10 +418,10 @@ def _fallback_response(message: str, user: User) -> str:
         return (
             f"Thanks for reaching out, {name}! I'm your AI Mentor here on MentMinds. "
             "I can help you with:\n\n"
-            "- 📈 **Career advice** and transition planning\n"
-            "- 🎓 **Learning paths** and skill development\n"
-            "- 👥 **Mentor matching** and connection tips\n"
-            "- 🌟 **Opportunities** — internships, scholarships, workshops\n\n"
+            "- **Career advice** and transition planning\n"
+            "- **Learning paths** and skill development\n"
+            "- **Mentor matching** and connection tips\n"
+            "- **Opportunities** — internships, scholarships, workshops\n\n"
             "What would you like to work on today?"
         )
 

@@ -507,7 +507,7 @@ def model_status():
         "sbert_enabled": False,
         "feature_count": len(_feature_cols) if _feature_cols else len(V2_DEFAULT_FEATURES),
         "features": list(_feature_cols) if _feature_cols else list(V2_DEFAULT_FEATURES),
-        "models_directory": str(ML_MODELS_DIR),
+        "models_directory": os.environ.get("ML_MODELS_PATH", "ai_services/model"),
         "scoring_method": f"ML model ({_model_version}, TF-IDF)" if loaded and _model_version == "v2" else (
             "ML model (v1)" if loaded else "Rule-based fallback"
         ),
@@ -527,6 +527,12 @@ def recommend_for_mentee(
     db: Session = Depends(get_db),
 ):
     """Get top-k mentor recommendations for a registered mentee, ranked by the ML model."""
+    if current_user.role.lower() != "admin" and current_user.id != mentee_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only request recommendations for your own profile",
+        )
+
     mentee_profile = db.query(MenteeProfile).filter(
         MenteeProfile.user_id == mentee_user_id
     ).first()
@@ -600,6 +606,16 @@ def match_pair(
         raise HTTPException(status_code=404, detail="Mentor not found")
     if not mentee:
         raise HTTPException(status_code=404, detail="Mentee profile not found")
+
+    if (
+        current_user.role.lower() != "admin"
+        and current_user.id != mentee.user_id
+        and current_user.id != mentor.user_id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to score this mentor-mentee pair",
+        )
 
     model_loaded = load_model()
     fv = build_feature_vector(mentor, mentee)

@@ -14,6 +14,7 @@ from sqlalchemy.sql import func
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone, timedelta
+from decouple import config
 
 from database import Base, get_db
 from models import User
@@ -162,7 +163,9 @@ def topic_to_card(topic: ForumTopic, user_id: int) -> TopicCard:
 
 
 def seed_forum_if_empty(db: Session, user_id: int):
-    """Seed sample forum topics if the table is empty."""
+    """Seed sample forum topics only when SEED_SAMPLE_DATA=true and table is empty."""
+    if not config("SEED_SAMPLE_DATA", default=False, cast=bool):
+        return
     if db.query(ForumTopic).count() > 0:
         return
 

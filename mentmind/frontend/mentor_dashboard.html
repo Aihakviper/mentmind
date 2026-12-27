@@ -878,7 +878,7 @@
         
         try {
             // 1. Tell the backend we are logging out
-            await fetch(`${API_URL}/logout`, {
+            await fetch(`${API_URL}/auth/logout`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -963,20 +963,16 @@
 
     function generateMessage() {
         const btn = event.target;
-        btn.textContent = '⏳ Generating...';
+        btn.textContent = 'Generating...';
         btn.disabled = true;
         setTimeout(() => {
             document.getElementById('aiInsight').textContent =
                 "Hi Alex, I noticed your engagement was lower this week. " +
                 "Let's schedule a quick check-in — I've also shared the " +
-                "'Time Management' resource that might help. Keep it up! ";
-            btn.textContent = ' Message Generated!';
+                "'Time Management' resource that might help. Keep it up!";
+            btn.textContent = 'Message Generated';
             setTimeout(() => { btn.textContent = 'Generate Message'; btn.disabled = false; }, 3000);
         }, 1500);
-    }
-
-    function logout() {
-        if (confirm('Logout?')) { localStorage.clear(); window.location.href = 'login.html'; }
     }
 </script>
     <script src="js/nav.js"></script>

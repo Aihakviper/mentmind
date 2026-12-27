@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Verification — MentMinds</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .admin-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 24px 48px;
+        }
+        .admin-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .admin-header h1 {
+            font-size: 1.5rem;
+            color: var(--mm-text, #0f172a);
+            margin: 0 0 4px;
+        }
+        .admin-header p {
+            margin: 0;
+            color: var(--mm-muted, #64748b);
+            font-size: 0.92rem;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: var(--mm-surface, #ffffff);
+            border: 1px solid var(--mm-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+        .kpi-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--mm-muted, #64748b);
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--mm-text, #0f172a);
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .filter-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--mm-border, #cbd5e1);
+            background: var(--mm-surface, #ffffff);
+            color: var(--mm-text, #334155);
+            font-weight: 600;
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+        .filter-btn.active {
+            background: var(--mm-primary, #0284c7);
+            border-color: var(--mm-primary, #0284c7);
+            color: #ffffff;
+        }
+        .panel {
+            background: var(--mm-surface, #ffffff);
+            border: 1px solid var(--mm-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 22px;
+        }
+        .panel h2 {
+            margin: 0 0 14px;
+            font-size: 1.08rem;
+            color: var(--mm-text, #0f172a);
+        }
+        .table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--mm-border, #e2e8f0);
+            vertical-align: middle;
+        }
+        th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--mm-muted, #64748b);
+        }
+        .pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+        .pill-pending { background: #fef3c7; color: #92400e; }
+        .pill-verified { background: #dcfce7; color: #166534; }
+        .pill-rejected { background: #fee2e2; color: #991b1b; }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-approve, .btn-reject {
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+        .btn-approve {
+            background: #0284c7;
+            color: #ffffff;
+        }
+        .btn-reject {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            color: #334155;
+        }
+        .status-banner {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+        .status-banner.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .status-banner.success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+        }
+        .empty-cell {
+            text-align: center;
+            color: var(--mm-muted, #64748b);
+            padding: 24px 10px;
+        }
+    </style>
+</head>
+<body>
+    <main class="admin-wrap">
+        <div class="admin-header">
+            <div>
+                <h1>Admin Verification Console</h1>
+                <p>Approve or reject pending mentor and partner profiles before they appear in MentMinds.</p>
+            </div>
+            <button type="button" class="filter-btn" id="refreshBtn">Refresh</button>
+        </div>
+
+        <div id="statusBanner" class="status-banner"></div>
+
+        <section class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-value" id="kpiUsers">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">Pending Mentors</div><div class="kpi-value" id="kpiPendingMentors">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">Verified Mentors</div><div class="kpi-value" id="kpiVerifiedMentors">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">Pending Partners</div><div class="kpi-value" id="kpiPendingPartners">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">Verified Partners</div><div class="kpi-value" id="kpiVerifiedPartners">-</div></div>
+        </section>
+
+        <div class="toolbar" id="filterBar">
+            <button type="button" class="filter-btn active" data-status="pending">Pending</button>
+            <button type="button" class="filter-btn" data-status="verified">Verified</button>
+            <button type="button" class="filter-btn" data-status="rejected">Rejected</button>
+            <button type="button" class="filter-btn" data-status="all">All</button>
+        </div>
+
+        <section class="panel">
+            <h2>Mentors</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Role / Company</th>
+                            <th>Expertise</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mentorsBody">
+                        <tr><td colspan="5" class="empty-cell">Loading mentors...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Partners</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Organization</th>
+                            <th>Contact</th>
+                            <th>Type / Industry</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="partnersBody">
+                        <tr><td colspan="5" class="empty-cell">Loading partners...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const API_URL = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        const user = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+        let activeStatus = 'pending';
+
+        if (!token) {
+            window.location.href = 'login.html';
+        } else if ((user.role || '').toLowerCase() !== 'admin') {
+            window.location.href = (user.role || '').toLowerCase() === 'mentor' ? 'mentor_dashboard.html' : 'dashboard.html';
+        }
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
+        function formatError(data, fallback) {
+            if (!data) return fallback;
+            if (typeof data.detail === 'string') return data.detail;
+            if (Array.isArray(data.detail) && data.detail.length) {
+                return data.detail.map(item => item.msg || JSON.stringify(item)).join('. ');
+            }
+            return fallback;
+        }
+
+        function showBanner(type, message) {
+            const el = document.getElementById('statusBanner');
+            el.className = `status-banner ${type}`;
+            el.textContent = message;
+        }
+
+        function authHeaders() {
+            return {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            };
+        }
+
+        async function loadAll() {
+            try {
+                const [overviewRes, mentorsRes, partnersRes] = await Promise.all([
+                    fetch(`${API_URL}/admin/overview`, { headers: authHeaders() }),
+                    fetch(`${API_URL}/admin/mentors?status=${encodeURIComponent(activeStatus)}`, { headers: authHeaders() }),
+                    fetch(`${API_URL}/admin/partners?status=${encodeURIComponent(activeStatus)}`, { headers: authHeaders() }),
+                ]);
+
+                if (overviewRes.status === 401) {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (!overviewRes.ok) {
+                    const err = await overviewRes.json().catch(() => null);
+                    throw new Error(formatError(err, 'Admin access required.'));
+                }
+
+                const [overview, mentors, partners] = await Promise.all([
+                    overviewRes.json(),
+                    mentorsRes.json(),
+                    partnersRes.json(),
+                ]);
+
+                document.getElementById('kpiUsers').textContent = overview.total_users;
+                document.getElementById('kpiPendingMentors').textContent = overview.pending_mentors;
+                document.getElementById('kpiVerifiedMentors').textContent = overview.verified_mentors;
+                document.getElementById('kpiPendingPartners').textContent = overview.pending_partners;
+                document.getElementById('kpiVerifiedPartners').textContent = overview.verified_partners;
+
+                renderMentors(mentors);
+                renderPartners(partners);
+            } catch (err) {
+                showBanner('error', err.message || 'Could not load admin data.');
+            }
+        }
+
+        function renderMentors(mentors) {
+            const tbody = document.getElementById('mentorsBody');
+            if (!mentors || mentors.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No mentors in this queue.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = mentors.map(m => `
+                <tr>
+                    <td><strong>${esc(m.full_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(m.email)}</span></td>
+                    <td>${esc(m.current_position || 'Mentor')}${m.company ? ' at ' + esc(m.company) : ''}</td>
+                    <td>${esc((m.expertise_areas || []).join(', ') || 'Not specified')}</td>
+                    <td><span class="pill pill-${esc(m.verification_status)}">${esc(m.verification_status)}</span></td>
+                    <td>
+                        <div class="actions">
+                            ${m.verification_status !== 'verified' ? `<button type="button" class="btn-approve" onclick="verifyEntity('mentors', ${m.id}, 'verified')">Approve</button>` : ''}
+                            ${m.verification_status !== 'rejected' ? `<button type="button" class="btn-reject" onclick="verifyEntity('mentors', ${m.id}, 'rejected')">Reject</button>` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPartners(partners) {
+            const tbody = document.getElementById('partnersBody');
+            if (!partners || partners.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No partners in this queue.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = partners.map(p => `
+                <tr>
+                    <td><strong>${esc(p.organization_name)}</strong></td>
+                    <td>${esc(p.full_name)}<br><span style="color:#64748b;font-size:0.82rem;">${esc(p.email)}</span></td>
+                    <td>${esc(p.partner_type)}${p.industry ? ' / ' + esc(p.industry) : ''}</td>
+                    <td><span class="pill pill-${esc(p.verification_status)}">${esc(p.verification_status)}</span></td>
+                    <td>
+                        <div class="actions">
+                            ${p.verification_status !== 'verified' ? `<button type="button" class="btn-approve" onclick="verifyEntity('partners', ${p.id}, 'verified')">Approve</button>` : ''}
+                            ${p.verification_status !== 'rejected' ? `<button type="button" class="btn-reject" onclick="verifyEntity('partners', ${p.id}, 'rejected')">Reject</button>` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function verifyEntity(kind, id, nextStatus) {
+            try {
+                const res = await fetch(`${API_URL}/admin/${kind}/${id}/verify`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ status: nextStatus }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    throw new Error(formatError(data, 'Update failed.'));
+                }
+                showBanner('success', `Updated status to ${nextStatus}.`);
+                await loadAll();
+            } catch (err) {
+                showBanner('error', err.message || 'Could not update status.');
+            }
+        }
+
+        document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeStatus = btn.dataset.status;
+                loadAll();
+            });
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', loadAll);
+        document.addEventListener('DOMContentLoaded', loadAll);
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>

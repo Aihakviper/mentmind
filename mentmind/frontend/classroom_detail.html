@@ -325,18 +325,11 @@ let notes         = {};      // { moduleId: text }
 // Get course ID from URL
 const courseId = new URLSearchParams(window.location.search).get('id');
 
+const isStaffRole = ['mentor', 'admin'].includes((user.role || '').toLowerCase());
+
 if (!token) { window.location.href = 'login.html'; }
-if (['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
-    localStorage.getItem('activeDashboard') === 'mentor') {
-    window.location.href = 'mentor_dashboard.html';
-}
 
 document.addEventListener('DOMContentLoaded', async () => {
-    if (['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
-        localStorage.getItem('activeDashboard') === 'mentor') {
-        window.location.href = 'mentor_dashboard.html';
-        return;
-    }
     if (!courseId) { window.location.href = 'classrooms.html'; return; }
     await loadCourse();
     loadNotes();
@@ -367,12 +360,17 @@ async function loadCourse() {
             badge.textContent = `${course.progress}% Complete`;
         }
 
-        // Auto-enroll if not enrolled
-        if (!course.is_enrolled) {
+        // Auto-enroll mentees if not enrolled
+        if (!isStaffRole && !course.is_enrolled) {
             await fetch(`${API}/classrooms/${courseId}/enroll`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}` }
             });
+        }
+        if (isStaffRole) {
+            const completeBtn = document.getElementById('completeBtn');
+            if (completeBtn) completeBtn.style.display = 'none';
+            badge.textContent = 'Instructor Preview';
         }
 
         renderModules();
@@ -402,7 +400,7 @@ function renderModules() {
         <div class="module-item ${m.completed ? 'done' : ''}" id="mod-${m.id}"
              onclick="selectModule(${JSON.stringify(m).replace(/"/g,'&quot;')})"><div class="module-num">${m.completed ? '' : i + 1}</div>
             <div class="module-info"><div class="module-name">${m.title}</div>
-                <div class="module-dur">⏱ ${m.duration_minutes} min</div>
+                <div class="module-dur">${m.duration_minutes} min</div>
             </div>
             <span class="module-check">${m.completed ? '' : '○'}</span>
         </div>
@@ -566,10 +564,10 @@ function escapeHtml(value) {
 }
 
 async function completeLesson() {
-    if (!currentModule || currentModule.completed) return;
+    if (isStaffRole || !currentModule || currentModule.completed) return;
 
     const btn = document.getElementById('completeBtn');
-    btn.textContent = '⏳ Saving...';
+    btn.textContent = 'Saving...';
     btn.disabled = true;
 
     try {

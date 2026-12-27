@@ -822,7 +822,7 @@
         
         try {
             // 1. Tell the backend we are logging out
-            await fetch(`${API_URL}/logout`, {
+            await fetch(`${API_URL}/auth/logout`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -887,12 +887,14 @@
         }
 
         function renderWeeklyChart(chartData) {
-            const data = chartData.data || [45, 65, 55, 80, 60, 70, 50]; // Fallback to sample data
+            const data = (chartData && Array.isArray(chartData.data) && chartData.data.length)
+                ? chartData.data
+                : [0, 0, 0, 0, 0, 0, 0];
             const maxHeight = Math.max(...data);
 
             const html = data.map(value => {
-                const height = maxHeight > 0 ? (value / maxHeight) * 100 : 0;
-                return `<div class="chart-bar" style="height: ${height}%"></div>`;
+                const height = maxHeight > 0 ? Math.max((value / maxHeight) * 100, value > 0 ? 8 : 2) : 2;
+                return `<div class="chart-bar" style="height: ${height}%" title="${value} activity"></div>`;
             }).join('');
 
             document.getElementById('chartBars').innerHTML = html;
@@ -930,9 +932,13 @@
 
         function renderBadges(badges) {
             const grid = document.getElementById('badgesGrid');
-            if (!grid || !badges || badges.length === 0) return;
+            if (!grid) return;
+            if (!badges || badges.length === 0) {
+                grid.innerHTML = '<p style="color: var(--text-light); font-size: 0.9rem; grid-column: 1 / -1; text-align: center;">Complete lessons, courses, or mentor connections to earn badges.</p>';
+                return;
+            }
             grid.innerHTML = badges.map(badge => `
-                <div class="badge-item" title="${badge.description || ''}"><div class="badge-icon ${badge.color || ''}" style="font-size:12px;font-weight:700;">${(badge.name || "B").slice(0,2).toUpperCase()}</div>
+                <div class="badge-item" title="${badge.description || ''}"><div class="badge-icon ${badge.color || ''}" style="font-size:12px;font-weight:700;">${(badge.icon || (badge.name || "B").slice(0,2)).toUpperCase()}</div>
                     <div class="badge-name">${badge.name}</div>
                 </div>
             `).join('');
