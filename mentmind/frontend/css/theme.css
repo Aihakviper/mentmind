@@ -220,6 +220,7 @@ body.mm-has-sidebar .main,
 body.mm-has-sidebar .main-content,
 body.mm-has-sidebar .chat-main,
 body.mm-has-sidebar .content,
+body.mm-has-sidebar .classroom-shell,
 body.mm-has-sidebar.mm-chat-page {
     transition: margin-left 0.2s ease, width 0.2s ease;
 }
@@ -456,6 +457,14 @@ body.mm-has-sidebar .content {
     min-height: 100vh;
     background: var(--mm-bg) !important;
     padding: 28px 32px !important;
+}
+
+/* Special case: Classroom detail shell (preserves its own topbar + 2-column viewport layout) */
+body.mm-has-sidebar .classroom-shell {
+    margin-left: var(--mm-sidebar-w);
+    width: calc(100% - var(--mm-sidebar-w));
+    min-height: 100vh;
+    background: var(--mm-bg);
 }
 
 /* Special case: AI Mentor chat uses flex full height layout */
@@ -1415,6 +1424,11 @@ body.mm-has-sidebar.mm-sidebar-collapsed .mm-nav-badge {
         margin-left: 0 !important;
         width: 100% !important;
         padding: 18px 16px !important;
+    }
+
+    body.mm-has-sidebar .classroom-shell {
+        margin-left: 0 !important;
+        width: 100% !important;
     }
 
     body.mm-has-sidebar.mm-chat-page .main,

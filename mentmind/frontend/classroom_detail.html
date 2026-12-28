@@ -1,201 +1,259 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Classroom - MentMinds</title>
-    <style>*{margin:0;padding:0;box-sizing:border-box}
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
         :root{
-            --primary:#667eea;--accent:#8b5cf6;--secondary:#764ba2;
-            --success:#10b981;--warning:#f59e0b;
-            --bg:#0f172a;--bg-light:#1e293b;--bg-card:#1a2744;--bg-card2:#243044;
-            --border:#334155;--text:#f1f5f9;--muted:#64748b;
+            --primary:#035082;--accent:#0284c7;--secondary:#0f766e;
+            --success:#15803d;--warning:#b45309;
+            --bg:#f8fafc;--bg-light:#ffffff;--bg-card:#ffffff;--bg-card2:#f1f5f9;
+            --border:#e2e8f0;--text:#0f172a;--muted:#64748b;
+            --topbar-h:57px;
         }
-        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+        body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
              background:var(--bg);color:var(--text);min-height:100vh}
 
+        .classroom-shell{min-height:100vh;display:flex;flex-direction:column;min-width:0}
+
         /* ── Top bar ── */
-        .topbar{display:flex;align-items:center;justify-content:space-between;
-                padding:.875rem 1.5rem;background:var(--bg-light);
-                border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
-        .logo{display:flex;align-items:center;gap:.75rem;font-weight:700;font-size:1.05rem;
-              text-decoration:none;color:var(--text)}
-        .logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--primary));
-                   border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.85rem}
-        .breadcrumb{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--muted)}
-        .breadcrumb a{color:var(--muted);text-decoration:none}
+        .topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+                padding:.75rem 1.5rem;min-height:var(--topbar-h);background:var(--bg-light);
+                border-bottom:1px solid var(--border);position:sticky;top:0;z-index:90}
+        .topbar-left{display:flex;align-items:center;gap:.875rem;min-width:0}
+        .back-link{display:inline-flex;align-items:center;gap:.35rem;font-size:.82rem;font-weight:600;
+                   color:var(--primary);text-decoration:none;padding:.35rem .65rem;border-radius:7px;
+                   border:1px solid var(--border);background:var(--bg);white-space:nowrap}
+        .back-link:hover{background:var(--bg-card2)}
+        .breadcrumb{display:flex;align-items:center;gap:.45rem;font-size:.85rem;color:var(--muted);
+                    min-width:0;overflow:hidden}
+        .breadcrumb a{color:var(--muted);text-decoration:none;white-space:nowrap}
         .breadcrumb a:hover{color:var(--primary)}
-        .breadcrumb span{color:var(--text);font-weight:500}
-        .topbar-actions{display:flex;align-items:center;gap:.75rem}
-        .status-badge{padding:.35rem .875rem;border-radius:20px;font-size:.8rem;font-weight:600;
-                      background:rgba(245,158,11,.15);color:var(--warning);border:1px solid var(--warning)}
-        .status-badge.completed{background:rgba(16,185,129,.15);color:var(--success);border-color:var(--success)}
-        .bookmark-btn{width:36px;height:36px;border-radius:8px;background:var(--bg-card);
-                      border:1px solid var(--border);display:flex;align-items:center;
-                      justify-content:center;cursor:pointer;font-size:1.1rem;transition:all .2s}
-        .bookmark-btn:hover{border-color:var(--primary)}
+        .breadcrumb span{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .topbar-actions{display:flex;align-items:center;gap:.625rem;flex-shrink:0}
+        .status-badge{padding:.32rem .8rem;border-radius:20px;font-size:.78rem;font-weight:600;
+                      background:#fffbeb;color:var(--warning);border:1px solid #fde68a;white-space:nowrap}
+        .status-badge.completed{background:#f0fdf4;color:var(--success);border-color:#bbf7d0}
+        .tutor-toggle-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .8rem;
+                          border-radius:8px;border:1px solid var(--border);background:var(--bg-card);
+                          color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;
+                          transition:all .15s}
+        .tutor-toggle-btn:hover{border-color:var(--primary);color:var(--primary)}
+        .tutor-toggle-btn.active{background:#eff6ff;border-color:#bfdbfe;color:var(--primary)}
 
         /* ── Layout ── */
-        .layout{display:grid;grid-template-columns:1fr 360px;min-height:calc(100vh - 57px)}
+        .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start;
+                flex:1;min-width:0}
+        .layout.tutor-hidden{grid-template-columns:minmax(0,1fr)}
+        .layout.tutor-hidden .right-panel{display:none}
 
         /* ── Left - video + content ── */
-        .content-area{padding:1.5rem;overflow-y:auto}
+        .content-area{padding:1.25rem 1.5rem 2rem;min-width:0}
+
+        /* Live class banner */
+        .live-banner{display:none;margin-bottom:1rem;padding:.875rem 1rem;border-radius:10px;
+                     background:#eff6ff;border:1px solid #bfdbfe;
+                     align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+        .live-banner.visible{display:flex}
+        .live-banner-meta{font-size:.85rem;color:#1e3a8a}
+        .live-banner-meta strong{display:block;font-size:.9rem;margin-bottom:.15rem}
+        .live-join-btn{display:inline-flex;align-items:center;padding:.45rem .9rem;border-radius:8px;
+                       background:var(--primary);color:#fff;text-decoration:none;font-size:.82rem;font-weight:600}
+        .live-join-btn:hover{background:#023e66}
 
         /* ── Video player ── */
-        .video-wrap{position:relative;background:#000;border-radius:12px;
-                    overflow:hidden;margin-bottom:1.25rem;aspect-ratio:16/9}
+        .video-wrap{position:relative;background:#0f172a;border-radius:12px;
+                    overflow:hidden;margin-bottom:1rem;aspect-ratio:16/9;max-height:460px;width:100%}
         .video-placeholder{width:100%;height:100%;background:linear-gradient(135deg,#0d1b2e,#1a3a5c);
-                           display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem}
-        .video-icon{font-size:4rem;opacity:.4}
-        .video-title-overlay{font-size:.9rem;color:rgba(255,255,255,.5);text-align:center;padding:0 2rem}
+                           display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.75rem}
+        .video-title-overlay{font-size:.92rem;color:rgba(255,255,255,.8);text-align:center;padding:0 2rem;font-weight:500}
         #lessonVideo{width:100%;height:100%;display:none;background:#000}
-        .video-link{color:var(--primary);font-size:.85rem;text-decoration:none}
+        .video-link{color:var(--accent);font-size:.85rem;text-decoration:none;font-weight:600}
 
         /* Play button */
         .play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-                  width:70px;height:70px;border-radius:50%;
-                  background:rgba(255,255,255,.15);backdrop-filter:blur(8px);
-                  border:2px solid rgba(255,255,255,.3);display:flex;align-items:center;
-                  justify-content:center;cursor:pointer;transition:all .2s;font-size:1.5rem}
-        .play-btn:hover{background:rgba(255,255,255,.25);transform:translate(-50%,-50%) scale(1.05)}
+                  width:64px;height:64px;border-radius:50%;color:#fff;
+                  background:rgba(255,255,255,.16);backdrop-filter:blur(8px);
+                  border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;
+                  justify-content:center;cursor:pointer;transition:all .2s;font-size:1.4rem}
+        .play-btn:hover{background:rgba(255,255,255,.28);transform:translate(-50%,-50%) scale(1.05)}
 
         /* Progress bar */
         .video-controls{position:absolute;bottom:0;left:0;right:0;padding:.75rem 1rem;
-                        background:linear-gradient(transparent,rgba(0,0,0,.8))}
-        .video-seekbar{width:100%;height:4px;background:rgba(255,255,255,.2);
-                       border-radius:2px;margin-bottom:.5rem;cursor:pointer;position:relative}
-        .video-seekbar-fill{height:100%;background:var(--primary);border-radius:2px;width:70%}
-        .video-time{font-size:.78rem;color:rgba(255,255,255,.7);text-align:right}
+                        background:linear-gradient(transparent,rgba(0,0,0,.78))}
+        .video-seekbar{width:100%;height:4px;background:rgba(255,255,255,.25);
+                       border-radius:2px;margin-bottom:.45rem;cursor:pointer;position:relative}
+        .video-seekbar-fill{height:100%;background:var(--accent);border-radius:2px;width:0%}
+        .video-time{font-size:.76rem;color:rgba(255,255,255,.8);text-align:right}
 
         /* ── Tabs ── */
-        .tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.25rem}
-        .tab{padding:.75rem 1.25rem;border:none;background:transparent;color:var(--muted);
-             font-size:.9rem;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-weight:500}
-        .tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+        .tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--border);margin-bottom:1.1rem;
+              overflow-x:auto;scrollbar-width:none}
+        .tabs::-webkit-scrollbar{display:none}
+        .tab{padding:.65rem 1rem;border:none;background:transparent;color:var(--muted);
+             font-size:.875rem;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;
+             font-weight:500;white-space:nowrap}
+        .tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
         .tab:hover:not(.active){color:var(--text)}
 
         /* ── Tab content ── */
-        .tab-content{display:none}
+        .tab-content{display:none;min-width:0}
         .tab-content.active{display:block}
 
         /* Overview */
-        .about-title{font-size:1.1rem;font-weight:600;margin-bottom:.75rem}
-        .about-text{color:var(--muted);line-height:1.7;font-size:.9rem;margin-bottom:1.5rem}
+        .about-title{font-size:1.05rem;font-weight:600;margin-bottom:.5rem}
+        .about-text{color:#475569;line-height:1.65;font-size:.9rem;margin-bottom:1.25rem}
 
-        .action-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+        .action-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+                      gap:1rem;align-items:start;min-width:0}
         .action-card{background:var(--bg-card);border:1px solid var(--border);
-                     border-radius:10px;padding:1rem;display:flex;align-items:center;
-                     gap:.875rem;cursor:pointer;transition:all .2s}
-        .action-card:hover{border-color:var(--primary);background:var(--bg-card2)}
-        .action-card-icon{width:40px;height:40px;border-radius:8px;display:flex;
-                          align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
-        .icon-blue{background:rgba(102,126,234,.15)}
-        .icon-green{background:rgba(16,185,129,.15)}
-        .action-card-label{font-weight:600;font-size:.875rem;margin-bottom:.2rem}
+                     border-radius:10px;padding:1rem;display:flex;flex-direction:column;
+                     align-items:stretch;gap:.625rem;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+        .action-card:hover{border-color:#cbd5e1}
+        .action-card-icon{width:38px;height:38px;border-radius:8px;display:flex;
+                          align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+        .icon-blue{background:#eff6ff;color:#035082;border:1px solid #bfdbfe}
+        .icon-green{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+        .action-card-label{font-weight:600;font-size:.9rem;margin-bottom:.15rem;color:var(--text)}
         .action-card-sub{font-size:.78rem;color:var(--muted)}
+        .quiz-form-wrap{margin-top:4px;display:flex;flex-direction:column;gap:8px;min-width:0}
+        .quiz-q-block{font-size:.82rem;min-width:0}
+        .quiz-q-title{font-weight:600;margin-bottom:4px;color:var(--text);line-height:1.4}
+        .cw-input,.cw-select,.cw-textarea{width:100%;max-width:100%;padding:7px 9px;
+                                          border:1px solid #cbd5e1;border-radius:7px;font-size:.82rem;
+                                          font-family:inherit;background:#fff;color:var(--text)}
+        .cw-input:focus,.cw-select:focus,.cw-textarea:focus{outline:none;border-color:var(--primary)}
+        .cw-btn{align-self:flex-start;background:var(--primary);color:#fff;border:none;border-radius:7px;
+                padding:7px 14px;font-size:.8rem;font-weight:600;cursor:pointer}
+        .cw-btn:hover{background:#023e66}
 
         /* Notes */
-        .notes-area textarea{width:100%;min-height:200px;background:var(--bg-card);
+        .notes-area textarea{width:100%;min-height:190px;background:var(--bg-card);
                               border:1px solid var(--border);border-radius:10px;color:var(--text);
-                              padding:1rem;font-size:.875rem;resize:vertical;font-family:inherit}
+                              padding:.875rem;font-size:.875rem;resize:vertical;font-family:inherit}
         .notes-area textarea:focus{outline:none;border-color:var(--primary)}
         .notes-save{margin-top:.75rem;padding:.6rem 1.25rem;background:var(--primary);
                     border:none;border-radius:8px;color:#fff;font-weight:600;
-                    cursor:pointer;font-size:.875rem}
+                    cursor:pointer;font-size:.85rem}
+        .notes-save:hover{background:#023e66}
 
         /* Module list in transcript tab */
-        .module-item{display:flex;align-items:center;gap:1rem;padding:.875rem;
+        .module-item{display:flex;align-items:center;gap:.875rem;padding:.85rem;
                      background:var(--bg-card);border-radius:10px;margin-bottom:.5rem;
-                     cursor:pointer;transition:all .2s;border:1px solid transparent}
+                     cursor:pointer;transition:all .15s;border:1px solid var(--border)}
         .module-item:hover{border-color:var(--primary)}
-        .module-item.active{border-color:var(--primary);background:var(--bg-card2)}
-        .module-num{width:32px;height:32px;border-radius:50%;background:var(--bg-card2);
+        .module-item.active{border-color:var(--primary);background:#eff6ff}
+        .module-num{width:30px;height:30px;border-radius:50%;background:var(--bg-card2);
                     display:flex;align-items:center;justify-content:center;
-                    font-size:.8rem;font-weight:600;flex-shrink:0;color:var(--muted)}
+                    font-size:.78rem;font-weight:600;flex-shrink:0;color:var(--muted)}
         .module-item.active .module-num,
         .module-item.done .module-num{background:var(--primary);color:#fff}
         .module-item.done .module-num::after{content:'✓'}
-        .module-info{flex:1}
-        .module-name{font-size:.875rem;font-weight:500}
-        .module-dur{font-size:.78rem;color:var(--muted);margin-top:.15rem}
-        .module-check{font-size:.9rem;color:var(--muted)}
-        .module-item.done .module-check{color:var(--success)}
+        .module-info{flex:1;min-width:0}
+        .module-name{font-size:.875rem;font-weight:600;color:var(--text)}
+        .module-dur{font-size:.76rem;color:var(--muted);margin-top:.15rem}
+        .module-check{font-size:.85rem;color:var(--muted)}
+        .module-item.done .module-check{color:var(--success);font-weight:700}
 
-        /* ── Right sidebar - AI Tutor ── */
-        .right-panel{background:var(--bg-light);border-left:1px solid var(--border);
-                     display:flex;flex-direction:column}
+        /* Course Materials tab */
+        .dl-item{display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--bg-card);
+                 border:1px solid var(--border);border-radius:10px;margin-bottom:.5rem}
+        .dl-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;
+                 justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;
+                 background:#eff6ff;color:var(--primary);border:1px solid #bfdbfe}
+        .dl-info{flex:1;min-width:0}
+        .dl-name{font-size:.86rem;font-weight:600;color:var(--text);margin-bottom:.1rem;
+                 overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .dl-meta{font-size:.76rem;color:var(--muted)}
+        .dl-link{font-size:.8rem;font-weight:600;color:var(--primary);text-decoration:none;
+                 padding:.35rem .7rem;border:1px solid #bfdbfe;border-radius:7px;background:#eff6ff;white-space:nowrap}
+        .dl-link:hover{background:#dbeafe}
 
-        .ai-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);
-                   display:flex;align-items:center;justify-content:space-between}
-        .ai-title{display:flex;align-items:center;gap:.625rem;font-weight:600;font-size:.95rem}
-        .ai-avatar{width:30px;height:30px;border-radius:50%;
-                   background:linear-gradient(135deg,var(--accent),var(--primary));
-                   display:flex;align-items:center;justify-content:center;font-size:.85rem}
-        .ai-close{cursor:pointer;color:var(--muted);font-size:1.1rem}
-        .ai-close:hover{color:var(--text)}
+        /* ── Right sidebar - Viewport-locked AI Tutor ── */
+        .right-panel{position:sticky;top:var(--topbar-h);
+                     height:calc(100vh - var(--topbar-h));max-height:calc(100vh - var(--topbar-h));
+                     background:var(--bg-light);border-left:1px solid var(--border);
+                     display:flex;flex-direction:column;overflow:hidden;min-width:0}
 
-        .ai-messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.875rem}
-        .msg{max-width:88%;padding:.75rem 1rem;border-radius:12px;font-size:.855rem;line-height:1.55}
-        .msg.ai{background:var(--bg-card2);align-self:flex-start;border-bottom-left-radius:4px}
-        .msg.user{background:linear-gradient(135deg,var(--primary),var(--secondary));
-                  color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+        .ai-header{padding:.85rem 1.1rem;border-bottom:1px solid var(--border);flex-shrink:0;
+                   display:flex;align-items:center;justify-content:space-between;background:var(--bg-light)}
+        .ai-title{display:flex;align-items:center;gap:.6rem;font-weight:600;font-size:.92rem;color:var(--text)}
+        .ai-avatar{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;
+                   display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0}
+        .ai-close{border:1px solid var(--border);background:var(--bg);color:var(--muted);
+                  width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;
+                  justify-content:center;cursor:pointer;font-size:.9rem;line-height:1}
+        .ai-close:hover{color:var(--text);border-color:#cbd5e1;background:var(--bg-card2)}
 
-        .ai-input-row{padding:.875rem;border-top:1px solid var(--border);display:flex;gap:.625rem}
-        .ai-input{flex:1;padding:.65rem 1rem;background:var(--bg-card);
-                  border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:.875rem}
-        .ai-input:focus{outline:none;border-color:var(--primary)}
-        .ai-send{width:38px;height:38px;border-radius:10px;border:none;
-                 background:var(--primary);color:#fff;cursor:pointer;font-size:1rem;
-                 display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
-        .ai-send:hover{background:var(--accent)}
-        .ai-send:disabled{opacity:.5;cursor:not-allowed}
+        .ai-messages{flex:1 1 auto;min-height:0;overflow-y:auto;padding:.9rem 1rem;
+                     display:flex;flex-direction:column;gap:.75rem;background:var(--bg)}
+        .msg{max-width:90%;padding:.65rem .875rem;border-radius:10px;font-size:.84rem;
+             line-height:1.5;white-space:pre-wrap;word-break:break-word}
+        .msg.ai{background:var(--bg-card);border:1px solid var(--border);color:var(--text);
+                align-self:flex-start;border-bottom-left-radius:4px}
+        .msg.user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 
-        /* ── Downloads section ── */
-        .downloads-section{padding:1rem 1.25rem;border-top:1px solid var(--border)}
-        .dl-title{font-weight:600;font-size:.875rem;margin-bottom:.75rem}
-        .dl-item{display:flex;align-items:center;gap:.75rem;padding:.625rem;
-                 border-radius:8px;cursor:pointer;transition:all .2s;margin-bottom:.375rem}
-        .dl-item:hover{background:var(--bg-card2)}
-        .dl-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;
-                 justify-content:center;font-size:1rem;flex-shrink:0}
-        .icon-pdf{background:rgba(239,68,68,.15)}
-        .icon-xlsx{background:rgba(16,185,129,.15)}
-        .icon-zip{background:rgba(245,158,11,.15)}
-        .dl-info{flex:1}
-        .dl-name{font-size:.82rem;font-weight:500;margin-bottom:.1rem}
-        .dl-meta{font-size:.75rem;color:var(--muted)}
-        .dl-btn{font-size:1rem;color:var(--muted)}
-        .dl-btn:hover{color:var(--primary)}
+        .tutor-footer{flex-shrink:0;border-top:1px solid var(--border);background:var(--bg-light);
+                      padding:.75rem .9rem;display:flex;flex-direction:column;gap:.6rem}
 
         /* Complete button */
-        .complete-btn{margin:0 1.25rem .875rem;padding:.75rem;
-                      background:linear-gradient(135deg,var(--success),#34d399);
-                      border:none;border-radius:10px;color:#fff;font-weight:600;
-                      cursor:pointer;width:calc(100% - 2.5rem);font-size:.9rem;transition:all .2s}
-        .complete-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,185,129,.4)}
-        .complete-btn.done{background:var(--bg-card);color:var(--success);border:1px solid var(--success)}
+        .complete-btn{padding:.6rem .9rem;background:var(--success);border:none;border-radius:8px;
+                      color:#fff;font-weight:600;cursor:pointer;width:100%;font-size:.84rem;transition:all .15s}
+        .complete-btn:hover{background:#166534}
+        .complete-btn.done{background:#f0fdf4;color:var(--success);border:1px solid #bbf7d0}
+
+        .ai-input-row{display:flex;gap:.5rem;align-items:center}
+        .ai-input{flex:1;min-width:0;padding:.58rem .8rem;background:#fff;
+                  border:1px solid #cbd5e1;border-radius:8px;color:var(--text);font-size:.84rem}
+        .ai-input:focus{outline:none;border-color:var(--primary)}
+        .ai-send{height:36px;padding:0 14px;border-radius:8px;border:none;
+                 background:var(--primary);color:#fff;cursor:pointer;font-size:.82rem;font-weight:600;
+                 display:inline-flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+        .ai-send:hover{background:#023e66}
+        .ai-send:disabled{opacity:.5;cursor:not-allowed}
 
         /* Loading */
         .loading{display:flex;flex-direction:column;align-items:center;
                  justify-content:center;height:60vh;color:var(--muted);gap:1rem}
-        .spinner{width:40px;height:40px;border:3px solid rgba(102,126,234,.2);
+        .spinner{width:38px;height:38px;border:3px solid #cbd5e1;
                  border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
         @keyframes spin{to{transform:rotate(360deg)}}
 
-        @media(max-width:900px){.layout{grid-template-columns:1fr}.right-panel{display:none}}
+        /* Medium / Tablet & Mobile: turn AI Tutor into clean slide-over drawer */
+        @media(max-width:1080px){
+            .layout{grid-template-columns:minmax(0,1fr)}
+            .right-panel{
+                position:fixed;top:var(--topbar-h);right:0;bottom:0;
+                width:min(380px,100vw);height:calc(100vh - var(--topbar-h));
+                max-height:calc(100vh - var(--topbar-h));
+                z-index:160;box-shadow:-8px 0 24px rgba(15,23,42,.18);
+                display:none;
+            }
+            .layout.tutor-drawer-open .right-panel{display:flex}
+        }
+        @media(max-width:960px){
+            .topbar{top:52px;padding:.65rem 1rem}
+            .content-area{padding:1rem}
+            .right-panel{top:52px;height:calc(100vh - 52px);max-height:calc(100vh - 52px)}
+        }
     </style>
     <script src="js/config.js"></script>
     <link rel="stylesheet" href="css/theme.css">
 </head>
-<body><!-- Top bar -->
-<div class="topbar"><div style="display:flex;align-items:center;gap:2rem"><a class="logo" href="classrooms.html"><div class="logo-icon"></div>
-            MentMinds
-        </a>
-        <div class="breadcrumb"><a href="classrooms.html">Classrooms</a>
-            <span>›</span>
+<body>
+<div class="classroom-shell">
+<!-- Top bar -->
+<div class="topbar">
+    <div class="topbar-left">
+        <a class="back-link" href="classrooms.html">Back</a>
+        <div class="breadcrumb">
+            <a href="classrooms.html">Classrooms</a>
+            <span>/</span>
             <span id="breadcrumbCourse">Loading...</span>
         </div>
     </div>
-    <div class="topbar-actions"><div class="status-badge" id="statusBadge">In Progress</div>
-        <div class="bookmark-btn"></div>
-        <button class="bookmark-btn" onclick="logout()" title="Logout" style="color:var(--text)"></button>
+    <div class="topbar-actions">
+        <div class="status-badge" id="statusBadge">In Progress</div>
+        <button type="button" class="tutor-toggle-btn active" id="tutorToggleBtn" onclick="toggleTutorPanel()">AI Tutor</button>
     </div>
 </div>
 
@@ -206,12 +264,22 @@
 
 <!-- Main layout -->
 <div class="layout" id="mainLayout" style="display:none"><!-- ── Left: video + content ── -->
-    <div class="content-area"><!-- Video player -->
+    <div class="content-area">
+        <!-- Live class schedule banner (shown for live classes) -->
+        <div class="live-banner" id="liveClassBanner">
+            <div class="live-banner-meta">
+                <strong id="liveBannerTitle">Live Class Session</strong>
+                <span id="liveBannerDetails">Scheduled live class</span>
+            </div>
+            <a class="live-join-btn" id="liveJoinBtn" href="#" target="_blank" rel="noopener" style="display:none">Join Live Session</a>
+        </div>
+
+        <!-- Video player -->
         <div class="video-wrap"><video id="lessonVideo" controls playsinline></video>
-            <div class="video-placeholder" id="videoPlaceholder"><div class="video-icon"></div>
+            <div class="video-placeholder" id="videoPlaceholder">
                 <div class="video-title-overlay" id="videoModuleTitle">Select a module to start watching</div>
             </div>
-            <div class="play-btn" id="playBtn" onclick="togglePlay()">▶</div>
+            <button type="button" class="play-btn" id="playBtn" onclick="togglePlay()" aria-label="Play lesson">▶</button>
             <div class="video-controls"><div class="video-seekbar"><div class="video-seekbar-fill" id="seekbarFill"></div>
                 </div>
                 <div class="video-time" id="videoTime">0:00 / 0:00</div>
@@ -219,30 +287,31 @@
         </div>
 
         <!-- Module subtitle -->
-        <div style="margin-bottom:1.25rem;font-size:.85rem;color:var(--muted)" id="moduleSubtitle">Select a module from the transcript tab to begin
-        </div>
+        <div style="margin-bottom:1rem;font-size:.84rem;color:var(--muted)" id="moduleSubtitle">Select a module from the Modules tab to begin</div>
 
         <!-- Tabs -->
-        <div class="tabs"><button class="tab active" onclick="switchTab('overview',this)">Overview</button>
-            <button class="tab" onclick="switchTab('notes',this)">Notes</button>
-            <button class="tab" onclick="switchTab('transcript',this)">Modules</button>
-            <button class="tab" onclick="switchTab('reviews',this)">Reviews</button>
+        <div class="tabs">
+            <button type="button" class="tab active" onclick="switchTab('overview',this)">Overview & Classwork</button>
+            <button type="button" class="tab" onclick="switchTab('transcript',this)">Modules</button>
+            <button type="button" class="tab" onclick="switchTab('notes',this)">Notes</button>
+            <button type="button" class="tab" onclick="switchTab('materials',this)">Materials</button>
+            <button type="button" class="tab" onclick="switchTab('reviews',this)">1-on-1 Help</button>
         </div>
 
         <!-- Overview tab -->
-        <div class="tab-content active" id="tab-overview"><div class="about-title">About this lesson</div>
+        <div class="tab-content active" id="tab-overview"><div class="about-title">About this classroom</div>
             <div class="about-text" id="courseDescription">Loading...</div>
 
-            <div id="classworkFeedback" style="display:none;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.88rem;"></div>
+            <div id="classworkFeedback" style="display:none;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.86rem;"></div>
 
-            <div class="action-cards" id="classworkCards"><div class="action-card"><div class="action-card-icon icon-blue"></div>
-                    <div><div class="action-card-label">Classwork</div>
-                        <div class="action-card-sub">Loading assignments and quizzes...</div>
-                    </div>
-                </div>
-                <div class="action-card"><div class="action-card-icon icon-green"></div>
-                    <div><div class="action-card-label">Course Quiz</div>
-                        <div class="action-card-sub">Loading mentor quiz...</div>
+            <div class="action-cards" id="classworkCards">
+                <div class="action-card">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <div class="action-card-icon icon-blue">CW</div>
+                        <div>
+                            <div class="action-card-label">Classwork</div>
+                            <div class="action-card-sub">Loading assignments and quizzes...</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -250,69 +319,55 @@
 
         <!-- Notes tab -->
         <div class="tab-content" id="tab-notes"><div class="notes-area"><textarea id="notesArea" placeholder="Take notes here while watching..."></textarea>
-                <button class="notes-save" onclick="saveNotes()">Save Notes</button>
+                <button type="button" class="notes-save" onclick="saveNotes()">Save Notes</button>
             </div>
         </div>
 
-        <!-- Modules/Transcript tab -->
+        <!-- Modules tab -->
         <div class="tab-content" id="tab-transcript"><div id="moduleList"></div>
         </div>
 
-        <!-- Reviews tab -->
-        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:1.5rem;text-align:center;">
+        <!-- Course Materials tab -->
+        <div class="tab-content" id="tab-materials">
+            <div id="courseMaterialsList" style="color:var(--muted);font-size:.88rem;">Loading materials...</div>
+        </div>
+
+        <!-- Reviews / 1-on-1 Help tab -->
+        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:1.25rem;text-align:center;background:#fff;border:1px solid var(--border);border-radius:10px;">
                 <p style="margin-bottom:0.75rem;">Want live feedback on your course work or projects? Book a 1-on-1 session with your mentor and rate your session afterward.</p>
-                <a href="sessions.html" style="display:inline-block;background:#0284c7;color:#ffffff;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.88rem;">Go to 1-on-1 Sessions</a>
+                <a href="sessions.html" style="display:inline-block;background:#035082;color:#ffffff;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.86rem;">Go to 1-on-1 Sessions</a>
             </div>
         </div>
 
     </div>
 
-    <!-- ── Right: AI Tutor + Downloads ── -->
-    <div class="right-panel"><!-- AI Tutor header -->
-        <div class="ai-header"><div class="ai-title"><div class="ai-avatar"></div>
+    <!-- ── Right: Viewport-locked AI Tutor ── -->
+    <aside class="right-panel" id="aiTutorPanel" aria-label="AI Learning Tutor">
+        <div class="ai-header">
+            <div class="ai-title">
+                <div class="ai-avatar">AI</div>
                 AI Learning Tutor
             </div>
-            <span class="ai-close">✕</span>
+            <button type="button" class="ai-close" onclick="toggleTutorPanel(false)" title="Hide AI Tutor" aria-label="Hide AI Tutor">×</button>
         </div>
 
-        <!-- Messages -->
-        <div class="ai-messages" id="aiMessages"><div class="msg ai" id="welcomeMsg">Hello! I'm your AI learning tutor. I can answer questions about this course,
-                summarize key concepts, or help you understand anything you're stuck on.
-            </div>
+        <!-- Scrollable Messages -->
+        <div class="ai-messages" id="aiMessages">
+            <div class="msg ai" id="welcomeMsg">Hello! I'm your AI learning tutor. Ask me anything about this lesson, assignments, or concepts you're stuck on.</div>
         </div>
 
-        <!-- Complete lesson button -->
-        <button class="complete-btn" id="completeBtn" onclick="completeLesson()">Mark Lesson as Complete
-        </button>
-
-        <!-- Input -->
-        <div class="ai-input-row"><input class="ai-input" id="aiInput" placeholder="Ask your AI tutor..."
-                   onkeydown="if(event.key==='Enter')sendMessage()"><button class="ai-send" id="aiSendBtn" onclick="sendMessage()">Send</button>
-        </div>
-
-        <!-- Downloads -->
-        <div class="downloads-section"><div class="dl-title">Downloads</div>
-            <div class="dl-item"><div class="dl-icon icon-pdf"></div>
-                <div class="dl-info"><div class="dl-name">Design_System_Guide.pdf</div>
-                    <div class="dl-meta">4.2 MB • PDF</div>
-                </div>
-                <span class="dl-btn">⬇</span>
-            </div>
-            <div class="dl-item"><div class="dl-icon icon-xlsx"></div>
-                <div class="dl-info"><div class="dl-name">Token_Structure.xlsx</div>
-                    <div class="dl-meta">1.1 MB • Excel</div>
-                </div>
-                <span class="dl-btn">⬇</span>
-            </div>
-            <div class="dl-item"><div class="dl-icon icon-zip"></div>
-                <div class="dl-info"><div class="dl-name">Asset_Pack_v1.zip</div>
-                    <div class="dl-meta">25 MB • ZIP</div>
-                </div>
-                <span class="dl-btn">⬇</span>
+        <!-- Pinned Footer: Complete Lesson + Send Input (always visible without scrolling) -->
+        <div class="tutor-footer">
+            <button type="button" class="complete-btn" id="completeBtn" onclick="completeLesson()">Mark Lesson as Complete</button>
+            <div class="ai-input-row">
+                <input class="ai-input" id="aiInput" placeholder="Ask your AI tutor..."
+                       onkeydown="if(event.key==='Enter')sendMessage()">
+                <button type="button" class="ai-send" id="aiSendBtn" onclick="sendMessage()">Send</button>
             </div>
         </div>
-    </div>
+    </aside>
 
+</div>
 </div>
 
 <script>
@@ -354,10 +409,35 @@ async function loadCourse() {
         document.getElementById('courseDescription').textContent =
             course.description || 'No description available.';
 
+        // Live class banner if scheduled live
+        if (course.class_format === 'live') {
+            const banner = document.getElementById('liveClassBanner');
+            const details = [];
+            if (course.scheduled_at) {
+                details.push(`Scheduled: ${new Date(course.scheduled_at).toLocaleString()}`);
+            }
+            if (course.is_paid && course.price_ngn > 0) {
+                details.push(`Paid class (₦${Number(course.price_ngn).toLocaleString()})`);
+            } else {
+                details.push('Free live class');
+            }
+            if (course.max_seats) {
+                details.push(`${course.max_seats} max seats`);
+            }
+            document.getElementById('liveBannerTitle').textContent = `Live Class · ${course.title}`;
+            document.getElementById('liveBannerDetails').textContent = details.join(' · ');
+            const joinBtn = document.getElementById('liveJoinBtn');
+            if (course.meeting_link) {
+                joinBtn.href = course.meeting_link;
+                joinBtn.style.display = 'inline-flex';
+            }
+            banner.classList.add('visible');
+        }
+
         // Status badge
         const badge = document.getElementById('statusBadge');
         if (course.progress === 100) {
-            badge.textContent = ' Completed';
+            badge.textContent = 'Completed';
             badge.classList.add('completed');
         } else if (course.progress > 0) {
             badge.textContent = `${course.progress}% Complete`;
@@ -378,18 +458,19 @@ async function loadCourse() {
 
         renderModules();
         updateWelcomeMessage();
-        await loadClasswork();
+        await Promise.all([loadClasswork(), loadCourseMaterials()]);
 
         document.getElementById('loadingState').style.display  = 'none';
         document.getElementById('mainLayout').style.display    = 'grid';
+        syncTutorToggleButton();
 
         // Load notes from localStorage
         const saved = localStorage.getItem(`notes_${courseId}`);
         if (saved) document.getElementById('notesArea').value = saved;
 
-        // Auto-select first incomplete module
+        // Auto-select first incomplete module (silent so we don't duplicate welcome message)
         const first = course.modules?.find(m => !m.completed) || course.modules?.[0];
-        if (first) selectModule(first);
+        if (first) selectModule(first, true);
 
     } catch {
         document.getElementById('loadingState').innerHTML =
@@ -410,7 +491,7 @@ function renderModules() {
     `).join('');
 }
 
-function selectModule(m) {
+function selectModule(m, silent = false) {
     currentModule = m;
 
     // Highlight active
@@ -421,7 +502,7 @@ function selectModule(m) {
     // Update video area
     document.getElementById('videoModuleTitle').textContent = m.title;
     document.getElementById('moduleSubtitle').textContent =
-        `Module ${m.order} • ${m.duration_minutes} min`;
+        `Module ${m.order} · ${m.duration_minutes} min`;
 
     // Reset player
     isPlaying = false;
@@ -441,7 +522,7 @@ function selectModule(m) {
         placeholder.style.display = 'none';
         document.getElementById('playBtn').style.display = 'none';
         document.getElementById('moduleSubtitle').innerHTML =
-            `Module ${m.order} â€¢ ${m.duration_minutes} min â€¢ <a class="video-link" href="${m.video_url}" target="_blank" rel="noopener">Open video</a>`;
+            `Module ${m.order} · ${m.duration_minutes} min · <a class="video-link" href="${escapeHtml(m.video_url)}" target="_blank" rel="noopener">Open video</a>`;
     } else {
         video.style.display = 'none';
         placeholder.style.display = 'flex';
@@ -451,10 +532,10 @@ function selectModule(m) {
     // Update complete button
     const btn = document.getElementById('completeBtn');
     if (m.completed) {
-        btn.textContent = ' Completed';
+        btn.textContent = 'Completed';
         btn.classList.add('done');
     } else {
-        btn.textContent = ' Mark Lesson as Complete';
+        btn.textContent = 'Mark Lesson as Complete';
         btn.classList.remove('done');
     }
 
@@ -462,10 +543,12 @@ function selectModule(m) {
     const saved = localStorage.getItem(`notes_${courseId}_${m.id}`);
     document.getElementById('notesArea').value = saved || '';
 
-    // Tutor context message
-    appendMessage('ai',
-        `I see you're now watching "${m.title}". Feel free to ask me anything about this module!`
-    );
+    // Tutor context message when user switches modules manually
+    if (!silent) {
+        appendMessage('ai',
+            `Switched to "${m.title}". Ask me anything about this module!`
+        );
+    }
 }
 
 function togglePlay() {
@@ -563,23 +646,23 @@ async function loadClasswork() {
             : `${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`;
 
         const submitUi = !isStaffRole ? `
-            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
-                <input id="assign-url-${a.id}" placeholder="Submission link (GitHub / Figma / Drive)" value="${escapeHtml(sub?.submission_url || '')}" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
-                <textarea id="assign-txt-${a.id}" rows="2" placeholder="Or write your answer/notes..." style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">${escapeHtml(sub?.submission_text || '')}</textarea>
-                <button type="button" onclick="submitAssignmentWork(${a.id})" style="align-self:flex-start;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;">${sub ? 'Update Submission' : 'Submit Assignment'}</button>
+            <div class="quiz-form-wrap">
+                <input id="assign-url-${a.id}" class="cw-input" placeholder="Submission link (GitHub / Figma / Drive)" value="${escapeHtml(sub?.submission_url || '')}">
+                <textarea id="assign-txt-${a.id}" class="cw-textarea" rows="2" placeholder="Or write your answer/notes...">${escapeHtml(sub?.submission_text || '')}</textarea>
+                <button type="button" class="cw-btn" onclick="submitAssignmentWork(${a.id})">${sub ? 'Update Submission' : 'Submit Assignment'}</button>
             </div>
         ` : '';
 
         return `
-            <div class="action-card" style="flex-direction:column;align-items:stretch;">
+            <div class="action-card">
                 <div style="display:flex;gap:10px;align-items:center;">
-                    <div class="action-card-icon icon-blue" style="font-size:11px;font-weight:700;">ASG</div>
-                    <div>
+                    <div class="action-card-icon icon-blue">ASG</div>
+                    <div style="min-width:0;">
                         <div class="action-card-label">${escapeHtml(a.title)}</div>
                         <div class="action-card-sub">${escapeHtml(statusLine)}</div>
                     </div>
                 </div>
-                ${a.instructions ? `<div style="font-size:0.82rem;color:#475569;margin-top:6px;">${escapeHtml(a.instructions)}</div>` : ''}
+                ${a.instructions ? `<div style="font-size:0.82rem;color:#475569;">${escapeHtml(a.instructions)}</div>` : ''}
                 ${submitUi}
             </div>
         `;
@@ -593,32 +676,32 @@ async function loadClasswork() {
             : `${questions.length} questions · ${q.time_limit_minutes || 10} min`;
 
         const quizForm = (!isStaffRole && questions.length) ? `
-            <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;" id="quiz-box-${q.id}">
+            <div class="quiz-form-wrap" id="quiz-box-${q.id}">
                 ${questions.map((item, idx) => {
                     const qText = item.question || item.prompt || `Question ${idx + 1}`;
                     const opts = Array.isArray(item.options) ? item.options : [];
                     if (opts.length) {
-                        return `<div style="font-size:0.82rem;">
-                            <div style="font-weight:600;margin-bottom:4px;">${idx + 1}. ${escapeHtml(qText)}</div>
-                            <select id="quiz-${q.id}-q-${idx}" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                        return `<div class="quiz-q-block">
+                            <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
+                            <select id="quiz-${q.id}-q-${idx}" class="cw-select">
                                 ${opts.map((opt, oi) => `<option value="${oi}">${escapeHtml(opt)}</option>`).join('')}
                             </select>
                         </div>`;
                     }
-                    return `<div style="font-size:0.82rem;">
-                        <div style="font-weight:600;margin-bottom:4px;">${idx + 1}. ${escapeHtml(qText)}</div>
-                        <input id="quiz-${q.id}-q-${idx}" placeholder="Your answer" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                    return `<div class="quiz-q-block">
+                        <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
+                        <input id="quiz-${q.id}-q-${idx}" class="cw-input" placeholder="Your answer">
                     </div>`;
                 }).join('')}
-                <button type="button" onclick="submitQuizAttempt(${q.id})" style="align-self:flex-start;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;">Submit Quiz</button>
+                <button type="button" class="cw-btn" onclick="submitQuizAttempt(${q.id})">Submit Quiz</button>
             </div>
         ` : '';
 
         return `
-            <div class="action-card" style="flex-direction:column;align-items:stretch;">
+            <div class="action-card">
                 <div style="display:flex;gap:10px;align-items:center;">
-                    <div class="action-card-icon icon-green" style="font-size:11px;font-weight:700;">QZ</div>
-                    <div>
+                    <div class="action-card-icon icon-green">QZ</div>
+                    <div style="min-width:0;">
                         <div class="action-card-label">${escapeHtml(q.title)}</div>
                         <div class="action-card-sub">${escapeHtml(statusLine)}</div>
                     </div>
@@ -775,6 +858,81 @@ function loadNotes() {
     if (saved) document.getElementById('notesArea').value = saved;
 }
 
+// ── AI Tutor Panel Toggle & Course Materials ─────────────────────────────────
+
+function isCompactViewport() {
+    return window.innerWidth <= 1080;
+}
+
+function syncTutorToggleButton() {
+    const layout = document.getElementById('mainLayout');
+    const btn = document.getElementById('tutorToggleBtn');
+    if (!layout || !btn) return;
+    const isOpen = isCompactViewport()
+        ? layout.classList.contains('tutor-drawer-open')
+        : !layout.classList.contains('tutor-hidden');
+    btn.classList.toggle('active', isOpen);
+    btn.textContent = isOpen ? 'Hide Tutor' : 'AI Tutor';
+}
+
+function toggleTutorPanel(forceState) {
+    const layout = document.getElementById('mainLayout');
+    if (!layout) return;
+    if (isCompactViewport()) {
+        const next = typeof forceState === 'boolean'
+            ? forceState
+            : !layout.classList.contains('tutor-drawer-open');
+        layout.classList.toggle('tutor-drawer-open', next);
+    } else {
+        const currentlyOpen = !layout.classList.contains('tutor-hidden');
+        const next = typeof forceState === 'boolean' ? forceState : !currentlyOpen;
+        layout.classList.toggle('tutor-hidden', !next);
+    }
+    syncTutorToggleButton();
+}
+
+window.addEventListener('resize', syncTutorToggleButton);
+
+async function loadCourseMaterials() {
+    const container = document.getElementById('courseMaterialsList');
+    if (!container) return;
+    try {
+        const res = await fetch(`${API}/resources/`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error();
+        const items = await res.json();
+        const cat = (course?.category || '').toLowerCase();
+        const matched = items.filter(item =>
+            !cat || (item.category || '').toLowerCase() === cat
+        );
+        const list = (matched.length ? matched : items).slice(0, 8);
+        if (!list.length) {
+            container.innerHTML = `
+                <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.25rem;text-align:center;">
+                    <p style="margin-bottom:.75rem;">No downloadable resources have been uploaded yet.</p>
+                    <a href="resources.html" class="dl-link">Open Resource Library</a>
+                </div>`;
+            return;
+        }
+        container.innerHTML = list.map(r => {
+            const typeBadge = (r.resource_type || 'DOC').toUpperCase().slice(0, 4);
+            const openUrl = r.file_url || 'resources.html';
+            return `
+                <div class="dl-item">
+                    <div class="dl-icon">${escapeHtml(typeBadge)}</div>
+                    <div class="dl-info">
+                        <div class="dl-name">${escapeHtml(r.title)}</div>
+                        <div class="dl-meta">${escapeHtml(r.category || 'General')} · ${escapeHtml(r.resource_type || 'Resource')}</div>
+                    </div>
+                    <a class="dl-link" href="${escapeHtml(openUrl)}" target="_blank" rel="noopener">Open</a>
+                </div>`;
+        }).join('');
+    } catch {
+        container.innerHTML = '<p>Could not load materials. Visit the <a href="resources.html">Resource Library</a>.</p>';
+    }
+}
+
 // ── AI Tutor ────────────────────────────────────────────────────────────────
 
 function appendMessage(role, text) {
@@ -784,9 +942,14 @@ function appendMessage(role, text) {
     div.textContent = text;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    return div;
 }
 
 function logout() {
+    if (typeof window.mmSignOut === 'function') {
+        window.mmSignOut();
+        return;
+    }
     localStorage.clear();
     window.location.href = 'login.html';
 }
@@ -801,24 +964,38 @@ async function sendMessage() {
 
     const btn = document.getElementById('aiSendBtn');
     btn.disabled = true;
+    const thinkingEl = appendMessage('ai', 'Thinking...');
 
-    // Simple context-aware responses (replace with real AI API later)
-    const moduleTitle  = currentModule?.title || 'this course';
-    const courseTitle  = course?.title || 'this course';
+    const courseTitle = course?.title || 'this course';
+    const moduleTitle = currentModule?.title || 'Overview';
+    const contextualPrompt = `[Classroom: "${courseTitle}" | Module: "${moduleTitle}"] ${msg}`;
 
-    const responses = [
-        `Great question about "${moduleTitle}"! In design systems, the key principle is consistency — every component should follow the same rules for spacing, color, and typography.`,
-        `When studying "${courseTitle}", I recommend taking notes on the core concepts and practicing with real projects. What specific part are you finding challenging?`,
-        `That's a common question! The difference is important: components are reusable UI elements, while patterns are documented best practices for combining them.`,
-        `Excellent thinking! Let me break that down: first understand the theory, then apply it immediately in a small project. Practice is key! `,
-        `I'm glad you asked. In the context of "${moduleTitle}", this concept connects to the broader principle of atomic design — building complex UIs from simple, reusable parts.`,
-    ];
-
-    setTimeout(() => {
-        const reply = responses[Math.floor(Math.random() * responses.length)];
-        appendMessage('ai', reply);
+    try {
+        const res = await fetch(`${API}/ai-mentor/chat`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: contextualPrompt }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            const detail = typeof data?.detail === 'string'
+                ? data.detail
+                : 'AI Tutor could not respond right now.';
+            throw new Error(detail);
+        }
+        const replyText = data?.reply?.content || 'I could not generate a response right now. Please try again.';
+        thinkingEl.textContent = replyText;
+    } catch (err) {
+        thinkingEl.textContent = err.message || 'Unable to reach AI Tutor. Please check your connection and try again.';
+    } finally {
+        const box = document.getElementById('aiMessages');
+        if (box) box.scrollTop = box.scrollHeight;
         btn.disabled = false;
-    }, 1000);
+        input.focus();
+    }
 }
 </script>
     <script src="js/nav.js"></script>
