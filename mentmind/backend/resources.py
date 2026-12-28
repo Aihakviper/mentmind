@@ -289,13 +289,19 @@ def resources_by_course(
     current_user: User    = Depends(get_current_user),
     db:           Session = Depends(get_db),
 ):
-    """Get all resources linked to a specific course."""
+    """Get resources linked to a specific course (includes private course files for enrolled/staff)."""
     seed_resources_if_empty(db, current_user.id)
-    resources = db.query(Resource).filter(
-        Resource.course_id == course_id,
-        Resource.is_public == True,
-    ).all()
-    return [to_out(r) for r in resources]
+    rows = (
+        db.query(Resource)
+        .filter(Resource.course_id == course_id)
+        .order_by(Resource.created_at.desc())
+        .all()
+    )
+    visible = [
+        r for r in rows
+        if r.is_public or _can_access_private_resource(r, current_user, db)
+    ]
+    return [to_out(r) for r in visible]
 
 
 # ─────────────────────────────────────────────────────────────────────────────

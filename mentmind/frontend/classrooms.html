@@ -180,7 +180,7 @@
         </div>
 
         <form id="studioClassForm" style="display:none;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px;">
-            <h3 style="margin:0 0 12px;font-size:1rem;color:#0f172a;">Schedule a Live Class or Create a Course</h3>
+            <h3 style="margin:0 0 12px;font-size:1rem;color:#0f172a;">Schedule a Live Class or Create a Self-Paced Course</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">
                 <input id="stTitle" placeholder="Class title *" required style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
                 <select id="stFormat" onchange="syncStudioFields()" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
@@ -205,12 +205,53 @@
                     <option value="advanced">Advanced</option>
                 </select>
             </div>
-            <div id="liveScheduleFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">
-                <input id="stScheduledAt" type="datetime-local" title="Live class date and time" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
-                <input id="stMeetingLink" placeholder="Meeting link (Google Meet / Jitsi / Zoom)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
-                <input id="stMaxSeats" type="number" min="1" max="5000" placeholder="Max seats (optional)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+
+            <!-- Schedule & Live Link (required for Live, optional cohort/office-hours schedule for Self-Paced) -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;">
+                <div id="stScheduleLabel" style="font-size:0.78rem;font-weight:700;color:#035082;margin-bottom:8px;">Live Class Schedule &amp; Meeting Link</div>
+                <div id="liveScheduleFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+                    <input id="stScheduledAt" type="datetime-local" title="Class schedule date and time" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                    <input id="stMeetingLink" placeholder="Meeting link (Google Meet / Zoom / Jitsi)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                    <input id="stMaxSeats" type="number" min="1" max="5000" placeholder="Max seats (optional)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                </div>
             </div>
+
             <textarea id="stDesc" rows="2" placeholder="What will mentees learn in this class?" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;margin-bottom:10px;"></textarea>
+
+            <!-- Lesson Modules & Video Builder (works for Self-Paced and Live replays) -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <span style="font-size:0.82rem;font-weight:700;color:#0f172a;">Course Modules &amp; Video Lessons (YouTube, Drive, or Upload MP4)</span>
+                    <button type="button" onclick="addStudioModuleRow()" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:5px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;">+ Add Lesson Module</button>
+                </div>
+                <div id="studioModulesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <!-- Starter Course PDF / Study Material Attachment -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;">
+                <div style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-bottom:8px;">Attach Study Material / PDF / Slides (Optional — you can also add more inside the class)</div>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+                    <input id="stMatTitle" placeholder="Resource title (e.g. Course Syllabus PDF)" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                    <select id="stMatType" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                        <option value="pdf">PDF</option>
+                        <option value="doc">Document</option>
+                        <option value="ppt">Slides (PPT)</option>
+                        <option value="xlsx">Spreadsheet</option>
+                        <option value="zip">ZIP / Code</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="stMatVisibility" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                        <option value="private">Enrolled Only</option>
+                        <option value="public">Public Library</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <input id="stMatFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp" style="font-size:0.8rem;flex:1;min-width:180px;">
+                    <button type="button" id="stMatUploadBtn" onclick="uploadStudioMaterialFile()" style="background:#ffffff;color:#035082;border:1px solid #cbd5e1;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Upload PDF/File</button>
+                    <input id="stMatUrl" placeholder="Or paste PDF / resource link" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                </div>
+            </div>
+
             <div style="display:flex;gap:8px;justify-content:flex-end;">
                 <button type="button" onclick="toggleStudioForm()" style="background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;">Cancel</button>
                 <button type="submit" id="stSubmitBtn" style="background:#0284c7;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;">Publish Class</button>
@@ -384,16 +425,125 @@ function escCls(v) {
 function toggleStudioForm() {
     const f = document.getElementById('studioClassForm');
     if (!f) return;
-    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    const willOpen = f.style.display === 'none';
+    f.style.display = willOpen ? 'block' : 'none';
+    if (willOpen && !document.querySelectorAll('#studioModulesList .st-mod-row').length) {
+        addStudioModuleRow();
+    }
 }
 
 function syncStudioFields() {
     const isLive = document.getElementById('stFormat')?.value === 'live';
     const isPaid = document.getElementById('stPricing')?.value === 'paid';
-    const liveBox = document.getElementById('liveScheduleFields');
+    const schedLabel = document.getElementById('stScheduleLabel');
+    const meetingInput = document.getElementById('stMeetingLink');
     const priceInput = document.getElementById('stPriceNgn');
-    if (liveBox) liveBox.style.display = isLive ? 'grid' : 'none';
+    if (schedLabel) {
+        schedLabel.textContent = isLive
+            ? 'Live Class Schedule & Meeting Link (Date/Time required)'
+            : 'Optional Course Start Date / Weekly Live Q&A Schedule & Link';
+    }
+    if (meetingInput) {
+        meetingInput.placeholder = isLive
+            ? 'Meeting link (Google Meet / Zoom / Jitsi)'
+            : 'Optional live Q&A / office hours link (Google Meet / Zoom)';
+    }
     if (priceInput) priceInput.style.display = isPaid ? 'block' : 'none';
+}
+
+let _studioModSeq = 0;
+let _studioMatSize = null;
+
+function addStudioModuleRow(initial = {}) {
+    const list = document.getElementById('studioModulesList');
+    if (!list) return;
+    _studioModSeq += 1;
+    const uid = _studioModSeq;
+    const row = document.createElement('div');
+    row.className = 'st-mod-row';
+    row.style.cssText = 'background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:7px;';
+    row.innerHTML = `
+        <div style="display:grid;grid-template-columns:2fr 95px auto;gap:8px;align-items:center;">
+            <input type="text" class="st-mod-title" placeholder="Lesson / module title (e.g. Intro & Setup)" value="${escCls(initial.title || '')}" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.84rem;">
+            <input type="number" min="0" class="st-mod-mins" placeholder="Mins" value="${escCls(initial.duration_minutes ?? 20)}" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.84rem;">
+            <button type="button" onclick="this.closest('.st-mod-row').remove()" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:6px 9px;font-size:0.74rem;font-weight:600;cursor:pointer;">Remove</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="text" class="st-mod-url" id="st-mod-url-${uid}" placeholder="Video URL (YouTube, Vimeo, Google Drive, or MP4)" value="${escCls(initial.video_url || '')}" style="flex:1;min-width:200px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.82rem;">
+            <input type="file" id="st-mod-file-${uid}" accept="video/mp4,video/webm,video/ogg,video/quicktime" style="font-size:0.76rem;max-width:190px;">
+            <button type="button" onclick="uploadStudioModuleVideo(${uid}, this)" style="background:#ffffff;color:#035082;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;font-size:0.76rem;font-weight:600;cursor:pointer;">Upload Video</button>
+        </div>
+    `;
+    list.appendChild(row);
+}
+
+async function uploadStudioModuleVideo(uid, btnEl) {
+    const fileInput = document.getElementById(`st-mod-file-${uid}`);
+    const urlInput = document.getElementById(`st-mod-url-${uid}`);
+    const file = fileInput?.files?.[0];
+    if (!file) { showToast('Select a video file first', 'error'); return; }
+    btnEl.disabled = true;
+    btnEl.textContent = 'Uploading...';
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API}/classrooms/videos`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            body: fd,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || 'Video upload failed');
+        if (urlInput) urlInput.value = data.video_url;
+        const row = btnEl.closest('.st-mod-row');
+        const titleInput = row?.querySelector('.st-mod-title');
+        if (titleInput && !titleInput.value.trim()) {
+            titleInput.value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        showToast('Lesson video uploaded!', 'success');
+    } catch (err) {
+        showToast(err.message || 'Video upload failed', 'error');
+    } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Upload Video';
+    }
+}
+
+async function uploadStudioMaterialFile() {
+    const fileInput = document.getElementById('stMatFile');
+    const btn = document.getElementById('stMatUploadBtn');
+    const file = fileInput?.files?.[0];
+    if (!file) { showToast('Choose a PDF or file first', 'error'); return false; }
+    btn.disabled = true;
+    btn.textContent = 'Uploading...';
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API}/resources/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            body: fd,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || 'File upload failed');
+        document.getElementById('stMatUrl').value = data.file_url;
+        _studioMatSize = data.file_size || null;
+        if (!document.getElementById('stMatTitle').value.trim()) {
+            document.getElementById('stMatTitle').value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        if (data.file_type) {
+            const sel = document.getElementById('stMatType');
+            if (sel && [...sel.options].some(o => o.value === data.file_type)) sel.value = data.file_type;
+        }
+        showToast(`Material uploaded (${data.file_size})`, 'success');
+        return true;
+    } catch (err) {
+        showToast(err.message || 'Upload failed', 'error');
+        return false;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload PDF/File';
+    }
 }
 
 async function createStudioClass(e) {
@@ -410,6 +560,25 @@ async function createStudioClass(e) {
         showToast('Enter a valid price in Naira for paid classes', 'error');
         return;
     }
+
+    // Collect structured modules
+    const modules = [...document.querySelectorAll('#studioModulesList .st-mod-row')]
+        .map(row => ({
+            title: row.querySelector('.st-mod-title')?.value.trim() || '',
+            duration_minutes: Number(row.querySelector('.st-mod-mins')?.value || 0),
+            video_url: row.querySelector('.st-mod-url')?.value.trim() || null,
+            description: null,
+        }))
+        .filter(m => m.title);
+
+    // Auto-upload starter PDF/file if mentor picked one without clicking Upload
+    let matUrl = document.getElementById('stMatUrl')?.value.trim() || null;
+    if (!matUrl && document.getElementById('stMatFile')?.files?.[0]) {
+        const ok = await uploadStudioMaterialFile();
+        if (!ok) return;
+        matUrl = document.getElementById('stMatUrl')?.value.trim() || null;
+    }
+
     const maxSeatsRaw = document.getElementById('stMaxSeats').value;
     const payload = {
         title: document.getElementById('stTitle').value.trim(),
@@ -419,11 +588,11 @@ async function createStudioClass(e) {
         class_format: isLive ? 'live' : 'self_paced',
         is_paid: isPaid,
         price_ngn: priceNgn,
-        scheduled_at: isLive ? new Date(schedVal).toISOString() : null,
-        meeting_link: isLive ? (document.getElementById('stMeetingLink').value.trim() || null) : null,
-        max_seats: isLive && maxSeatsRaw ? Number(maxSeatsRaw) : null,
+        scheduled_at: schedVal ? new Date(schedVal).toISOString() : null,
+        meeting_link: document.getElementById('stMeetingLink').value.trim() || null,
+        max_seats: maxSeatsRaw ? Number(maxSeatsRaw) : null,
         is_published: true,
-        modules: [],
+        modules,
     };
     const btn = document.getElementById('stSubmitBtn');
     btn.disabled = true;
@@ -444,8 +613,33 @@ async function createStudioClass(e) {
                 : (Array.isArray(data.detail) ? data.detail.map(i => i.msg).join('. ') : 'Could not publish class');
             throw new Error(msg);
         }
-        showToast('Class published to your studio', 'success');
+
+        // Attach starter course material if provided
+        if (matUrl && data.id) {
+            const matTitle = document.getElementById('stMatTitle')?.value.trim() || `${payload.title} Material`;
+            await fetch(`${API}/resources`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    title: matTitle,
+                    file_type: document.getElementById('stMatType')?.value || 'pdf',
+                    file_size: _studioMatSize,
+                    file_url: matUrl,
+                    category: payload.category || 'General',
+                    course_id: data.id,
+                    is_public: document.getElementById('stMatVisibility')?.value === 'public',
+                }),
+            });
+        }
+
+        showToast('Class published with modules & materials!', 'success');
         e.target.reset();
+        _studioMatSize = null;
+        document.getElementById('studioModulesList').innerHTML = '';
+        syncStudioFields();
         toggleStudioForm();
         await loadAllCourses();
     } catch (err) {

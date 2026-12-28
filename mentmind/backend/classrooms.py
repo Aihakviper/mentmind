@@ -182,6 +182,21 @@ class QuizAttempt(Base):
     student = relationship("User", foreign_keys=[user_id])
 
 
+class CoursePost(Base):
+    __tablename__ = "course_posts"
+
+    id              = Column(Integer, primary_key=True, index=True)
+    course_id       = Column(Integer, ForeignKey("courses.id"), nullable=False, index=True)
+    user_id         = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    module_id       = Column(Integer, ForeignKey("modules.id"), nullable=True)
+    content         = Column(Text, nullable=False)
+    is_announcement = Column(Boolean, nullable=False, default=False)
+    created_at      = Column(DateTime(timezone=True), server_default=func.now())
+
+    course = relationship("Course")
+    author = relationship("User")
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  Pydantic schemas
 # ─────────────────────────────────────────────────────────────────────────────
@@ -252,6 +267,24 @@ class ModuleCreate(BaseModel):
     description: Optional[str] = None
     video_url: Optional[str] = None
     duration_minutes: int = Field(default=0, ge=0)
+
+
+class CoursePostCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+    module_id: Optional[int] = None
+    is_announcement: bool = False
+
+
+class CoursePostOut(BaseModel):
+    id: int
+    course_id: int
+    user_id: int
+    author_name: str
+    author_role: str
+    module_id: Optional[int]
+    content: str
+    is_announcement: bool
+    created_at: Optional[datetime]
 
 
 class CourseCreate(BaseModel):
@@ -796,6 +829,183 @@ def update_course(
         instructor_bio=course.instructor_bio,
         modules=[ModuleOut.model_validate(module) for module in course.modules],
     )
+
+
+def _sync_course_module_stats(course: Course, db: Session):
+    mods = db.query(Module).filter(Module.course_id == course.id).order_by(Module.order.asc(), Module.id.asc()).all()
+    for idx, mod in enumerate(mods, start=1):
+        mod.order = idx
+    course.total_modules = len(mods)
+    total_mins = sum(max(m.duration_minutes or 0, 0) for m in mods)
+    course.duration_hours = round(total_mins / 60, 1)
+
+
+@router.post("/{course_id}/modules", response_model=ModuleOut, status_code=status.HTTP_201_CREATED)
+def add_course_module(
+    course_id: int,
+    payload: ModuleCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Add a new video/lesson module to an existing course. Owner mentor or admin only."""
+    require_mentor_or_admin(current_user)
+    course = owned_course_or_404(db, course_id, current_user)
+
+    existing_count = db.query(Module).filter(Module.course_id == course_id).count()
+    mod = Module(
+        course_id=course_id,
+        title=payload.title.strip(),
+        description=(payload.description or "").strip() or None,
+        video_url=(payload.video_url or "").strip() or None,
+        duration_minutes=max(int(payload.duration_minutes or 0), 0),
+        order=existing_count + 1,
+    )
+    db.add(mod)
+    db.flush()
+    _sync_course_module_stats(course, db)
+    db.commit()
+    db.refresh(mod)
+    return ModuleOut(
+        id=mod.id,
+        title=mod.title,
+        description=mod.description,
+        video_url=mod.video_url,
+        duration_minutes=mod.duration_minutes,
+        order=mod.order,
+        completed=False,
+    )
+
+
+@router.delete("/{course_id}/modules/{module_id}", status_code=status.HTTP_200_OK)
+def delete_course_module(
+    course_id: int,
+    module_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete a module from a course and re-index order/totals. Owner mentor or admin only."""
+    require_mentor_or_admin(current_user)
+    course = owned_course_or_404(db, course_id, current_user)
+    mod = db.query(Module).filter(Module.id == module_id, Module.course_id == course_id).first()
+    if not mod:
+        raise HTTPException(status_code=404, detail="Module not found")
+
+    db.query(LessonProgress).filter(LessonProgress.module_id == module_id).delete(synchronize_session=False)
+    db.query(CoursePost).filter(CoursePost.module_id == module_id).update({CoursePost.module_id: None}, synchronize_session=False)
+    db.delete(mod)
+    db.flush()
+    _sync_course_module_stats(course, db)
+    db.commit()
+    return {"message": "Module deleted"}
+
+
+def _can_participate_in_course(course: Course, user: User, db: Session) -> bool:
+    role = (user.role or "").lower()
+    if role == "admin" or course.created_by == user.id:
+        return True
+    if not course.is_published:
+        return False
+    return (
+        db.query(Enrollment)
+        .filter(Enrollment.course_id == course.id, Enrollment.user_id == user.id)
+        .first()
+        is not None
+    )
+
+
+def _serialize_post(post: CoursePost) -> CoursePostOut:
+    return CoursePostOut(
+        id=post.id,
+        course_id=post.course_id,
+        user_id=post.user_id,
+        author_name=post.author.full_name if post.author else "Member",
+        author_role=post.author.role if post.author else "mentee",
+        module_id=post.module_id,
+        content=post.content,
+        is_announcement=bool(post.is_announcement),
+        created_at=post.created_at,
+    )
+
+
+@router.get("/{course_id}/discussions", response_model=list[CoursePostOut])
+def list_course_discussions(
+    course_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List mentor announcements and mentee Q&A posts for a classroom."""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    role = (current_user.role or "").lower()
+    if not course.is_published and role != "admin" and course.created_by != current_user.id:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    posts = (
+        db.query(CoursePost)
+        .filter(CoursePost.course_id == course_id)
+        .order_by(CoursePost.is_announcement.desc(), CoursePost.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    return [_serialize_post(p) for p in posts]
+
+
+@router.post("/{course_id}/discussions", response_model=CoursePostOut, status_code=status.HTTP_201_CREATED)
+def create_course_discussion(
+    course_id: int,
+    payload: CoursePostCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Post a question, reply, or mentor announcement inside a classroom."""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    if not _can_participate_in_course(course, current_user, db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Enroll in this classroom to participate in discussions.",
+        )
+
+    text_val = payload.content.strip()
+    if not text_val:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    role = (current_user.role or "").lower()
+    is_ann = bool(payload.is_announcement and (role == "admin" or course.created_by == current_user.id))
+
+    post = CoursePost(
+        course_id=course_id,
+        user_id=current_user.id,
+        module_id=payload.module_id,
+        content=text_val,
+        is_announcement=is_ann,
+    )
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    return _serialize_post(post)
+
+
+@router.delete("/{course_id}/discussions/{post_id}", status_code=status.HTTP_200_OK)
+def delete_course_discussion(
+    course_id: int,
+    post_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete a classroom post (author, course mentor, or admin)."""
+    post = db.query(CoursePost).filter(CoursePost.id == post_id, CoursePost.course_id == course_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    course = db.query(Course).filter(Course.id == course_id).first()
+    role = (current_user.role or "").lower()
+    if post.user_id != current_user.id and role != "admin" and (not course or course.created_by != current_user.id):
+        raise HTTPException(status_code=403, detail="Not authorized to delete this post")
+    db.delete(post)
+    db.commit()
+    return {"message": "Post deleted"}
 
 
 @router.get("/assignments", response_model=list[AssignmentOut])

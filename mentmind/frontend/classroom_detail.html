@@ -332,11 +332,12 @@
 
         <!-- Video player -->
         <div class="video-wrap"><video id="lessonVideo" controls playsinline></video>
+            <iframe id="lessonEmbed" style="display:none;width:100%;height:100%;border:0;background:#000;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
             <div class="video-placeholder" id="videoPlaceholder">
                 <div class="video-title-overlay" id="videoModuleTitle">Select a module to start watching</div>
             </div>
             <button type="button" class="play-btn" id="playBtn" onclick="togglePlay()" aria-label="Play lesson">▶</button>
-            <div class="video-controls"><div class="video-seekbar"><div class="video-seekbar-fill" id="seekbarFill"></div>
+            <div class="video-controls" id="videoControlsBar"><div class="video-seekbar"><div class="video-seekbar-fill" id="seekbarFill"></div>
                 </div>
                 <div class="video-time" id="videoTime">0:00 / 0:00</div>
             </div>
@@ -350,8 +351,9 @@
             <button type="button" class="tab active" id="tabBtnOverview" onclick="switchTab('overview',this)">Overview &amp; Classwork</button>
             <button type="button" class="tab" id="tabBtnGradebook" style="display:none" onclick="switchTab('gradebook',this)">Gradebook &amp; Attendance</button>
             <button type="button" class="tab" onclick="switchTab('transcript',this)">Modules</button>
+            <button type="button" class="tab" id="tabBtnMaterials" onclick="switchTab('materials',this)">Materials</button>
+            <button type="button" class="tab" id="tabBtnDiscussion" onclick="switchTab('discussion',this)">Discussion &amp; Q&amp;A</button>
             <button type="button" class="tab" onclick="switchTab('notes',this)">Notes</button>
-            <button type="button" class="tab" onclick="switchTab('materials',this)">Materials</button>
             <button type="button" class="tab" onclick="switchTab('reviews',this)">1-on-1 Help</button>
         </div>
 
@@ -387,12 +389,69 @@
         </div>
 
         <!-- Modules tab -->
-        <div class="tab-content" id="tab-transcript"><div id="moduleList"></div>
+        <div class="tab-content" id="tab-transcript">
+            <div id="mentorModuleAddBox" style="display:none;margin-bottom:1rem;background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;">
+                <div style="font-weight:700;font-size:.9rem;margin-bottom:.6rem;color:var(--text);">Add Video / Lesson Module</div>
+                <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px;">
+                    <input id="newModTitle" class="cw-input" placeholder="Module title * (e.g. Week 1: Python Basics)">
+                    <input id="newModMins" type="number" min="0" class="cw-input" placeholder="Duration (mins)" value="20">
+                </div>
+                <input id="newModVideoUrl" class="cw-input" style="margin-bottom:8px;" placeholder="Video link (YouTube, Vimeo, Google Drive, or MP4 URL)">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                    <input id="newModVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" style="font-size:.8rem;flex:1;min-width:180px;">
+                    <button type="button" class="cw-btn-outline" id="newModUploadBtn" onclick="uploadClassroomModuleVideo()">Upload Video File</button>
+                </div>
+                <textarea id="newModDesc" class="cw-textarea" rows="2" style="margin-bottom:8px;" placeholder="Optional lesson summary or reading notes..."></textarea>
+                <button type="button" class="cw-btn" id="newModSaveBtn" onclick="addClassroomModule()">+ Add Module to Class</button>
+            </div>
+            <div id="moduleList"></div>
         </div>
 
         <!-- Course Materials tab -->
         <div class="tab-content" id="tab-materials">
+            <div id="mentorMaterialAddBox" style="display:none;margin-bottom:1rem;background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;">
+                <div style="font-weight:700;font-size:.9rem;margin-bottom:.6rem;color:var(--text);">Upload PDF, Slides, or Study Material to This Class</div>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+                    <input id="newMatTitle" class="cw-input" placeholder="Material title * (e.g. Week 1 Slides PDF)">
+                    <select id="newMatType" class="cw-select">
+                        <option value="pdf">PDF</option>
+                        <option value="doc">Document</option>
+                        <option value="ppt">Slides (PPT)</option>
+                        <option value="xlsx">Spreadsheet</option>
+                        <option value="zip">ZIP / Code</option>
+                        <option value="video">Video</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="newMatVisibility" class="cw-select">
+                        <option value="private">Enrolled Only</option>
+                        <option value="public">Public Library</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                    <input id="newMatFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm" style="font-size:.8rem;flex:1;min-width:180px;">
+                    <button type="button" class="cw-btn-outline" id="newMatUploadBtn" onclick="uploadCourseMaterialFile()">Upload File</button>
+                </div>
+                <input id="newMatUrl" class="cw-input" style="margin-bottom:8px;" placeholder="Or paste PDF / Google Drive / resource URL">
+                <button type="button" class="cw-btn" id="newMatSaveBtn" onclick="addCourseMaterial()">Attach Material to Class</button>
+            </div>
             <div id="courseMaterialsList" style="color:var(--muted);font-size:.88rem;">Loading materials...</div>
+        </div>
+
+        <!-- Discussion & Q&A tab -->
+        <div class="tab-content" id="tab-discussion">
+            <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+                <div style="font-weight:700;font-size:.9rem;margin-bottom:.5rem;color:var(--text);">Class Discussion &amp; Mentor Q&amp;A</div>
+                <textarea id="discInput" class="cw-textarea" rows="3" placeholder="Ask a question about this lesson, share your progress, or post a reply..."></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:.5rem;">
+                    <label id="discAnnounceWrap" style="display:none;align-items:center;gap:6px;font-size:.8rem;color:#334155;cursor:pointer;">
+                        <input id="discIsAnnouncement" type="checkbox" style="accent-color:var(--primary);">
+                        Pin as Mentor Announcement
+                    </label>
+                    <button type="button" class="cw-btn" id="discPostBtn" onclick="postDiscussionMessage()">Post Message</button>
+                </div>
+            </div>
+            <div id="discussionFeedback" style="display:none;padding:9px 12px;border-radius:8px;margin-bottom:10px;font-size:.84rem;"></div>
+            <div id="discussionList" style="display:flex;flex-direction:column;gap:.65rem;"></div>
         </div>
 
         <!-- Reviews / 1-on-1 Help tab -->
@@ -520,27 +579,30 @@ async function loadCourse() {
         document.getElementById('courseDescription').textContent =
             course.description || 'No description available.';
 
-        // Live class banner if scheduled live
-        if (course.class_format === 'live') {
+        // Schedule / live session banner (shown for live classes OR self-paced classes with a schedule/meeting link)
+        if (course.class_format === 'live' || course.scheduled_at || course.meeting_link) {
             const banner = document.getElementById('liveClassBanner');
             const details = [];
             if (course.scheduled_at) {
-                details.push(`Scheduled: ${new Date(course.scheduled_at).toLocaleString()}`);
+                details.push(`${course.class_format === 'live' ? 'Scheduled' : 'Next Session / Start'}: ${new Date(course.scheduled_at).toLocaleString()}`);
             }
             if (course.is_paid && course.price_ngn > 0) {
                 details.push(`Paid class (₦${Number(course.price_ngn).toLocaleString()})`);
             } else {
-                details.push('Free live class');
+                details.push(course.class_format === 'live' ? 'Free live class' : 'Self-paced course');
             }
             if (course.max_seats) {
                 details.push(`${course.max_seats} max seats`);
             }
-            document.getElementById('liveBannerTitle').textContent = `Live Class · ${course.title}`;
+            document.getElementById('liveBannerTitle').textContent =
+                course.class_format === 'live' ? `Live Class · ${course.title}` : `Course Schedule · ${course.title}`;
             document.getElementById('liveBannerDetails').textContent = details.join(' · ');
             const joinBtn = document.getElementById('liveJoinBtn');
             if (course.meeting_link) {
                 joinBtn.href = course.meeting_link;
                 joinBtn.style.display = 'inline-flex';
+            } else {
+                joinBtn.style.display = 'none';
             }
             banner.classList.add('visible');
         }
@@ -575,6 +637,9 @@ async function loadCourse() {
         if (window._paymentVerifiedMsg) {
             showClassworkFeedback('success', window._paymentVerifiedMsg);
         }
+        const canManageCourse = isStaffRole && ((user.role || '').toLowerCase() === 'admin' || Number(course.created_by) === Number(user.id));
+        window._canManageCourse = canManageCourse;
+
         if (isStaffRole) {
             const completeBtn = document.getElementById('completeBtn');
             if (completeBtn) completeBtn.style.display = 'none';
@@ -582,10 +647,18 @@ async function loadCourse() {
             const gbBtn = document.getElementById('tabBtnGradebook');
             if (gbBtn) gbBtn.style.display = 'inline-block';
         }
+        if (canManageCourse) {
+            const modAdd = document.getElementById('mentorModuleAddBox');
+            const matAdd = document.getElementById('mentorMaterialAddBox');
+            const annWrap = document.getElementById('discAnnounceWrap');
+            if (modAdd) modAdd.style.display = 'block';
+            if (matAdd) matAdd.style.display = 'block';
+            if (annWrap) annWrap.style.display = 'inline-flex';
+        }
 
         renderModules();
         updateWelcomeMessage();
-        const tasks = [loadClasswork(), loadCourseMaterials()];
+        const tasks = [loadClasswork(), loadCourseMaterials(), loadDiscussions()];
         if (isStaffRole) tasks.push(loadMentorGradebook());
         await Promise.all(tasks);
 
@@ -613,15 +686,51 @@ async function loadCourse() {
     }
 }
 
+function getEmbedVideoUrl(url) {
+    if (!url) return null;
+    try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        if (host === 'youtube.com' || host === 'm.youtube.com') {
+            const v = u.searchParams.get('v');
+            if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}`;
+            const parts = u.pathname.split('/').filter(Boolean);
+            if ((parts[0] === 'shorts' || parts[0] === 'embed') && parts[1]) {
+                return `https://www.youtube.com/embed/${encodeURIComponent(parts[1])}`;
+            }
+        }
+        if (host === 'youtu.be') {
+            const vid = u.pathname.replace(/^\//, '').split('/')[0];
+            if (vid) return `https://www.youtube.com/embed/${encodeURIComponent(vid)}`;
+        }
+        if (host === 'vimeo.com') {
+            const vid = u.pathname.replace(/^\//, '').split('/')[0];
+            if (/^\d+$/.test(vid)) return `https://player.vimeo.com/video/${vid}`;
+        }
+        if (host === 'drive.google.com') {
+            const m = u.pathname.match(/\/file\/d\/([^/]+)/);
+            if (m && m[1]) return `https://drive.google.com/file/d/${encodeURIComponent(m[1])}/preview`;
+        }
+    } catch {}
+    return null;
+}
+
 function renderModules() {
     const list = course.modules || [];
-    document.getElementById('moduleList').innerHTML = list.map((m, i) => `
+    const el = document.getElementById('moduleList');
+    if (!list.length) {
+        el.innerHTML = `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.1rem;color:var(--muted);font-size:.86rem;">${window._canManageCourse ? 'No video or lesson modules yet. Use the form above to add your first lesson.' : 'No recorded modules added to this class yet. Check the Overview & Materials tabs.'}</div>`;
+        return;
+    }
+    el.innerHTML = list.map((m, i) => `
         <div class="module-item ${m.completed ? 'done' : ''}" id="mod-${m.id}"
              onclick="selectModule(${JSON.stringify(m).replace(/"/g,'&quot;')})"><div class="module-num">${m.completed ? '' : i + 1}</div>
-            <div class="module-info"><div class="module-name">${m.title}</div>
-                <div class="module-dur">${m.duration_minutes} min</div>
+            <div class="module-info"><div class="module-name">${escapeHtml(m.title)}</div>
+                <div class="module-dur">${m.duration_minutes} min${m.video_url ? ' · Video attached' : ''}${m.description ? ' · ' + escapeHtml(m.description.slice(0, 70)) : ''}</div>
             </div>
-            <span class="module-check">${m.completed ? '' : '○'}</span>
+            ${window._canManageCourse
+                ? `<button type="button" class="cw-btn-danger" style="padding:3px 9px;font-size:.74rem;" onclick="event.stopPropagation();deleteClassroomModule(${m.id})">Delete</button>`
+                : `<span class="module-check">${m.completed ? '✓' : '○'}</span>`}
         </div>
     `).join('');
 }
@@ -637,7 +746,7 @@ function selectModule(m, silent = false) {
     // Update video area
     document.getElementById('videoModuleTitle').textContent = m.title;
     document.getElementById('moduleSubtitle').textContent =
-        `Module ${m.order} · ${m.duration_minutes} min`;
+        `Module ${m.order} · ${m.duration_minutes} min${m.description ? ' — ' + m.description : ''}`;
 
     // Reset player
     isPlaying = false;
@@ -647,21 +756,37 @@ function selectModule(m, silent = false) {
         `0:00 / ${Math.floor(m.duration_minutes)}:00`;
 
     const video = document.getElementById('lessonVideo');
+    const embed = document.getElementById('lessonEmbed');
+    const controlsBar = document.getElementById('videoControlsBar');
     const placeholder = document.getElementById('videoPlaceholder');
     video.pause();
     video.removeAttribute('src');
     video.load();
+    if (embed) { embed.src = ''; embed.style.display = 'none'; }
+
     if (m.video_url) {
-        video.src = m.video_url;
-        video.style.display = 'block';
-        placeholder.style.display = 'none';
-        document.getElementById('playBtn').style.display = 'none';
+        const embedUrl = getEmbedVideoUrl(m.video_url);
+        if (embedUrl && embed) {
+            embed.src = embedUrl;
+            embed.style.display = 'block';
+            video.style.display = 'none';
+            placeholder.style.display = 'none';
+            document.getElementById('playBtn').style.display = 'none';
+            if (controlsBar) controlsBar.style.display = 'none';
+        } else {
+            video.src = m.video_url;
+            video.style.display = 'block';
+            placeholder.style.display = 'none';
+            document.getElementById('playBtn').style.display = 'none';
+            if (controlsBar) controlsBar.style.display = 'none';
+        }
         document.getElementById('moduleSubtitle').innerHTML =
-            `Module ${m.order} · ${m.duration_minutes} min · <a class="video-link" href="${escapeHtml(m.video_url)}" target="_blank" rel="noopener">Open video</a>`;
+            `Module ${m.order} · ${m.duration_minutes} min · <a class="video-link" href="${escapeHtml(m.video_url)}" target="_blank" rel="noopener">Open video in new tab</a>${m.description ? '<div style="margin-top:4px;color:#475569;">' + escapeHtml(m.description) + '</div>' : ''}`;
     } else {
         video.style.display = 'none';
         placeholder.style.display = 'flex';
         document.getElementById('playBtn').style.display = 'flex';
+        if (controlsBar) controlsBar.style.display = 'block';
     }
 
     // Update complete button
@@ -1589,44 +1714,317 @@ function toggleTutorPanel(forceState) {
 
 window.addEventListener('resize', syncTutorToggleButton);
 
+let _lastUploadedMatSize = null;
+
+async function uploadClassroomModuleVideo() {
+    const file = document.getElementById('newModVideoFile')?.files?.[0];
+    const btn = document.getElementById('newModUploadBtn');
+    if (!file) { showClassworkFeedback('error', 'Choose a video file first.'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Uploading...';
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API}/classrooms/videos`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: fd,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Video upload failed.'));
+        document.getElementById('newModVideoUrl').value = data.video_url;
+        if (!document.getElementById('newModTitle').value.trim()) {
+            document.getElementById('newModTitle').value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        showClassworkFeedback('success', 'Video uploaded! Click "+ Add Module to Class" to save it.');
+    } catch (err) {
+        showClassworkFeedback('error', err.message || 'Video upload failed.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload Video File';
+    }
+}
+
+async function addClassroomModule() {
+    const title = document.getElementById('newModTitle')?.value.trim();
+    const duration_minutes = Number(document.getElementById('newModMins')?.value || 0);
+    let video_url = document.getElementById('newModVideoUrl')?.value.trim() || null;
+    const description = document.getElementById('newModDesc')?.value.trim() || null;
+    if (!title) { alert('Enter a module title first.'); return; }
+
+    // Auto-upload chosen video file if mentor clicked Add directly
+    if (!video_url && document.getElementById('newModVideoFile')?.files?.[0]) {
+        await uploadClassroomModuleVideo();
+        video_url = document.getElementById('newModVideoUrl')?.value.trim() || null;
+    }
+
+    const btn = document.getElementById('newModSaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/modules`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, duration_minutes, video_url, description }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not add module.'));
+        course.modules = [...(course.modules || []), data];
+        document.getElementById('newModTitle').value = '';
+        document.getElementById('newModVideoUrl').value = '';
+        document.getElementById('newModDesc').value = '';
+        if (document.getElementById('newModVideoFile')) document.getElementById('newModVideoFile').value = '';
+        renderModules();
+        selectModule(data, true);
+    } catch (err) {
+        alert(err.message || 'Could not add module.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Add Module to Class';
+    }
+}
+
+async function deleteClassroomModule(moduleId) {
+    if (!confirm('Delete this lesson module from the class?')) return;
+    const res = await fetch(`${API}/classrooms/${courseId}/modules/${moduleId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) { alert('Could not delete module.'); return; }
+    course.modules = (course.modules || []).filter(m => m.id !== moduleId);
+    renderModules();
+}
+
+async function uploadCourseMaterialFile() {
+    const file = document.getElementById('newMatFile')?.files?.[0];
+    const btn = document.getElementById('newMatUploadBtn');
+    if (!file) { alert('Select a PDF, document, or file first.'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Uploading...';
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API}/resources/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: fd,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Upload failed.'));
+        document.getElementById('newMatUrl').value = data.file_url;
+        _lastUploadedMatSize = data.file_size || null;
+        if (!document.getElementById('newMatTitle').value.trim()) {
+            document.getElementById('newMatTitle').value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        if (data.file_type) {
+            const sel = document.getElementById('newMatType');
+            if (sel && [...sel.options].some(o => o.value === data.file_type)) sel.value = data.file_type;
+        }
+    } catch (err) {
+        alert(err.message || 'File upload failed.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload File';
+    }
+}
+
+async function addCourseMaterial() {
+    const title = document.getElementById('newMatTitle')?.value.trim();
+    const file_type = document.getElementById('newMatType')?.value || 'pdf';
+    const is_public = document.getElementById('newMatVisibility')?.value === 'public';
+    let file_url = document.getElementById('newMatUrl')?.value.trim() || null;
+    if (!title) { alert('Enter a material title.'); return; }
+
+    if (!file_url && document.getElementById('newMatFile')?.files?.[0]) {
+        await uploadCourseMaterialFile();
+        file_url = document.getElementById('newMatUrl')?.value.trim() || null;
+    }
+    if (!file_url) { alert('Upload a file or paste a share link first.'); return; }
+
+    const btn = document.getElementById('newMatSaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Attaching...';
+    try {
+        const res = await fetch(`${API}/resources`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title,
+                file_type,
+                file_size: _lastUploadedMatSize,
+                file_url,
+                category: course?.category || 'General',
+                course_id: Number(courseId),
+                is_public,
+            }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not attach material.'));
+        document.getElementById('newMatTitle').value = '';
+        document.getElementById('newMatUrl').value = '';
+        if (document.getElementById('newMatFile')) document.getElementById('newMatFile').value = '';
+        _lastUploadedMatSize = null;
+        await loadCourseMaterials();
+    } catch (err) {
+        alert(err.message || 'Could not attach material.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Attach Material to Class';
+    }
+}
+
+async function openCourseMaterial(resourceId, fallbackUrl, isPublic) {
+    if (isPublic && fallbackUrl) {
+        window.open(fallbackUrl, '_blank', 'noopener');
+        return;
+    }
+    try {
+        const res = await fetch(`${API}/resources/${resourceId}/access`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) { alert(formatApiError(data, 'Could not open resource.')); return; }
+        if (data?.access_url) window.open(data.access_url, '_blank', 'noopener');
+    } catch {
+        if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener');
+    }
+}
+
+async function deleteCourseMaterial(resourceId) {
+    if (!confirm('Remove this material from the classroom?')) return;
+    const res = await fetch(`${API}/resources/${resourceId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) { alert('Could not delete material.'); return; }
+    await loadCourseMaterials();
+}
+
 async function loadCourseMaterials() {
     const container = document.getElementById('courseMaterialsList');
     if (!container) return;
     try {
-        const res = await fetch(`${API}/resources/`, {
+        const res = await fetch(`${API}/resources/course/${courseId}`, {
             headers: { Authorization: `Bearer ${token}` }
         });
-        if (!res.ok) throw new Error();
-        const items = await res.json();
-        const cat = (course?.category || '').toLowerCase();
-        const matched = items.filter(item =>
-            !cat || (item.category || '').toLowerCase() === cat
-        );
-        const list = (matched.length ? matched : items).slice(0, 8);
+        const list = res.ok ? await res.json() : [];
+        const tabBtn = document.getElementById('tabBtnMaterials');
+        if (tabBtn) tabBtn.textContent = list.length ? `Materials (${list.length})` : 'Materials';
+
         if (!list.length) {
             container.innerHTML = `
                 <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.25rem;text-align:center;">
-                    <p style="margin-bottom:.75rem;">No downloadable resources have been uploaded yet.</p>
-                    <a href="resources.html" class="dl-link">Open Resource Library</a>
+                    <p style="margin-bottom:.75rem;">${window._canManageCourse ? 'No PDFs or slides attached to this class yet. Upload one above.' : 'No downloadable materials attached to this class yet.'}</p>
+                    <a href="resources.html" class="dl-link">Browse Full Resource Library</a>
                 </div>`;
             return;
         }
         container.innerHTML = list.map(r => {
-            const typeBadge = (r.resource_type || 'DOC').toUpperCase().slice(0, 4);
-            const openUrl = r.file_url || 'resources.html';
+            const typeBadge = (r.file_type || 'DOC').toUpperCase().slice(0, 4);
+            const accessBadge = r.is_public ? 'Public' : 'Class Only';
             return `
                 <div class="dl-item">
                     <div class="dl-icon">${escapeHtml(typeBadge)}</div>
                     <div class="dl-info">
                         <div class="dl-name">${escapeHtml(r.title)}</div>
-                        <div class="dl-meta">${escapeHtml(r.category || 'General')} · ${escapeHtml(r.resource_type || 'Resource')}</div>
+                        <div class="dl-meta">${escapeHtml(r.file_size || r.file_type || 'File')} · ${accessBadge} · ${escapeHtml(r.uploader?.full_name || 'Mentor')}</div>
                     </div>
-                    <a class="dl-link" href="${escapeHtml(openUrl)}" target="_blank" rel="noopener">Open</a>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="dl-link" style="cursor:pointer;" onclick="openCourseMaterial(${r.id}, '${escapeHtml(r.file_url || '').replace(/'/g, '&#039;')}', ${r.is_public ? 'true' : 'false'})">View / Download</button>
+                        ${window._canManageCourse ? `<button type="button" class="cw-btn-danger" style="padding:4px 9px;font-size:.74rem;" onclick="deleteCourseMaterial(${r.id})">Delete</button>` : ''}
+                    </div>
                 </div>`;
         }).join('');
     } catch {
         container.innerHTML = '<p>Could not load materials. Visit the <a href="resources.html">Resource Library</a>.</p>';
     }
+}
+
+// ── Classroom Discussion & Q&A ──────────────────────────────────────────────
+
+async function loadDiscussions() {
+    const listEl = document.getElementById('discussionList');
+    if (!listEl) return;
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/discussions`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        const posts = res.ok ? await res.json() : [];
+        const tabBtn = document.getElementById('tabBtnDiscussion');
+        if (tabBtn) tabBtn.textContent = posts.length ? `Discussion & Q&A (${posts.length})` : 'Discussion & Q&A';
+
+        if (!posts.length) {
+            listEl.innerHTML = '<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.25rem;text-align:center;color:var(--muted);font-size:.86rem;">No questions or announcements yet. Start the conversation above!</div>';
+            return;
+        }
+        listEl.innerHTML = posts.map(p => {
+            const canDel = Number(p.user_id) === Number(user.id) || window._canManageCourse;
+            const rolePill = p.is_announcement
+                ? '<span class="cw-pill graded">Mentor Announcement</span>'
+                : `<span class="cw-pill submitted" style="text-transform:capitalize;">${escapeHtml(p.author_role)}</span>`;
+            const when = p.created_at ? new Date(p.created_at).toLocaleString() : '';
+            return `
+                <div style="background:${p.is_announcement ? '#f0fdf4' : '#fff'};border:1px solid ${p.is_announcement ? '#bbf7d0' : 'var(--border)'};border-radius:10px;padding:.9rem 1rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.4rem;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <strong style="font-size:.88rem;color:var(--text);">${escapeHtml(p.author_name)}</strong>
+                            ${rolePill}
+                            <span style="font-size:.75rem;color:var(--muted);">${escapeHtml(when)}</span>
+                        </div>
+                        ${canDel ? `<button type="button" class="cw-btn-danger" style="padding:2px 8px;font-size:.72rem;" onclick="deleteDiscussionPost(${p.id})">Delete</button>` : ''}
+                    </div>
+                    <div style="font-size:.86rem;color:#1e293b;line-height:1.55;white-space:pre-wrap;">${escapeHtml(p.content)}</div>
+                </div>
+            `;
+        }).join('');
+    } catch {
+        listEl.innerHTML = '<div style="color:#b91c1c;font-size:.85rem;">Could not load class discussions.</div>';
+    }
+}
+
+async function postDiscussionMessage() {
+    const input = document.getElementById('discInput');
+    const fb = document.getElementById('discussionFeedback');
+    const content = input?.value.trim() || '';
+    if (!content) {
+        if (fb) { fb.style.display = 'block'; fb.style.background = '#fee2e2'; fb.style.color = '#991b1b'; fb.textContent = 'Write a question or message first.'; }
+        return;
+    }
+    const is_announcement = Boolean(document.getElementById('discIsAnnouncement')?.checked && window._canManageCourse);
+    const btn = document.getElementById('discPostBtn');
+    btn.disabled = true;
+    btn.textContent = 'Posting...';
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/discussions`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                content,
+                module_id: currentModule?.id || null,
+                is_announcement,
+            }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not post message.'));
+        input.value = '';
+        if (document.getElementById('discIsAnnouncement')) document.getElementById('discIsAnnouncement').checked = false;
+        if (fb) { fb.style.display = 'block'; fb.style.background = '#dcfce7'; fb.style.color = '#166534'; fb.textContent = 'Posted to class discussion.'; }
+        await loadDiscussions();
+    } catch (err) {
+        if (fb) { fb.style.display = 'block'; fb.style.background = '#fee2e2'; fb.style.color = '#991b1b'; fb.textContent = err.message; }
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Post Message';
+    }
+}
+
+async function deleteDiscussionPost(postId) {
+    if (!confirm('Delete this discussion post?')) return;
+    const res = await fetch(`${API}/classrooms/${courseId}/discussions/${postId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) await loadDiscussions();
 }
 
 // ── AI Tutor ────────────────────────────────────────────────────────────────

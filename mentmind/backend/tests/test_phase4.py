@@ -268,3 +268,91 @@ def test_ai_mentor_daily_rate_limit(client, monkeypatch):
     r3 = client.post("/api/ai-mentor/chat", headers=_auth(mentee_token), json={"message": "Tip 3"})
     assert r3.status_code == 429
     assert "Daily AI Mentor limit reached" in r3.json()["detail"]
+
+
+def test_classroom_modules_course_resources_and_discussions(client):
+    _, mentor_token = _register_and_login(client, "ci_mentor@mentminds.com", "Dr Musa", "mentor")
+    _, other_mentor_token = _register_and_login(client, "ci_other_m@mentminds.com", "Other Teacher", "mentor")
+    _, enrolled_token = _register_and_login(client, "ci_s1@mentminds.com", "Zainab Ali", "mentee")
+    _, outsider_token = _register_and_login(client, "ci_s2@mentminds.com", "Guest Mentee", "mentee")
+
+    # Create self-paced course with optional Q&A schedule + meeting link
+    course = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Self-Paced Product Analytics",
+            "category": "Engineering",
+            "level": "beginner",
+            "class_format": "self_paced",
+            "meeting_link": "https://meet.google.com/weekly-qa-room",
+            "modules": [{"title": "Intro Video", "duration_minutes": 30, "video_url": "https://youtu.be/dQw4w9WgXcQ"}],
+        },
+    ).json()
+
+    # Add second module post-creation; non-owner blocked
+    assert client.post(
+        f"/api/classrooms/{course['id']}/modules",
+        headers=_auth(other_mentor_token),
+        json={"title": "Unauthorized", "duration_minutes": 10},
+    ).status_code == 404
+
+    m2 = client.post(
+        f"/api/classrooms/{course['id']}/modules",
+        headers=_auth(mentor_token),
+        json={"title": "SQL Funnels", "duration_minutes": 30, "video_url": "https://youtu.be/abc12345"},
+    )
+    assert m2.status_code == 201, m2.text
+    detail = client.get(f"/api/classrooms/{course['id']}", headers=_auth(mentor_token)).json()
+    assert detail["total_modules"] == 2
+    assert detail["duration_hours"] == 1.0
+
+    # Attach private course PDF -> visible to enrolled mentee & mentor, hidden from outsider
+    pdf = client.post(
+        "/api/resources",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Analytics Cheatsheet PDF",
+            "file_type": "pdf",
+            "file_url": "https://example.com/cheatsheet.pdf",
+            "course_id": course["id"],
+            "is_public": False,
+        },
+    )
+    assert pdf.status_code == 201
+    assert client.post(f"/api/classrooms/{course['id']}/enroll", headers=_auth(enrolled_token)).status_code == 200
+
+    assert len(client.get(f"/api/resources/course/{course['id']}", headers=_auth(enrolled_token)).json()) == 1
+    assert len(client.get(f"/api/resources/course/{course['id']}", headers=_auth(outsider_token)).json()) == 0
+
+    # Classroom Q&A & Mentor Announcements
+    assert client.post(
+        f"/api/classrooms/{course['id']}/discussions",
+        headers=_auth(outsider_token),
+        json={"content": "Can I post without enrolling?"},
+    ).status_code == 403
+
+    ann = client.post(
+        f"/api/classrooms/{course['id']}/discussions",
+        headers=_auth(mentor_token),
+        json={"content": "Welcome! Weekly live Q&A is every Friday at 5pm WAT.", "is_announcement": True},
+    )
+    assert ann.status_code == 201
+    assert ann.json()["is_announcement"] is True
+
+    q_post = client.post(
+        f"/api/classrooms/{course['id']}/discussions",
+        headers=_auth(enrolled_token),
+        json={"content": "Should we install PostgreSQL before Module 2?", "is_announcement": True},
+    )
+    assert q_post.status_code == 201
+    assert q_post.json()["is_announcement"] is False  # mentees cannot pin announcements
+
+    posts = client.get(f"/api/classrooms/{course['id']}/discussions", headers=_auth(enrolled_token)).json()
+    assert len(posts) == 2
+    assert posts[0]["is_announcement"] is True
+
+    # Delete second module recalculates total_modules back to 1
+    assert client.delete(f"/api/classrooms/{course['id']}/modules/{m2.json()['id']}", headers=_auth(mentor_token)).status_code == 200
+    assert client.get(f"/api/classrooms/{course['id']}", headers=_auth(mentor_token)).json()["total_modules"] == 1
+

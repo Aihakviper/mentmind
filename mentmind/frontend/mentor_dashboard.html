@@ -272,35 +272,103 @@
             </div>
         </div>
 
-        <div class="mentor-tools"><form class="tool-card" id="courseForm"><h3>Create Class</h3>
-                <input id="courseTitle" placeholder="Class title" required><textarea id="courseDescription" placeholder="What will mentees learn?"></textarea>
-                <select id="courseCategory"><option value="General">General</option>
-                    <option value="Design">Design</option>
-                    <option value="Engineering">Engineering</option>
-                    <option value="Marketing">Marketing</option>
-                    <option value="Leadership">Leadership</option>
-                </select>
-                <select id="courseLevel"><option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                </select>
-                <p class="tool-hint">Add one module per line: title | minutes | video URL. Use the upload helper below to upload a video and append its URL automatically.</p>
-                <textarea id="courseModules" placeholder="Intro to Product Thinking | 20 | http://localhost:8000/uploads/videos/example.mp4&#10;Writing a PRD | 35 | https://example.com/prd.mp4"></textarea>
-                <div class="module-video-row"><input id="moduleVideoTitle" placeholder="Module title for uploaded video"><input id="moduleVideoDuration" type="number" min="0" placeholder="Minutes"></div>
-                <input id="moduleVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><button class="btn btn-outline" type="button" onclick="uploadModuleVideo()">Upload Video to Module List</button>
-                <button class="btn btn-primary" type="submit">Publish Class</button>
+        <div class="mentor-tools"><form class="tool-card" id="courseForm">
+                <h3><span id="courseFormTitle">Create / Schedule Class</span><button type="button" id="cancelCourseEditBtn" class="mini-edit" style="display:none" onclick="resetCourseForm()">Cancel Edit</button></h3>
+                <label class="field-label" for="courseTitle">Class Title *</label>
+                <input id="courseTitle" placeholder="e.g. Data Analysis with Python" required>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="courseFormat">Format</label>
+                        <select id="courseFormat" onchange="syncDashCourseFields()">
+                            <option value="self_paced">Self-Paced Course</option>
+                            <option value="live">Live Scheduled Class</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="coursePricing">Pricing</label>
+                        <select id="coursePricing" onchange="syncDashCourseFields()">
+                            <option value="free">Free</option>
+                            <option value="paid">Paid (NGN)</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="coursePriceWrap" style="display:none;">
+                    <label class="field-label" for="coursePriceNgn">Price in Naira (NGN)</label>
+                    <input id="coursePriceNgn" type="number" min="500" step="500" placeholder="e.g. 5000">
+                </div>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="courseCategory">Category</label>
+                        <select id="courseCategory"><option value="General">General</option>
+                            <option value="Design">Design</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Leadership">Leadership</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="courseLevel">Level</label>
+                        <select id="courseLevel"><option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="field-label" for="courseDescription">Description</label>
+                <textarea id="courseDescription" placeholder="What will mentees learn?"></textarea>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="courseScheduledAt" id="courseSchedLabel">Start / Q&amp;A Date (optional)</label>
+                        <input id="courseScheduledAt" type="datetime-local">
+                    </div>
+                    <div>
+                        <label class="field-label" for="courseMaxSeats">Max Seats (optional)</label>
+                        <input id="courseMaxSeats" type="number" min="1" max="5000" placeholder="Unlimited">
+                    </div>
+                </div>
+                <label class="field-label" for="courseMeetingLink">Live Meeting Link (optional)</label>
+                <input id="courseMeetingLink" placeholder="Google Meet / Zoom / Jitsi link">
+                <div id="courseModulesSection">
+                    <label class="field-label" for="courseModules">Video / Lesson Modules (one per line: title | minutes | YouTube, Drive, or MP4 URL)</label>
+                    <textarea id="courseModules" placeholder="Intro to Product Thinking | 20 | https://youtu.be/example&#10;Writing a PRD | 35 | https://example.com/prd.mp4"></textarea>
+                    <div class="module-video-row"><input id="moduleVideoTitle" placeholder="Module title for uploaded video"><input id="moduleVideoDuration" type="number" min="0" placeholder="Mins"></div>
+                    <input id="moduleVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><button class="btn btn-outline" type="button" onclick="uploadModuleVideo()">Upload Video to Module List</button>
+                </div>
+                <button class="btn btn-primary" type="submit" id="courseSubmitBtn" style="margin-top:.35rem;">Publish Class</button>
             </form>
 
-            <form class="tool-card" id="resourceForm"><h3>Upload Resource</h3>
-                <input id="resourceTitle" placeholder="Title" required><textarea id="resourceDescription" placeholder="Description"></textarea>
-                <select id="resourceType"><option value="pdf">PDF</option>
-                    <option value="video">Video</option>
-                    <option value="doc">Document</option>
-                    <option value="xlsx">Spreadsheet</option>
-                    <option value="zip">Archive</option>
-                    <option value="other">Other</option>
-                </select>
-                <input id="resourceCategory" placeholder="Category" value="General"><input id="resourceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm"><button class="btn btn-outline" type="button" id="uploadResourceFileBtn" onclick="uploadResourceFile()">Upload File</button><input id="resourceUrl" placeholder="File URL or share link"><button class="btn btn-primary" type="submit">Publish Resource</button>
+            <form class="tool-card" id="resourceForm"><h3>Upload Resource / Class PDF</h3>
+                <label class="field-label" for="resourceTitle">Title *</label>
+                <input id="resourceTitle" placeholder="e.g. Week 1 Lecture Slides PDF" required>
+                <label class="field-label" for="resourceCourse">Attach to Class (optional)</label>
+                <select id="resourceCourse"></select>
+                <label class="field-label" for="resourceDescription">Description</label>
+                <textarea id="resourceDescription" placeholder="Short summary of this PDF, template, or video"></textarea>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="resourceType">Type</label>
+                        <select id="resourceType"><option value="pdf">PDF</option>
+                            <option value="video">Video</option>
+                            <option value="doc">Document</option>
+                            <option value="ppt">Slides (PPT)</option>
+                            <option value="xlsx">Spreadsheet</option>
+                            <option value="zip">Archive</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="resourceVisibility">Access</label>
+                        <select id="resourceVisibility">
+                            <option value="public">Public Library</option>
+                            <option value="private">Enrolled / Connected Only</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="field-label" for="resourceCategory">Category</label>
+                <input id="resourceCategory" placeholder="Category" value="General">
+                <input id="resourceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm"><button class="btn btn-outline" type="button" id="uploadResourceFileBtn" onclick="uploadResourceFile()">Upload File</button>
+                <input id="resourceUrl" placeholder="File URL or share link" style="margin-top:.35rem;">
+                <button class="btn btn-primary" type="submit">Publish Resource</button>
             </form>
 
             <form class="tool-card" id="assignmentForm">
@@ -625,10 +693,20 @@
         resetQuizBuilderToDefault();
     }
 
+    let editingCourseId = null;
     let editingAssignmentId = null;
     let editingQuizId = null;
     let activeTaskFilter = 'all';
     let qbCounter = 0;
+
+    function syncDashCourseFields() {
+        const isLive = document.getElementById('courseFormat')?.value === 'live';
+        const isPaid = document.getElementById('coursePricing')?.value === 'paid';
+        const priceWrap = document.getElementById('coursePriceWrap');
+        const schedLbl = document.getElementById('courseSchedLabel');
+        if (priceWrap) priceWrap.style.display = isPaid ? 'block' : 'none';
+        if (schedLbl) schedLbl.textContent = isLive ? 'Live Class Date & Time *' : 'Start / Q&A Date (optional)';
+    }
 
     function formatApiError(data, fallback) {
         if (typeof data?.detail === 'string' && data.detail.trim()) return data.detail;
@@ -658,6 +736,7 @@
             .join('');
         const assignSel = document.getElementById('assignmentCourse');
         const quizSel = document.getElementById('quizCourse');
+        const resSel = document.getElementById('resourceCourse');
         if (assignSel) {
             const prev = assignSel.value;
             assignSel.innerHTML = options;
@@ -667,6 +746,13 @@
             const prev = quizSel.value;
             quizSel.innerHTML = options;
             if (prev && [...quizSel.options].some(o => o.value === prev)) quizSel.value = prev;
+        }
+        if (resSel) {
+            const prev = resSel.value;
+            resSel.innerHTML = ['<option value="">General Resource Library (no specific class)</option>']
+                .concat(courseOpts)
+                .join('');
+            if (prev && [...resSel.options].some(o => o.value === prev)) resSel.value = prev;
         }
         // Re-render tasks so course names appear accurately
         if (mentorAssignments.length || mentorQuizzes.length) {
@@ -906,31 +992,54 @@
     function renderMentorCourses() {
         document.getElementById('mentorCourses').innerHTML = mentorCourses.length
             ? mentorCourses.map(course => `
-                <div class="mini-item"><div class="mini-row"><div><div class="mini-title">${escapeHtml(course.title)}</div>
-                            <div class="mini-meta">${escapeHtml(course.category || 'General')} · ${escapeHtml(course.level || 'beginner')}</div>
+                <div class="mini-item"><div class="mini-row" style="flex-wrap:wrap;"><div><div class="mini-title">${escapeHtml(course.title)}</div>
+                            <div class="mini-meta">${escapeHtml(course.category || 'General')} · ${course.class_format === 'live' ? 'Live' : 'Self-Paced'} · ${course.is_paid && course.price_ngn ? '₦' + Number(course.price_ngn).toLocaleString() : 'Free'} · ${course.enrolled_count || 0} enrolled</div>
                         </div>
-                        <button class="mini-edit" type="button" onclick="editCourse(${course.id})">Edit</button>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <a class="mini-edit" href="classroom_detail.html?id=${course.id}&tab=gradebook" style="text-decoration:none;">Manage</a>
+                            <button class="mini-edit" type="button" onclick="editCourse(${course.id})">Edit</button>
+                        </div>
                     </div>
                 </div>`).join('')
-            : '<div class="mini-item"><div class="mini-meta">No classes assigned to this account.</div></div>';
+            : '<div class="mini-item"><div class="mini-meta">No classes created yet.</div></div>';
     }
 
-    async function editCourse(courseId) {
+    function editCourse(courseId) {
         const course = mentorCourses.find(item => item.id === courseId);
         if (!course) return;
-        const title = prompt('Class title', course.title);
-        if (title === null) return;
-        const description = prompt('Class description', course.description || '');
-        if (description === null) return;
-        try {
-            await patchTool(`${API_URL}/classrooms/${courseId}`, {
-                title: title.trim(),
-                description: description.trim()
-            }, 'Class updated');
-            await loadCoursesForTools();
-        } catch (err) {
-            showToast(err.message, 'error');
-        }
+        editingCourseId = course.id;
+        document.getElementById('courseTitle').value = course.title || '';
+        document.getElementById('courseDescription').value = course.description || '';
+        document.getElementById('courseCategory').value = course.category || 'General';
+        document.getElementById('courseLevel').value = course.level || 'beginner';
+        document.getElementById('courseFormat').value = course.class_format === 'live' ? 'live' : 'self_paced';
+        document.getElementById('coursePricing').value = course.is_paid ? 'paid' : 'free';
+        document.getElementById('coursePriceNgn').value = course.price_ngn || '';
+        document.getElementById('courseScheduledAt').value = toDatetimeLocalValue(course.scheduled_at);
+        document.getElementById('courseMeetingLink').value = course.meeting_link || '';
+        document.getElementById('courseMaxSeats').value = course.max_seats || '';
+        syncDashCourseFields();
+        const modSec = document.getElementById('courseModulesSection');
+        if (modSec) modSec.style.display = 'none';
+        document.getElementById('courseFormTitle').textContent = 'Edit Class Details & Schedule';
+        document.getElementById('courseSubmitBtn').textContent = 'Update Class';
+        document.getElementById('cancelCourseEditBtn').style.display = 'inline-block';
+        focusTool('courseTitle');
+    }
+
+    function resetCourseForm() {
+        editingCourseId = null;
+        document.getElementById('courseForm')?.reset();
+        document.getElementById('courseCategory').value = 'General';
+        document.getElementById('courseLevel').value = 'beginner';
+        document.getElementById('courseFormat').value = 'self_paced';
+        document.getElementById('coursePricing').value = 'free';
+        syncDashCourseFields();
+        const modSec = document.getElementById('courseModulesSection');
+        if (modSec) modSec.style.display = 'block';
+        document.getElementById('courseFormTitle').textContent = 'Create / Schedule Class';
+        document.getElementById('courseSubmitBtn').textContent = 'Publish Class';
+        document.getElementById('cancelCourseEditBtn').style.display = 'none';
     }
 
     function toDatetimeLocalValue(isoStr) {
@@ -1200,14 +1309,17 @@
             return;
         }
 
+        const courseLinkId = document.getElementById('resourceCourse')?.value || '';
+        const isPublicRes = (document.getElementById('resourceVisibility')?.value || 'public') === 'public';
         const payload = {
             title: document.getElementById('resourceTitle').value.trim(),
             description: document.getElementById('resourceDescription').value.trim(),
             file_type: document.getElementById('resourceType').value,
             file_size: _lastUploadedResourceSize,
             category: document.getElementById('resourceCategory').value.trim() || 'General',
+            course_id: courseLinkId ? Number(courseLinkId) : null,
             file_url: fileUrl,
-            is_public: true
+            is_public: isPublicRes
         };
         try {
             await postTool(`${API_URL}/resources`, payload, 'Resource published');
@@ -1222,19 +1334,40 @@
 
     async function createCourse(e) {
         e.preventDefault();
+        const isLive = document.getElementById('courseFormat').value === 'live';
+        const isPaid = document.getElementById('coursePricing').value === 'paid';
+        const schedVal = document.getElementById('courseScheduledAt').value;
+        if (isLive && !schedVal) {
+            showToast('Pick a date and time for a live class', 'error');
+            return;
+        }
+        const priceNgn = isPaid ? Number(document.getElementById('coursePriceNgn').value || 0) : 0;
+        if (isPaid && priceNgn <= 0) {
+            showToast('Enter a valid price in Naira for paid classes', 'error');
+            return;
+        }
+        const maxSeatsVal = document.getElementById('courseMaxSeats').value;
         const payload = {
             title: document.getElementById('courseTitle').value.trim(),
-            description: document.getElementById('courseDescription').value.trim(),
+            description: document.getElementById('courseDescription').value.trim() || null,
             category: document.getElementById('courseCategory').value,
             level: document.getElementById('courseLevel').value,
-            modules: parseModules(document.getElementById('courseModules').value),
+            class_format: isLive ? 'live' : 'self_paced',
+            is_paid: isPaid,
+            price_ngn: priceNgn,
+            scheduled_at: schedVal ? new Date(schedVal).toISOString() : null,
+            meeting_link: document.getElementById('courseMeetingLink').value.trim() || null,
+            max_seats: maxSeatsVal ? Number(maxSeatsVal) : null,
             is_published: true
         };
         try {
-            await postTool(`${API_URL}/classrooms`, payload, 'Class published');
-            e.target.reset();
-            document.getElementById('courseCategory').value = 'General';
-            document.getElementById('courseLevel').value = 'beginner';
+            if (editingCourseId) {
+                await patchTool(`${API_URL}/classrooms/${editingCourseId}`, payload, 'Class updated');
+            } else {
+                payload.modules = parseModules(document.getElementById('courseModules').value);
+                await postTool(`${API_URL}/classrooms`, payload, 'Class published');
+            }
+            resetCourseForm();
             await loadCoursesForTools();
         } catch (err) {
             showToast(err.message, 'error');
