@@ -233,6 +233,11 @@
                         <label for="timezone">Timezone</label>
                         <input id="timezone" placeholder="e.g. Africa/Lagos (WAT)">
                     </div>
+                    <div class="field">
+                        <label for="session_fee_ngn">1-on-1 Session Fee (NGN)</label>
+                        <input id="session_fee_ngn" type="number" min="0" step="500" value="0" placeholder="0 for free sessions">
+                        <span class="hint">Set 0 for free mentorship calls, or an NGN fee collected via Paystack (90% payout).</span>
+                    </div>
                 </div>
                 <div class="field">
                     <label for="expertise_areas">Expertise Areas (comma-separated)</label>
@@ -349,6 +354,7 @@
                     document.getElementById('mentor_hours').value = p.availability_hours || 10;
                     document.getElementById('availability').value = p.availability || '';
                     document.getElementById('timezone').value = p.timezone || '';
+                    document.getElementById('session_fee_ngn').value = p.session_fee_ngn || 0;
                     document.getElementById('expertise_areas').value = (p.expertise_areas || []).join(', ');
                     document.getElementById('mentor_skills').value = (p.skills || []).join(', ');
                     document.getElementById('languages').value = (p.languages || []).join(', ');
@@ -397,6 +403,7 @@
                 payload.availability_hours = Number(document.getElementById('mentor_hours').value) || 10;
                 payload.availability = document.getElementById('availability').value.trim() || null;
                 payload.timezone = document.getElementById('timezone').value.trim() || null;
+                payload.session_fee_ngn = Math.max(0, Number(document.getElementById('session_fee_ngn').value) || 0);
                 payload.expertise_areas = splitTags(document.getElementById('expertise_areas').value);
                 payload.skills = splitTags(document.getElementById('mentor_skills').value);
                 payload.languages = splitTags(document.getElementById('languages').value);

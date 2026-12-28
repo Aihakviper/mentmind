@@ -43,6 +43,8 @@ class MentorshipSession(Base):
     meeting_channel  = Column(String(50), nullable=False, default="google_meet")
     meeting_link     = Column(String(500), nullable=True)
     status           = Column(String(20), nullable=False, default="requested", index=True)
+    fee_ngn          = Column(Integer, nullable=False, default=0)
+    payment_status   = Column(String(20), nullable=False, default="free")  # free | pending | paid
     mentor_notes     = Column(Text, nullable=True)
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
     updated_at       = Column(DateTime(timezone=True), onupdate=func.now())
@@ -97,6 +99,8 @@ class SessionOut(BaseModel):
     meeting_channel: str
     meeting_link: Optional[str]
     status: str
+    fee_ngn: int = 0
+    payment_status: str = "free"
     mentor_notes: Optional[str]
     viewer_role: str
     has_review: bool
@@ -190,6 +194,8 @@ def _serialize_session(s: MentorshipSession, viewer_user_id: int) -> SessionOut:
         meeting_channel=s.meeting_channel,
         meeting_link=s.meeting_link,
         status=s.status,
+        fee_ngn=int(s.fee_ngn or 0),
+        payment_status=s.payment_status or ("pending" if (s.fee_ngn or 0) > 0 else "free"),
         mentor_notes=s.mentor_notes,
         viewer_role=viewer_role,
         has_review=review_out is not None,
@@ -224,6 +230,10 @@ def book_session(
     if scheduled.tzinfo is None:
         scheduled = scheduled.replace(tzinfo=timezone.utc)
 
+    mentor = db.query(MentorProfile).filter(MentorProfile.id == payload.mentor_id).first()
+    fee_ngn = int(mentor.session_fee_ngn or 0) if mentor else 0
+    payment_status = "pending" if fee_ngn > 0 else "free"
+
     session_row = MentorshipSession(
         request_id=connection.id,
         mentee_user_id=current_user.id,
@@ -234,10 +244,28 @@ def book_session(
         duration_minutes=payload.duration_minutes,
         meeting_channel=payload.meeting_channel,
         status="requested",
+        fee_ngn=fee_ngn,
+        payment_status=payment_status,
     )
     db.add(session_row)
     db.commit()
     db.refresh(session_row)
+
+    if mentor and mentor.user_id:
+        from notifications import create_notification
+        fee_note = f" (₦{fee_ngn:,} paid session — awaiting payment)" if fee_ngn > 0 else ""
+        create_notification(
+            db,
+            mentor.user_id,
+            "session",
+            f"New 1-on-1 session request from {current_user.full_name}",
+            f"Topic: {session_row.topic} ({session_row.duration_minutes} mins){fee_note}. Confirm or adjust the date/time in Sessions.",
+            link="sessions.html",
+            send_email_alert=True,
+            cta_label="View Session Request",
+            commit=True,
+        )
+
     return _serialize_session(session_row, current_user.id)
 
 
@@ -301,6 +329,8 @@ def update_session(
         raise HTTPException(status_code=403, detail="Not authorized to update this session")
 
     was_completed = session_row.status == "completed"
+    prev_status = session_row.status
+    prev_scheduled = session_row.scheduled_at
 
     if payload.status is not None:
         next_status = payload.status
@@ -346,6 +376,51 @@ def update_session(
 
     db.commit()
     db.refresh(session_row)
+
+    # Notify counterpart on meaningful session updates
+    from notifications import create_notification
+    status_changed = session_row.status != prev_status
+    time_changed = payload.scheduled_at is not None and session_row.scheduled_at != prev_scheduled
+    if is_mentor and (status_changed or time_changed):
+        mentor_name = session_row.mentor.user.full_name if session_row.mentor and session_row.mentor.user else "Your mentor"
+        if session_row.status == "confirmed":
+            title = f"{mentor_name} confirmed your session: {session_row.topic}"
+            msg = f"Scheduled for {session_row.scheduled_at.strftime('%b %d, %Y %H:%M UTC')}."
+            if session_row.meeting_link:
+                msg += " Meeting link is ready in Sessions."
+        elif session_row.status == "completed":
+            title = f"Session completed: {session_row.topic}"
+            msg = f"{mentor_name} marked your session completed. Share a quick rating and feedback in Sessions."
+        elif session_row.status == "cancelled":
+            title = f"Session cancelled: {session_row.topic}"
+            msg = f"{mentor_name} cancelled or declined this session request."
+        else:
+            title = f"Session rescheduled: {session_row.topic}"
+            msg = f"{mentor_name} updated the session time to {session_row.scheduled_at.strftime('%b %d, %Y %H:%M UTC')}."
+        create_notification(
+            db,
+            session_row.mentee_user_id,
+            "session",
+            title,
+            msg,
+            link="sessions.html",
+            send_email_alert=True,
+            cta_label="Open Sessions",
+            commit=True,
+        )
+    elif is_mentee and status_changed and session_row.status == "cancelled" and session_row.mentor:
+        create_notification(
+            db,
+            session_row.mentor.user_id,
+            "session",
+            f"Session cancelled by {current_user.full_name}",
+            f"{current_user.full_name} cancelled the 1-on-1 session '{session_row.topic}'.",
+            link="sessions.html",
+            send_email_alert=True,
+            cta_label="Open Sessions",
+            commit=True,
+        )
+
     return _serialize_session(session_row, current_user.id)
 
 

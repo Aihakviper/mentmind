@@ -221,6 +221,35 @@
             <div class="kpi-card"><div class="kpi-label">Verified Partners</div><div class="kpi-value" id="kpiVerifiedPartners">-</div></div>
         </section>
 
+        <section class="panel" id="payoutsPanel">
+            <h2>Mentor Payout Requests (90% Earnings)</h2>
+            <div class="user-controls">
+                <select id="payoutStatusFilter">
+                    <option value="pending">Pending Requests</option>
+                    <option value="approved">Approved</option>
+                    <option value="paid">Paid / Settled</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="all">All Requests</option>
+                </select>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mentor</th>
+                            <th>Amount (NGN)</th>
+                            <th>Bank Details</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payoutsBody">
+                        <tr><td colspan="5" class="empty-cell">Loading payout requests...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section class="panel" id="usersPanel">
             <h2>User Moderation (Mentors, Mentees &amp; Partners)</h2>
             <div class="user-controls">
@@ -393,7 +422,7 @@
 
                 renderMentors(mentors);
                 renderPartners(partners);
-                await loadUsers();
+                await Promise.all([loadUsers(), loadPayouts()]);
             } catch (err) {
                 showBanner('error', err.message || 'Could not load admin data.');
             }
@@ -539,6 +568,68 @@
             userSearchTimer = setTimeout(() => loadUsers().catch(e => showBanner('error', e.message)), 220);
         });
 
+        async function loadPayouts() {
+            const st = document.getElementById('payoutStatusFilter')?.value || 'pending';
+            const tbody = document.getElementById('payoutsBody');
+            if (!tbody) return;
+            try {
+                const res = await fetch(`${API_URL}/payments/admin/payouts?status=${encodeURIComponent(st)}`, {
+                    headers: authHeaders(),
+                });
+                if (!res.ok) throw new Error('Could not load payouts.');
+                const rows = await res.json();
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No mentor payout requests in this queue.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(p => {
+                    const pillCls = p.status === 'paid' ? 'pill-verified' : (p.status === 'rejected' ? 'pill-rejected' : 'pill-pending');
+                    const actions = p.status === 'paid'
+                        ? `<span style="color:#15803d;font-size:0.8rem;font-weight:600;">Settled${p.reference ? ' · ' + esc(p.reference) : ''}</span>`
+                        : `<div class="actions">
+                                ${p.status === 'pending' ? `<button type="button" class="btn-reject" onclick="updatePayout(${p.id}, 'approved')">Approve</button>` : ''}
+                                <button type="button" class="btn-approve" onclick="updatePayout(${p.id}, 'paid')">Mark Paid</button>
+                                ${p.status !== 'rejected' ? `<button type="button" class="btn-block" onclick="updatePayout(${p.id}, 'rejected')">Reject</button>` : ''}
+                           </div>`;
+                    return `
+                        <tr>
+                            <td><strong>${esc(p.mentor_name)}</strong><br><span style="color:#64748b;font-size:0.8rem;">${esc(p.mentor_email)}</span></td>
+                            <td><strong>₦${Number(p.amount_ngn || 0).toLocaleString()}</strong></td>
+                            <td>${esc(p.bank_name)}<br><span style="color:#64748b;font-size:0.8rem;">${esc(p.account_number)} · ${esc(p.account_name)}</span></td>
+                            <td><span class="pill ${pillCls}">${esc(p.status)}</span></td>
+                            <td>${actions}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Failed to load payouts.</td></tr>';
+            }
+        }
+
+        async function updatePayout(payoutId, nextStatus) {
+            let reference = null;
+            let admin_note = null;
+            if (nextStatus === 'paid') {
+                reference = prompt('Enter bank transfer reference (optional):') || null;
+            } else if (nextStatus === 'rejected') {
+                admin_note = prompt('Reason for rejecting payout (optional):') || null;
+            }
+            try {
+                const res = await fetch(`${API_URL}/payments/admin/payouts/${payoutId}`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ status: nextStatus, reference, admin_note }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not update payout.'));
+                showBanner('success', `Payout #${payoutId} marked as ${nextStatus}.`);
+                await loadPayouts();
+            } catch (err) {
+                showBanner('error', err.message || 'Payout update failed.');
+            }
+        }
+
+        document.getElementById('payoutStatusFilter')?.addEventListener('change', loadPayouts);
         document.getElementById('refreshBtn').addEventListener('click', loadAll);
         document.addEventListener('DOMContentLoaded', loadAll);
     </script>

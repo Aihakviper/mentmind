@@ -1033,6 +1033,25 @@ def create_course_discussion(
     db.add(post)
     db.commit()
     db.refresh(post)
+
+    # Notify enrolled mentees on mentor announcements (in-app)
+    if is_ann:
+        from notifications import create_notification
+        enrollees = db.query(Enrollment).filter(Enrollment.course_id == course_id).limit(200).all()
+        for enr in enrollees:
+            if enr.user_id != current_user.id:
+                create_notification(
+                    db,
+                    enr.user_id,
+                    "announcement",
+                    f"Announcement in {course.title}",
+                    text_val[:260],
+                    link=f"classroom_detail.html?id={course_id}",
+                    send_email_alert=False,
+                )
+        if enrollees:
+            db.commit()
+
     return _serialize_post(post)
 
 
@@ -1398,6 +1417,21 @@ def reopen_quiz_for_mentee(
     quiz.extra_attempts_by_user = extra_map
     db.commit()
     db.refresh(quiz)
+
+    from notifications import create_notification
+    quiz_link = f"classroom_detail.html?id={quiz.course_id}" if quiz.course_id else "classrooms.html"
+    create_notification(
+        db,
+        user_id,
+        "quiz",
+        f"Quiz reopened: {quiz.title}",
+        f"{current_user.full_name} granted you 1 extra attempt on '{quiz.title}'.",
+        link=quiz_link,
+        send_email_alert=True,
+        cta_label="Take Quiz",
+        commit=True,
+    )
+
     return {
         "message": "Granted 1 extra attempt for this mentee",
         "quiz_id": quiz.id,
@@ -1505,6 +1539,21 @@ def submit_assignment(
 
     db.commit()
     db.refresh(sub)
+
+    if assignment.created_by and assignment.created_by != current_user.id:
+        from notifications import create_notification
+        course_link = f"classroom_detail.html?id={assignment.course_id}" if assignment.course_id else "classrooms.html"
+        create_notification(
+            db,
+            assignment.created_by,
+            "grade",
+            f"New submission: {assignment.title}",
+            f"{current_user.full_name} submitted '{assignment.title}'. Review and grade it in the Gradebook.",
+            link=course_link,
+            send_email_alert=False,
+            commit=True,
+        )
+
     return _serialize_submission(sub)
 
 
@@ -1573,6 +1622,29 @@ def grade_assignment_submission(
 
     db.commit()
     db.refresh(sub)
+
+    from notifications import create_notification
+    course_link = f"classroom_detail.html?id={assignment.course_id}" if assignment.course_id else "classrooms.html"
+    if payload.status == "needs_revision":
+        n_title = f"Revision requested: {assignment.title}"
+        n_msg = f"Your mentor reviewed '{assignment.title}' ({payload.score}/{assignment.points or 100}) and requested a revision."
+    else:
+        n_title = f"Assignment graded: {assignment.title}"
+        n_msg = f"You scored {payload.score}/{assignment.points or 100} on '{assignment.title}'."
+    if sub.feedback:
+        n_msg += f" Feedback: {sub.feedback[:180]}"
+    create_notification(
+        db,
+        sub.user_id,
+        "grade",
+        n_title,
+        n_msg,
+        link=course_link,
+        send_email_alert=True,
+        cta_label="View Feedback",
+        commit=True,
+    )
+
     return _serialize_submission(sub)
 
 
@@ -1713,6 +1785,13 @@ def attempt_quiz(
 
     db.commit()
     db.refresh(attempt)
+
+    # Auto-issue verifiable certificate if passing this quiz finishes all requirements
+    if passed and quiz.course_id:
+        course_obj = db.query(Course).filter(Course.id == quiz.course_id).first()
+        if course_obj:
+            from certificates import issue_certificate_if_eligible
+            issue_certificate_if_eligible(db, current_user, course_obj, notify=True)
 
     attempts_used = existing_count + 1
     unlocked = bool(quiz.show_answers) and (attempts_used >= allowed)
@@ -2307,6 +2386,12 @@ def update_progress(
         enrollment.completed_at = None
 
     db.commit()
+
+    if pct == 100:
+        course_obj = db.query(Course).filter(Course.id == course_id).first()
+        if course_obj:
+            from certificates import issue_certificate_if_eligible
+            issue_certificate_if_eligible(db, current_user, course_obj, notify=True)
 
     return ProgressResponse(
         message         = "Progress updated",

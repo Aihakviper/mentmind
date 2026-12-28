@@ -13,7 +13,7 @@ from database import engine, Base, SessionLocal
 from models import User, MentorProfile, MenteeProfile
 from dependencies import get_current_user
 from security import hash_password
-import admin, auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor, sessions, messages, payments
+import admin, auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor, sessions, messages, payments, notifications, certificates
 
 
 def seed_sample_profiles():
@@ -155,7 +155,9 @@ async def lifespan(app: FastAPI):
     from mentors       import MentorshipRequest, MentorRating, MenteeRating
     from sessions      import MentorshipSession, MentorReview
     from messages      import DirectMessage
-    from payments      import Payment
+    from payments      import Payment, MentorPayoutAccount, PayoutRequest
+    from notifications import Notification
+    from certificates  import CourseCertificate
     from ai_matching   import MLMatchResult
     from ai_mentor     import ChatMessage
     Base.metadata.create_all(bind=engine)
@@ -176,6 +178,15 @@ async def lifespan(app: FastAPI):
                     ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 1,
                     ADD COLUMN IF NOT EXISTS show_answers BOOLEAN NOT NULL DEFAULT FALSE,
                     ADD COLUMN IF NOT EXISTS extra_attempts_by_user JSON NOT NULL DEFAULT '{}'::json;
+            """))
+            conn.execute(text("""
+                ALTER TABLE mentor_profiles
+                    ADD COLUMN IF NOT EXISTS session_fee_ngn INTEGER NOT NULL DEFAULT 0;
+            """))
+            conn.execute(text("""
+                ALTER TABLE mentorship_sessions
+                    ADD COLUMN IF NOT EXISTS fee_ngn INTEGER NOT NULL DEFAULT 0,
+                    ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'free';
             """))
     if config('SEED_SAMPLE_DATA', default=False, cast=bool):
         seed_sample_profiles()
@@ -234,6 +245,8 @@ app.include_router(ai_mentor.router,      prefix="/api")
 app.include_router(sessions.router,       prefix="/api")
 app.include_router(messages.router,       prefix="/api")
 app.include_router(payments.router,       prefix="/api")
+app.include_router(notifications.router,  prefix="/api")
+app.include_router(certificates.router,   prefix="/api")
 
 
 @app.get("/", tags=["Health"])
@@ -255,6 +268,8 @@ def root():
             "sessions":      "/api/sessions",
             "messages":      "/api/messages",
             "payments":      "/api/payments",
+            "notifications": "/api/notifications",
+            "certificates":  "/api/certificates",
         }
     }
 

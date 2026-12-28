@@ -227,7 +227,11 @@
 </div>
 
 <!-- Right panel -->
-<div class="right-panel" id="rightPanel"><div class="panel-title" id="panelTitle">Workspace Context</div>
+<div class="right-panel" id="rightPanel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:1rem;">
+        <div class="panel-title" id="panelTitle" style="margin-bottom:0;">Workspace Context</div>
+        <button type="button" onclick="toggleContextPanel()" aria-label="Close context panel" style="border:1px solid #cbd5e1;background:#ffffff;color:#334155;border-radius:6px;padding:3px 9px;font-size:0.8rem;font-weight:600;cursor:pointer;">Close</button>
+    </div>
     <div id="rightPanelDynamic">
         <div style="font-size:0.86rem;color:#64748b;">Loading workspace context...</div>
     </div>
@@ -269,7 +273,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function toggleContextPanel() {
-    document.body.classList.toggle('mm-panel-hidden');
+    if (window.innerWidth <= 1100) {
+        document.body.classList.toggle('mm-mobile-context-open');
+    } else {
+        document.body.classList.toggle('mm-panel-hidden');
+    }
 }
 
 function goDashboard(event) {
@@ -556,33 +564,6 @@ async function endSession() {
 function logout() {
     localStorage.clear();
     window.location.href = 'login.html';
-}
-
-async function loadHistory() {
-    try {
-        const r = await fetch(`${API}/ai-mentor/history`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (r.status === 401) { localStorage.clear(); window.location.href = 'login.html'; return; }
-
-        const messages = r.ok ? await r.json() : [];
-        const wrap = document.getElementById('messagesWrap');
-        wrap.innerHTML = '';
-
-        if (messages.length === 0) {
-            appendMessage({
-                role:     'assistant',
-                content:  `Hello ${user.full_name?.split(' ')[0] || 'there'}! I've analysed your recent progress on MentMinds. I'm your AI Mentor — ready to help with career advice, learning paths, mentor connections and more.\n\nHow can I assist you today?`,
-                time_ago: 'just now',
-            });
-        } else {
-            messages.forEach(m => appendMessage(m));
-        }
-        scrollToBottom();
-    } catch {
-        document.getElementById('messagesWrap').innerHTML =
-            '<div class="loading-state"><p style="color:var(--error)">Failed to load. Is the backend running?</p></div>';
-    }
 }
 </script>
     <script src="js/nav.js"></script>

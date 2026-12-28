@@ -11,10 +11,12 @@ import html as html_lib
 import json
 import logging
 import smtplib
+import threading
 import urllib.error
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from typing import Optional
 
 from decouple import config
 
@@ -197,3 +199,80 @@ def send_password_reset_email(to_email: str, full_name: str, token: str) -> bool
     </div>
     """
     return send_email(to_email, "Reset your MentMinds password", html)
+
+
+def _has_configured_provider(cfg: dict) -> bool:
+    return bool(
+        cfg["brevo_api_key"]
+        or cfg["resend_api_key"]
+        or (cfg["smtp_user"] and cfg["smtp_password"])
+    )
+
+
+def send_notification_email(
+    to_email: str,
+    full_name: str,
+    title: str,
+    message: str,
+    cta_path: Optional[str] = None,
+    cta_label: str = "Open MentMinds",
+) -> bool:
+    """Send a concise transactional alert email using MentMinds brand styling."""
+    cfg = _email_settings()
+    if not _has_configured_provider(cfg):
+        return False
+
+    safe_name = html_lib.escape(full_name or "there")
+    safe_title = html_lib.escape(title or "MentMinds Notification")
+    safe_message = html_lib.escape(message or "").replace("\n", "<br>")
+    safe_label = html_lib.escape(cta_label or "Open MentMinds")
+
+    cta_html = ""
+    if cta_path:
+        target_url = (
+            cta_path
+            if cta_path.startswith(("http://", "https://"))
+            else f"{cfg['frontend_url']}/{cta_path.lstrip('/')}"
+        )
+        safe_url = html_lib.escape(target_url, quote=True)
+        cta_html = (
+            f'<a href="{safe_url}" '
+            'style="display: inline-block; background: #035082; color: #ffffff; '
+            'padding: 12px 22px; border-radius: 8px; text-decoration: none; '
+            f'font-weight: 600; margin: 18px 0;">{safe_label}</a>'
+        )
+
+    html = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; color: #0f172a; padding: 28px; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <div style="font-size: 13px; font-weight: 700; color: #035082; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px;">MentMinds</div>
+        <h2 style="color: #0f172a; margin: 0 0 12px; font-size: 20px;">{safe_title}</h2>
+        <p style="color: #334155; margin: 0 0 10px;">Hi {safe_name},</p>
+        <p style="color: #334155; line-height: 1.6; margin: 0 0 12px;">{safe_message}</p>
+        {cta_html}
+        <p style="color: #64748b; font-size: 12px; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            You received this update from MentMinds based on your account activity.
+        </p>
+    </div>
+    """
+    return send_email(to_email, f"MentMinds: {title}", html)
+
+
+def send_notification_email_async(
+    to_email: str,
+    full_name: str,
+    title: str,
+    message: str,
+    cta_path: Optional[str] = None,
+    cta_label: str = "Open MentMinds",
+) -> None:
+    """Dispatch notification email in a background daemon thread when a provider is configured."""
+    cfg = _email_settings()
+    if not _has_configured_provider(cfg):
+        return
+
+    t = threading.Thread(
+        target=send_notification_email,
+        args=(to_email, full_name, title, message, cta_path, cta_label),
+        daemon=True,
+    )
+    t.start()

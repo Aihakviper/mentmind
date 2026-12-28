@@ -63,7 +63,7 @@
                        text-transform:uppercase;letter-spacing:.05em;font-size:.8rem}
 
         /* ── Course grid ── */
-        .courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.25rem;margin-bottom:2.5rem}
+        .courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:1.25rem;margin-bottom:2.5rem}
 
         .course-card{background:var(--bg-light);border-radius:14px;overflow:hidden;
                      border:1px solid var(--border);cursor:pointer;transition:all .25s}
@@ -123,6 +123,14 @@
         .toast.show{transform:translateY(0);opacity:1}
         .toast.success{background:var(--success);color:#fff}
         .toast.error{background:#ef4444;color:#fff}
+
+        @media (max-width: 768px) {
+            .page-header { flex-direction: column; align-items: stretch; gap: 12px; }
+            .search-bar { width: 100%; }
+            .filters { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+            .filter-btn, select.level-filter { flex-shrink: 0; }
+            .toast { left: 14px; right: 14px; bottom: 14px; text-align: center; }
+        }
     </style>
     <script src="js/config.js"></script>
     <link rel="stylesheet" href="css/theme.css">
@@ -167,16 +175,22 @@
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Live / Paid</div><div id="kpiLive" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div><span id="kpiPaid" style="display:none;">0</span></div>
         </div>
 
-        <!-- Studio Switcher Tabs: Classes vs Gradebook & Assessments -->
+        <!-- Studio Switcher Tabs: Classes vs Gradebook vs Earnings & Payouts -->
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
             <button type="button" id="studioTabClasses" onclick="switchStudioView('classes')" style="background:#035082;color:#ffffff;border:1px solid #035082;border-radius:8px;padding:7px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">My Classes</button>
             <button type="button" id="studioTabGradebook" onclick="switchStudioView('gradebook')" style="background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:7px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">Gradebook, Quizzes &amp; Assignments</button>
+            <button type="button" id="studioTabPayouts" onclick="switchStudioView('payouts')" style="background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:7px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">Earnings &amp; Payouts</button>
             <a href="mentor_dashboard.html#quizForm" style="margin-left:auto;background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:8px;padding:7px 12px;font-size:0.82rem;font-weight:600;text-decoration:none;">+ New Quiz / Assignment</a>
         </div>
 
         <!-- Studio Gradebook View (hidden by default) -->
         <div id="studioGradebookPanel" style="display:none;margin-bottom:18px;">
             <div id="studioGradebookBody" style="color:#64748b;font-size:0.88rem;">Loading assignments, quizzes, and attendance...</div>
+        </div>
+
+        <!-- Studio Earnings & Payouts View (hidden by default) -->
+        <div id="studioPayoutsPanel" style="display:none;margin-bottom:18px;">
+            <div id="studioPayoutsBody" style="color:#64748b;font-size:0.88rem;">Loading earnings balance and payout requests...</div>
         </div>
 
         <form id="studioClassForm" style="display:none;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px;">
@@ -230,7 +244,7 @@
             <!-- Starter Course PDF / Study Material Attachment -->
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;">
                 <div style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-bottom:8px;">Attach Study Material / PDF / Slides (Optional — you can also add more inside the class)</div>
-                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+                <div class="mm-grid-3" style="margin-bottom:8px;">
                     <input id="stMatTitle" placeholder="Resource title (e.g. Course Syllabus PDF)" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
                     <select id="stMatType" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
                         <option value="pdf">PDF</option>
@@ -808,31 +822,148 @@ let studioOverview = null;
 
 function switchStudioView(view) {
     const isGb = view === 'gradebook';
-    const tabC = document.getElementById('studioTabClasses');
-    const tabG = document.getElementById('studioTabGradebook');
+    const isPay = view === 'payouts';
+    const isCls = !isGb && !isPay;
+
+    const tabs = [
+        { el: document.getElementById('studioTabClasses'), active: isCls },
+        { el: document.getElementById('studioTabGradebook'), active: isGb },
+        { el: document.getElementById('studioTabPayouts'), active: isPay },
+    ];
+    tabs.forEach(({ el, active }) => {
+        if (!el) return;
+        el.style.background = active ? '#035082' : '#ffffff';
+        el.style.color = active ? '#ffffff' : '#334155';
+        el.style.borderColor = active ? '#035082' : '#cbd5e1';
+    });
+
     const gbPanel = document.getElementById('studioGradebookPanel');
+    const payPanel = document.getElementById('studioPayoutsPanel');
     const filtersEl = document.querySelector('.filters');
     const allLabel = document.getElementById('allLabel');
     const grid = document.getElementById('allCoursesGrid');
     const empty = document.getElementById('emptyState');
 
-    if (tabC) {
-        tabC.style.background = isGb ? '#ffffff' : '#035082';
-        tabC.style.color = isGb ? '#334155' : '#ffffff';
-        tabC.style.borderColor = isGb ? '#cbd5e1' : '#035082';
-    }
-    if (tabG) {
-        tabG.style.background = isGb ? '#035082' : '#ffffff';
-        tabG.style.color = isGb ? '#ffffff' : '#334155';
-        tabG.style.borderColor = isGb ? '#035082' : '#cbd5e1';
-    }
     if (gbPanel) gbPanel.style.display = isGb ? 'block' : 'none';
-    if (filtersEl) filtersEl.style.display = isGb ? 'none' : '';
-    if (allLabel) allLabel.style.display = isGb ? 'none' : '';
-    if (grid) grid.style.display = isGb ? 'none' : (allCourses.length ? 'grid' : 'none');
-    if (empty && isGb) empty.style.display = 'none';
+    if (payPanel) payPanel.style.display = isPay ? 'block' : 'none';
+    if (filtersEl) filtersEl.style.display = isCls ? '' : 'none';
+    if (allLabel) allLabel.style.display = isCls ? '' : 'none';
+    if (grid) grid.style.display = isCls ? (allCourses.length ? 'grid' : 'none') : 'none';
+    if (empty && !isCls) empty.style.display = 'none';
 
     if (isGb) loadMentorOverview();
+    if (isPay) loadMentorPayoutsPanel();
+}
+
+async function loadMentorPayoutsPanel() {
+    const body = document.getElementById('studioPayoutsBody');
+    if (!body) return;
+    body.innerHTML = '<div style="color:#64748b;font-size:0.86rem;">Loading earnings and payout details...</div>';
+    try {
+        const res = await fetch(`${API}/payments/payouts/me`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+        });
+        if (!res.ok) throw new Error('Could not load payouts.');
+        const data = await res.json();
+        const acct = data.payout_account || {};
+        const payouts = data.payouts || [];
+        const avail = Number(data.available_balance_ngn || 0);
+        const minPayout = Number(data.min_payout_ngn || 1000);
+
+        const rowsHtml = payouts.length ? payouts.map(p => {
+            const pillBg = p.status === 'paid' ? '#dcfce7' : (p.status === 'rejected' ? '#fee2e2' : '#fef3c7');
+            const pillFg = p.status === 'paid' ? '#166534' : (p.status === 'rejected' ? '#991b1b' : '#92400e');
+            return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#ffffff;margin-bottom:8px;font-size:0.84rem;">
+                    <div>
+                        <strong style="color:#0f172a;">₦${Number(p.amount_ngn).toLocaleString()}</strong>
+                        <span style="color:#64748b;"> · ${escCls(p.bank_name)} (${escCls(p.account_number)}) · ${escCls(p.account_name)}</span>
+                        <div style="font-size:0.76rem;color:#64748b;margin-top:2px;">Requested ${p.created_at ? new Date(p.created_at).toLocaleString() : ''}${p.reference ? ` · Ref: ${escCls(p.reference)}` : ''}${p.admin_note ? ` · ${escCls(p.admin_note)}` : ''}</div>
+                    </div>
+                    <span style="padding:3px 9px;border-radius:999px;font-size:0.74rem;font-weight:700;text-transform:capitalize;background:${pillBg};color:${pillFg};">${escCls(p.status)}</span>
+                </div>
+            `;
+        }).join('') : '<div style="color:#64748b;font-size:0.84rem;background:#ffffff;border:1px solid #e2e8f0;border-radius:9px;padding:12px;">No payout requests yet.</div>';
+
+        body.innerHTML = `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;">
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;"><div style="font-size:0.74rem;text-transform:uppercase;color:#64748b;">Net Earnings (90%)</div><div style="font-size:1.3rem;font-weight:700;color:#0f172a;">₦${Number(data.net_earnings_ngn || 0).toLocaleString()}</div></div>
+                <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px;"><div style="font-size:0.74rem;text-transform:uppercase;color:#166534;">Available Balance</div><div style="font-size:1.3rem;font-weight:700;color:#15803d;">₦${avail.toLocaleString()}</div></div>
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;"><div style="font-size:0.74rem;text-transform:uppercase;color:#64748b;">Pending Payouts</div><div style="font-size:1.3rem;font-weight:700;color:#b45309;">₦${Number(data.pending_payout_ngn || 0).toLocaleString()}</div></div>
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;"><div style="font-size:0.74rem;text-transform:uppercase;color:#64748b;">Total Paid Out</div><div style="font-size:1.3rem;font-weight:700;color:#035082;">₦${Number(data.paid_out_ngn || 0).toLocaleString()}</div></div>
+            </div>
+
+            <div class="mm-grid-2" style="gap:14px;margin-bottom:16px;">
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                    <h3 style="margin:0 0 10px;font-size:0.95rem;color:#0f172a;">Nigerian Bank Account for Payouts</h3>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <input id="poBankName" value="${escCls(acct.bank_name || '')}" placeholder="Bank name (e.g. GTBank, Access Bank, Kuda, OPay)" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                        <input id="poAcctNum" value="${escCls(acct.account_number || '')}" placeholder="10-digit NUBAN account number" maxlength="15" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                        <input id="poAcctName" value="${escCls(acct.account_name || '')}" placeholder="Account holder full name" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                        <button type="button" onclick="savePayoutAccount()" style="align-self:flex-start;background:#035082;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">Save Bank Details</button>
+                    </div>
+                </div>
+
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                    <h3 style="margin:0 0 6px;font-size:0.95rem;color:#0f172a;">Request Payout</h3>
+                    <p style="margin:0 0 10px;font-size:0.8rem;color:#64748b;">Minimum withdrawal is ₦${minPayout.toLocaleString()}. Payouts are reviewed and settled by MentMinds Admin.</p>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <input id="poAmount" type="number" min="${minPayout}" max="${Math.max(avail, minPayout)}" value="${avail >= minPayout ? avail : ''}" placeholder="Amount in NGN (e.g. 5000)" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;">
+                        <button type="button" onclick="submitPayoutRequest()" ${avail < minPayout ? 'disabled' : ''} style="align-self:flex-start;background:#15803d;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;${avail < minPayout ? 'opacity:0.5;cursor:not-allowed;' : ''}">Request Withdrawal</button>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="font-size:0.95rem;color:#0f172a;margin:0 0 10px;">Payout History (${payouts.length})</h3>
+            ${rowsHtml}
+        `;
+    } catch {
+        body.innerHTML = '<div style="color:#b91c1c;font-size:0.86rem;">Failed to load payout details.</div>';
+    }
+}
+
+async function savePayoutAccount() {
+    const bank_name = document.getElementById('poBankName')?.value.trim();
+    const account_number = document.getElementById('poAcctNum')?.value.trim();
+    const account_name = document.getElementById('poAcctName')?.value.trim();
+    if (!bank_name || !account_number || !account_name) {
+        showToast('Please fill bank name, account number, and account name', 'error');
+        return;
+    }
+    const res = await fetch(`${API}/payments/payout-account`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bank_name, account_number, account_name }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+        const msg = typeof data?.detail === 'string' ? data.detail : (Array.isArray(data?.detail) ? data.detail.map(i => i.msg).join('. ') : 'Could not save bank details');
+        showToast(msg, 'error');
+        return;
+    }
+    showToast('Bank details saved!', 'success');
+    await loadMentorPayoutsPanel();
+}
+
+async function submitPayoutRequest() {
+    const amount_ngn = Number(document.getElementById('poAmount')?.value || 0);
+    if (!amount_ngn || amount_ngn < 1000) {
+        showToast('Minimum payout amount is ₦1,000', 'error');
+        return;
+    }
+    const res = await fetch(`${API}/payments/payouts`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount_ngn }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+        const msg = typeof data?.detail === 'string' ? data.detail : (Array.isArray(data?.detail) ? data.detail.map(i => i.msg).join('. ') : 'Could not request payout');
+        showToast(msg, 'error');
+        return;
+    }
+    showToast('Payout request submitted to MentMinds Admin!', 'success');
+    await Promise.all([loadMentorPayoutsPanel(), loadMentorEarnings()]);
 }
 
 async function loadMentorOverview() {

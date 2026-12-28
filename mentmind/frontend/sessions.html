@@ -327,8 +327,12 @@
                         </div>
                     `;
                 } else if (!isMentor && (s.status === 'requested' || s.status === 'confirmed')) {
+                    const payBtn = (s.fee_ngn > 0 && s.payment_status !== 'paid')
+                        ? `<button type="button" class="btn-primary" onclick="payForSession(${s.id})">Pay ₦${Number(s.fee_ngn).toLocaleString()} with Paystack</button>`
+                        : '';
                     controls = `
                         <div class="action-row">
+                            ${payBtn}
                             ${s.meeting_link ? `<a class="btn-primary" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Join Session</a>` : ''}
                             <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Cancel</button>
                         </div>
@@ -369,6 +373,12 @@
                     controls = `<div class="session-meta" style="margin-top:10px;">Rated <strong>${s.review.rating}/5</strong>${s.review.feedback ? ' — "' + esc(s.review.feedback) + '"' : ''}</div>`;
                 }
 
+                const feeBadge = s.fee_ngn > 0
+                    ? (s.payment_status === 'paid'
+                        ? `<span class="pill pill-completed">Paid ₦${Number(s.fee_ngn).toLocaleString()}</span>`
+                        : `<span class="pill pill-requested">₦${Number(s.fee_ngn).toLocaleString()} · Unpaid</span>`)
+                    : '';
+
                 return `
                     <article class="session-item">
                         <div class="session-top">
@@ -376,7 +386,10 @@
                                 <div class="session-title">${esc(s.topic)}</div>
                                 <div class="session-meta">${counterpart} | ${esc(when)} | ${s.duration_minutes} min | ${esc(s.meeting_channel.replace('_', ' '))}</div>
                             </div>
-                            <span class="pill pill-${esc(s.status)}">${esc(s.status)}</span>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                ${feeBadge}
+                                <span class="pill pill-${esc(s.status)}">${esc(s.status)}</span>
+                            </div>
                         </div>
                         ${s.notes ? `<p style="margin:6px 0 0;font-size:0.88rem;color:#334155;">${esc(s.notes)}</p>` : ''}
                         ${s.mentor_notes ? `<p style="margin:6px 0 0;font-size:0.86rem;color:#0369a1;">Mentor note: ${esc(s.mentor_notes)}</p>` : ''}
@@ -498,7 +511,44 @@
             });
         });
 
+        async function payForSession(sessionId) {
+            try {
+                const res = await fetch(`${API_URL}/payments/initialize`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({
+                        item_type: 'session',
+                        item_id: sessionId,
+                        callback_url: `${window.location.origin}/sessions.html`,
+                    }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not start Paystack checkout.'));
+                if (data?.authorization_url) window.location.href = data.authorization_url;
+            } catch (err) {
+                showBanner('error', err.message || 'Could not start payment.');
+            }
+        }
+
+        async function verifySessionPaymentFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const ref = params.get('payment_ref') || params.get('reference') || params.get('trxref');
+            if (!ref) return;
+            try {
+                const res = await fetch(`${API_URL}/payments/verify/${encodeURIComponent(ref)}`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data?.status === 'paid') {
+                    showBanner('success', 'Session payment verified! Your mentor has been notified.');
+                    window.history.replaceState({}, '', window.location.pathname);
+                }
+            } catch {}
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
+            await verifySessionPaymentFromUrl();
             await loadAcceptedMentors();
             await loadSessions();
         });

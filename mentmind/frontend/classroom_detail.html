@@ -103,7 +103,7 @@
         .about-title{font-size:1.05rem;font-weight:600;margin-bottom:.5rem}
         .about-text{color:#475569;line-height:1.65;font-size:.9rem;margin-bottom:1.25rem}
 
-        .action-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+        .action-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));
                       gap:1rem;align-items:start;min-width:0}
         .action-card{background:var(--bg-card);border:1px solid var(--border);
                      border-radius:10px;padding:1rem;display:flex;flex-direction:column;
@@ -271,16 +271,36 @@
             .right-panel{
                 position:fixed;top:var(--topbar-h);right:0;bottom:0;
                 width:min(380px,100vw);height:calc(100vh - var(--topbar-h));
-                max-height:calc(100vh - var(--topbar-h));
-                z-index:160;box-shadow:-8px 0 24px rgba(15,23,42,.18);
+                height:calc(100dvh - var(--topbar-h));
+                max-height:calc(100dvh - var(--topbar-h));
+                z-index:195;box-shadow:-8px 0 24px rgba(15,23,42,.18);
                 display:none;
             }
             .layout.tutor-drawer-open .right-panel{display:flex}
         }
         @media(max-width:960px){
-            .topbar{top:52px;padding:.65rem 1rem}
-            .content-area{padding:1rem}
-            .right-panel{top:52px;height:calc(100vh - 52px);max-height:calc(100vh - 52px)}
+            .topbar{top:52px;padding:.6rem .85rem;gap:.55rem;flex-wrap:wrap}
+            .topbar-left{flex:1 1 200px;min-width:0;gap:.5rem}
+            .topbar-actions{margin-left:auto;gap:.45rem}
+            .content-area{padding:.85rem .85rem 1.75rem}
+            .right-panel{
+                top:52px;width:100vw;max-width:420px;
+                height:calc(100vh - 52px);height:calc(100dvh - 52px);
+                max-height:calc(100dvh - 52px);
+            }
+            .tutor-footer{padding:.65rem .8rem calc(.75rem + env(safe-area-inset-bottom,0px))}
+        }
+        @media(max-width:640px){
+            .topbar{padding:.55rem .75rem}
+            .breadcrumb a,.breadcrumb span:first-of-type{display:none}
+            .breadcrumb span#breadcrumbCourse{display:inline;font-size:.86rem}
+            .back-link{padding:.3rem .55rem;font-size:.78rem}
+            .status-badge{padding:.25rem .6rem;font-size:.72rem}
+            .tutor-toggle-btn{padding:.32rem .65rem;font-size:.76rem}
+            .tab{padding:.58rem .75rem;font-size:.82rem}
+            .gb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .dl-item{flex-wrap:wrap}
+            .dl-link{width:100%;text-align:center}
         }
     </style>
     <script src="js/config.js"></script>
@@ -328,6 +348,15 @@
                 <span id="liveBannerDetails">Scheduled live class</span>
             </div>
             <a class="live-join-btn" id="liveJoinBtn" href="#" target="_blank" rel="noopener" style="display:none">Join Live Session</a>
+        </div>
+
+        <!-- Verifiable Course Completion Certificate Banner -->
+        <div class="live-banner" id="certificateBanner" style="background:#f0fdf4;border-color:#86efac;">
+            <div class="live-banner-meta" style="color:#14532d;">
+                <strong id="certBannerTitle">Course Certificate</strong>
+                <span id="certBannerDetails">Complete all modules and pass course quizzes to earn a verifiable certificate.</span>
+            </div>
+            <div id="certBannerAction"></div>
         </div>
 
         <!-- Video player -->
@@ -392,7 +421,7 @@
         <div class="tab-content" id="tab-transcript">
             <div id="mentorModuleAddBox" style="display:none;margin-bottom:1rem;background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;">
                 <div style="font-weight:700;font-size:.9rem;margin-bottom:.6rem;color:var(--text);">Add Video / Lesson Module</div>
-                <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px;">
+                <div class="mm-grid-2" style="margin-bottom:8px;">
                     <input id="newModTitle" class="cw-input" placeholder="Module title * (e.g. Week 1: Python Basics)">
                     <input id="newModMins" type="number" min="0" class="cw-input" placeholder="Duration (mins)" value="20">
                 </div>
@@ -411,7 +440,7 @@
         <div class="tab-content" id="tab-materials">
             <div id="mentorMaterialAddBox" style="display:none;margin-bottom:1rem;background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;">
                 <div style="font-weight:700;font-size:.9rem;margin-bottom:.6rem;color:var(--text);">Upload PDF, Slides, or Study Material to This Class</div>
-                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+                <div class="mm-grid-3" style="margin-bottom:8px;">
                     <input id="newMatTitle" class="cw-input" placeholder="Material title * (e.g. Week 1 Slides PDF)">
                     <select id="newMatType" class="cw-select">
                         <option value="pdf">PDF</option>
@@ -663,6 +692,7 @@ async function loadCourse() {
         updateWelcomeMessage();
         const tasks = [loadClasswork(), loadCourseMaterials(), loadDiscussions(), loadCourseReviews()];
         if (isStaffRole) tasks.push(loadMentorGradebook());
+        else if (course.is_enrolled) tasks.push(loadCourseCertificate());
         await Promise.all(tasks);
 
         document.getElementById('loadingState').style.display  = 'none';
@@ -1645,7 +1675,10 @@ async function completeLesson() {
             badge.textContent = data.course_progress === 100
                 ? ' Completed'
                 : `${data.course_progress}% Complete`;
-            if (data.course_progress === 100) badge.classList.add('completed');
+            if (data.course_progress === 100) {
+                badge.classList.add('completed');
+                loadCourseCertificate();
+            }
 
             appendMessage('ai',
                 `Great job completing "${currentModule.title}"!  ` +
@@ -2185,6 +2218,54 @@ async function sendMessage() {
         if (box) box.scrollTop = box.scrollHeight;
         btn.disabled = false;
         input.focus();
+    }
+}
+async function loadCourseCertificate() {
+    if (isStaffRole) return;
+    const banner = document.getElementById('certificateBanner');
+    if (!banner) return;
+    try {
+        const res = await fetch(`${API}/certificates/course/${courseId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const titleEl = document.getElementById('certBannerTitle');
+        const detailsEl = document.getElementById('certBannerDetails');
+        const actionEl = document.getElementById('certBannerAction');
+
+        if (data.earned && data.certificate) {
+            const code = data.certificate.certificate_code;
+            titleEl.textContent = `Certificate Earned · ${code}`;
+            detailsEl.textContent = 'Your verifiable MentMinds credential is ready to print, download as PDF, or share on LinkedIn.';
+            actionEl.innerHTML = `<a class="live-join-btn" href="verify.html?code=${encodeURIComponent(code)}" target="_blank" rel="noopener">View Certificate</a>`;
+            banner.classList.add('visible');
+        } else if (data.eligible) {
+            titleEl.textContent = 'Course Completed — Claim Your Certificate';
+            detailsEl.textContent = 'You met all module and quiz requirements for this course.';
+            actionEl.innerHTML = `<button type="button" class="live-join-btn" onclick="claimCourseCertificate()">Claim Certificate</button>`;
+            banner.classList.add('visible');
+        } else {
+            banner.classList.remove('visible');
+        }
+    } catch {}
+}
+
+async function claimCourseCertificate() {
+    try {
+        const res = await fetch(`${API}/certificates/course/${courseId}/claim`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            showClassworkFeedback('error', formatApiError(data, 'Could not claim certificate yet.'));
+            return;
+        }
+        showClassworkFeedback('success', `Certificate issued (${data.certificate_code})!`);
+        await loadCourseCertificate();
+    } catch {
+        showClassworkFeedback('error', 'Network error claiming certificate.');
     }
 }
 </script>

@@ -152,6 +152,7 @@ class MentorProfileResponse(BaseModel):
     availability_hours: int = 10
     languages: List[str] = []
     timezone: Optional[str] = None
+    session_fee_ngn: int = 0
     verification_status: str = "pending"
     rating: float = 0.0
     total_mentees: int = 0
@@ -250,6 +251,7 @@ class UpdateFullProfileRequest(UpdateProfileRequest):
     availability: Optional[str] = None
     languages: Optional[List[str]] = None
     timezone: Optional[str] = None
+    session_fee_ngn: Optional[int] = None
 
     # Partner fields
     organization_name: Optional[str] = None
@@ -303,4 +305,13 @@ class UpdateFullProfileRequest(UpdateProfileRequest):
             return v
         if v < 0 or v > 60:
             raise ValueError("years_of_experience must be between 0 and 60")
+        return v
+
+    @field_validator("session_fee_ngn")
+    @classmethod
+    def validate_session_fee(cls, v):
+        if v is None:
+            return v
+        if v < 0 or v > 5000000:
+            raise ValueError("session_fee_ngn must be between 0 and 5,000,000 NGN")
         return v

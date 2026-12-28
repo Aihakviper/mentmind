@@ -95,6 +95,7 @@ class MentorProfile(Base):
     availability        = Column(String(255), nullable=True)
     languages           = Column(ARRAY(String), default=list)
     timezone            = Column(String(50), nullable=True)
+    session_fee_ngn     = Column(Integer, default=0, nullable=False)
 
     created_at  = Column(DateTime(timezone=True), server_default=func.now())
     updated_at  = Column(DateTime(timezone=True), onupdate=func.now())

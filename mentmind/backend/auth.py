@@ -415,6 +415,7 @@ def update_full_profile(
         for field in (
             "current_position", "company", "industry", "years_of_experience",
             "mentorship_style", "availability", "availability_hours", "timezone",
+            "session_fee_ngn",
         ):
             if field in data:
                 setattr(profile, field, data[field])

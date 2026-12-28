@@ -20,6 +20,7 @@
         admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
         logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+        bell: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
         collapse: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
     };
 
@@ -151,12 +152,37 @@
                 <img src="src/images/header-logo.svg" alt="MentMinds">
                 <span>MentMinds</span>
             </a>
-            <button type="button" class="mm-menu-btn" aria-label="Toggle navigation">${ICONS.menu}</button>
+            <div class="mm-mobile-bar-actions">
+                <button type="button" class="mm-notif-btn" id="mmMobileNotifBtn" aria-label="Notifications" title="Notifications">
+                    ${ICONS.bell}
+                    <span class="mm-notif-dot" style="display:none;">0</span>
+                </button>
+                <button type="button" class="mm-menu-btn" aria-label="Toggle navigation">${ICONS.menu}</button>
+            </div>
         `;
 
         // Backdrop
         const backdrop = document.createElement('div');
         backdrop.className = 'mm-backdrop';
+
+        // Notification popover
+        const notifPopover = document.createElement('div');
+        notifPopover.className = 'mm-notif-popover';
+        notifPopover.id = 'mmNotifPopover';
+        notifPopover.setAttribute('role', 'dialog');
+        notifPopover.setAttribute('aria-label', 'Notifications');
+        notifPopover.innerHTML = `
+            <div class="mm-notif-head">
+                <strong>Notifications</strong>
+                <div class="mm-notif-head-actions">
+                    <button type="button" class="mm-notif-markall" id="mmNotifMarkAll">Mark all read</button>
+                    <button type="button" class="mm-notif-close" id="mmNotifClose" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div class="mm-notif-list" id="mmNotifList">
+                <div class="mm-notif-empty">Loading notifications...</div>
+            </div>
+        `;
 
         // Sidebar
         const aside = document.createElement('aside');
@@ -168,7 +194,13 @@
                     <img src="src/images/header-logo.svg" alt="MentMinds">
                     <span class="mm-brand-text">MentMinds</span>
                 </a>
-                <button type="button" class="mm-collapse-btn" aria-label="Toggle sidebar" title="Collapse sidebar">${ICONS.collapse}</button>
+                <div class="mm-brand-actions">
+                    <button type="button" class="mm-notif-btn" id="mmDesktopNotifBtn" aria-label="Notifications" title="Notifications">
+                        ${ICONS.bell}
+                        <span class="mm-notif-dot" style="display:none;">0</span>
+                    </button>
+                    <button type="button" class="mm-collapse-btn" aria-label="Toggle sidebar" title="Collapse sidebar">${ICONS.collapse}</button>
+                </div>
             </div>
             <div class="mm-nav-group">
                 <div class="mm-nav-label">Workspace</div>
@@ -186,6 +218,7 @@
             </div>
         `;
 
+        document.body.prepend(notifPopover);
         document.body.prepend(aside);
         document.body.prepend(backdrop);
         document.body.prepend(mobileBar);
@@ -225,13 +258,102 @@
             mountEmailVerificationBanner(user);
         }
 
-        // Load live unread/pending counts into sidebar nav pills
+        // Load live unread/pending counts into sidebar nav pills & notification bell
         if (localStorage.getItem('accessToken')) {
             loadLiveNavBadges(aside, role);
+            wireNotificationCenter(notifPopover);
         }
 
         // Keep existing page logout() calls consistent if not already defined
         window.mmSignOut = signOut;
+    }
+
+    function updateNotifBadges(count) {
+        document.querySelectorAll('.mm-notif-dot').forEach(dot => {
+            if (count && count > 0) {
+                dot.textContent = count > 99 ? '99+' : String(count);
+                dot.style.display = 'inline-flex';
+            } else {
+                dot.style.display = 'none';
+            }
+        });
+    }
+
+    function timeAgoShort(isoStr) {
+        if (!isoStr) return '';
+        const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+        if (diffSec < 60) return 'just now';
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+        if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+        return `${Math.floor(diffSec / 86400)}d ago`;
+    }
+
+    function wireNotificationCenter(popover) {
+        const api = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        async function fetchNotifications() {
+            const listEl = popover.querySelector('#mmNotifList');
+            try {
+                const res = await fetch(`${api}/notifications?limit=25`, { headers });
+                if (!res.ok) throw new Error('Failed');
+                const data = await res.json();
+                updateNotifBadges(data.unread_count || 0);
+                const items = data.notifications || [];
+                if (!items.length) {
+                    listEl.innerHTML = '<div class="mm-notif-empty">No notifications yet. Activity updates will appear here.</div>';
+                    return;
+                }
+                listEl.innerHTML = items.map(n => `
+                    <button type="button" class="mm-notif-item${n.is_read ? '' : ' unread'}" data-id="${n.id}" data-link="${escapeText(n.link || '')}">
+                        <div class="mm-notif-item-top">
+                            <span class="mm-notif-title">${escapeText(n.title)}</span>
+                            <span class="mm-notif-time">${escapeText(timeAgoShort(n.created_at))}</span>
+                        </div>
+                        <div class="mm-notif-msg">${escapeText(n.message)}</div>
+                    </button>
+                `).join('');
+
+                listEl.querySelectorAll('.mm-notif-item').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.dataset.id;
+                        const link = btn.dataset.link;
+                        if (btn.classList.contains('unread')) {
+                            btn.classList.remove('unread');
+                            await fetch(`${api}/notifications/${id}/read`, { method: 'PATCH', headers }).catch(() => {});
+                        }
+                        popover.classList.remove('open');
+                        if (link) window.location.href = link;
+                        else fetchNotifications();
+                    });
+                });
+            } catch {
+                listEl.innerHTML = '<div class="mm-notif-empty">Could not load notifications.</div>';
+            }
+        }
+
+        function togglePopover(e) {
+            e.stopPropagation();
+            const isOpen = popover.classList.toggle('open');
+            if (isOpen) fetchNotifications();
+        }
+
+        document.getElementById('mmDesktopNotifBtn')?.addEventListener('click', togglePopover);
+        document.getElementById('mmMobileNotifBtn')?.addEventListener('click', togglePopover);
+        popover.querySelector('#mmNotifClose')?.addEventListener('click', () => popover.classList.remove('open'));
+        popover.querySelector('#mmNotifMarkAll')?.addEventListener('click', async () => {
+            await fetch(`${api}/notifications/read-all`, { method: 'POST', headers }).catch(() => {});
+            updateNotifBadges(0);
+            fetchNotifications();
+        });
+        document.addEventListener('click', (e) => {
+            if (!popover.classList.contains('open')) return;
+            if (!popover.contains(e.target) && !e.target.closest('.mm-notif-btn')) {
+                popover.classList.remove('open');
+            }
+        });
     }
 
     function setNavBadge(aside, hrefPrefix, count) {
@@ -257,13 +379,17 @@
             const calls = [
                 fetch(`${api}/messages/unread-count`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
                 fetch(`${api}/sessions/me?status=requested`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+                fetch(`${api}/notifications/unread-count`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
             ];
             if (role === 'mentor') {
                 calls.push(
                     fetch(`${api}/mentors/connections/me`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null)
                 );
             }
-            const [unreadData, pendingSessions, connections] = await Promise.all(calls);
+            const [unreadData, pendingSessions, notifUnread, connections] = await Promise.all(calls);
+            if (notifUnread && typeof notifUnread.unread_count === 'number') {
+                updateNotifBadges(notifUnread.unread_count);
+            }
             if (unreadData && unreadData.unread_count > 0) {
                 setNavBadge(aside, 'messages.html', unreadData.unread_count);
             }

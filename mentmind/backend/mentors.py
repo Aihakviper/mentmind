@@ -100,6 +100,7 @@ class MentorCard(BaseModel):
     total_mentees: int
     total_sessions: int
     availability: Optional[str]
+    session_fee_ngn: int = 0
     match_score: int
     avatar_url: Optional[str]
     linkedin_url: Optional[str]
@@ -182,6 +183,7 @@ def mentor_to_card(
         total_mentees       = mentor.total_mentees or 0,
         total_sessions      = mentor.total_sessions or 0,
         availability        = mentor.availability,
+        session_fee_ngn     = int(mentor.session_fee_ngn or 0),
         match_score         = score,
         avatar_url          = mentor.user.profile_image,
         linkedin_url        = mentor.user.linkedin_url,
@@ -421,6 +423,35 @@ def update_connection_status(
 
     db.commit()
     db.refresh(req)
+
+    # Notify mentee when their request is accepted or declined
+    from notifications import create_notification
+    mentor_name = mentor.user.full_name if mentor and mentor.user else "Your mentor"
+    if new_status == "accepted":
+        create_notification(
+            db,
+            req.mentee_user_id,
+            "connection",
+            f"{mentor_name} accepted your mentorship request",
+            f"You are now connected with {mentor_name}. You can now message them or book a 1-on-1 session.",
+            link=f"sessions.html?mentor={req.mentor_id}",
+            send_email_alert=True,
+            cta_label="Book a Session",
+            commit=True,
+        )
+    else:
+        create_notification(
+            db,
+            req.mentee_user_id,
+            "connection",
+            f"Mentorship request update from {mentor_name}",
+            f"{mentor_name} is unable to take on new mentees right now. Explore other top-matched mentors on MentMinds.",
+            link="discovery.html",
+            send_email_alert=True,
+            cta_label="Browse Mentors",
+            commit=True,
+        )
+
     return serialize_connection(req)
 
 
@@ -464,6 +495,20 @@ def connect_with_mentor(
     db.add(req)
     db.commit()
     db.refresh(req)
+
+    from notifications import create_notification
+    create_notification(
+        db,
+        mentor.user_id,
+        "connection",
+        f"New mentorship request from {current_user.full_name}",
+        (intro or f"{current_user.full_name} wants to connect with you for mentorship on MentMinds."),
+        link="mentor_dashboard.html#incomingRequestsCard",
+        send_email_alert=True,
+        cta_label="Review Request",
+        commit=True,
+    )
+
     return serialize_connection(req, already_requested=False)
 
 
