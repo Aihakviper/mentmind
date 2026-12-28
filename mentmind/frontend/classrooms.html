@@ -713,7 +713,7 @@ function courseCard(c, isMyCourse) {
             <div class="course-instructor">by ${escCls(c.instructor_name || 'MentMinds Team')}</div>
             ${schedLabel ? `<div style="font-size:0.8rem;color:#0369a1;font-weight:600;margin-bottom:6px;">Scheduled: ${escCls(schedLabel)}</div>` : ''}
             <div class="course-meta"><span>${isLive ? seatsText : `${c.duration_hours}h · ${c.total_modules} modules`}</span>
-                <span>${isMentor ? seatsText : ''}</span>
+                <span>${c.review_count > 0 ? `Rating ${Number(c.avg_rating || 0).toFixed(1)}/5 (${c.review_count})` : (isMentor ? seatsText : '')}</span>
             </div>
             ${progressHtml}
             <div class="course-footer"><span style="font-size:.86rem;font-weight:700;color:${c.is_paid ? '#0284c7' : '#15803d'}">${priceLabel}</span>

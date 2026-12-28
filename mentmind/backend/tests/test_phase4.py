@@ -356,3 +356,103 @@ def test_classroom_modules_course_resources_and_discussions(client):
     assert client.delete(f"/api/classrooms/{course['id']}/modules/{m2.json()['id']}", headers=_auth(mentor_token)).status_code == 200
     assert client.get(f"/api/classrooms/{course['id']}", headers=_auth(mentor_token)).json()["total_modules"] == 1
 
+
+def test_direct_mentor_mentee_and_course_ratings(client, db_session):
+    from models import MentorProfile
+
+    mentor_user, mentor_token = _register_and_login(client, "rt_mentor@mentminds.com", "Dr Halima", "mentor")
+    _, other_mentor_token = _register_and_login(client, "rt_other_m@mentminds.com", "Other Coach", "mentor")
+    s1_user, s1_token = _register_and_login(client, "rt_s1@mentminds.com", "Ibrahim Musa", "mentee")
+    _, s2_token = _register_and_login(client, "rt_s2@mentminds.com", "Outsider Mentee", "mentee")
+
+    # Verify mentor so they appear in discovery
+    m_prof = db_session.query(MentorProfile).filter(MentorProfile.user_id == mentor_user["id"]).first()
+    m_prof.verification_status = "verified"
+    db_session.commit()
+    mentor_id = m_prof.id
+
+    # Create course & enroll Student 1
+    course = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={"title": "Systems Design Clinic", "category": "Engineering", "level": "intermediate"},
+    ).json()
+
+    # Outsider cannot rate mentor or course before connecting/enrolling
+    assert client.post(
+        f"/api/mentors/{mentor_id}/rate",
+        headers=_auth(s2_token),
+        json={"rating": 5, "feedback": "Unconnected"},
+    ).status_code == 403
+    assert client.post(
+        f"/api/classrooms/{course['id']}/reviews",
+        headers=_auth(s2_token),
+        json={"rating": 5, "review_text": "Not enrolled"},
+    ).status_code == 403
+
+    # Enroll Student 1 -> unlocks BOTH course rating and direct mentor rating
+    assert client.post(f"/api/classrooms/{course['id']}/enroll", headers=_auth(s1_token)).status_code == 200
+
+    # 1. Mentee rates mentor directly & updates rating
+    r_m1 = client.post(
+        f"/api/mentors/{mentor_id}/rate",
+        headers=_auth(s1_token),
+        json={"rating": 5, "feedback": "Super clear explanations!"},
+    )
+    assert r_m1.status_code == 201, r_m1.text
+    assert r_m1.json()["average_rating"] == 5.0
+
+    r_m2 = client.post(
+        f"/api/mentors/{mentor_id}/rate",
+        headers=_auth(s1_token),
+        json={"rating": 4, "feedback": "Great mentor and helpful feedback."},
+    )
+    assert r_m2.status_code == 201
+    assert r_m2.json()["average_rating"] == 4.0
+
+    reviews_resp = client.get(f"/api/mentors/{mentor_id}/reviews", headers=_auth(s1_token)).json()
+    assert reviews_resp["total_reviews"] == 1
+    assert reviews_resp["can_rate"] is True
+    assert reviews_resp["my_rating"]["rating"] == 4
+
+    # 2. Mentor rates mentee (unrelated mentor blocked; course mentor succeeds)
+    assert client.post(
+        f"/api/mentors/mentees/{s1_user['id']}/rate",
+        headers=_auth(other_mentor_token),
+        json={"rating": 5, "feedback": "Not my student"},
+    ).status_code == 403
+
+    r_s = client.post(
+        f"/api/mentors/mentees/{s1_user['id']}/rate",
+        headers=_auth(mentor_token),
+        json={"rating": 5, "feedback": "Consistent and proactive learner."},
+    )
+    assert r_s.status_code == 201, r_s.text
+    assert r_s.json()["average_rating"] == 5.0
+
+    s_ratings = client.get(f"/api/mentors/mentees/{s1_user['id']}/ratings", headers=_auth(s1_token)).json()
+    assert s_ratings["total_ratings"] == 1
+    assert s_ratings["ratings"][0]["rating"] == 5
+
+    # 3. Mentee rates course & updates rating -> reflected on course card & reviews endpoint
+    c_r1 = client.post(
+        f"/api/classrooms/{course['id']}/reviews",
+        headers=_auth(s1_token),
+        json={"rating": 5, "review_text": "Loved the practical architecture walkthroughs."},
+    )
+    assert c_r1.status_code == 201, c_r1.text
+    assert c_r1.json()["average_rating"] == 5.0
+
+    c_r2 = client.post(
+        f"/api/classrooms/{course['id']}/reviews",
+        headers=_auth(s1_token),
+        json={"rating": 4, "review_text": "Very practical; would love one more quiz."},
+    )
+    assert c_r2.status_code == 201
+    assert c_r2.json()["average_rating"] == 4.0
+
+    catalog = client.get("/api/classrooms", headers=_auth(s1_token)).json()
+    assert catalog[0]["avg_rating"] == 4.0
+    assert catalog[0]["review_count"] == 1
+
+

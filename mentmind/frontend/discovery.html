@@ -937,7 +937,8 @@
                                <a class="btn-connect" href="admin.html" style="text-decoration:none;text-align:center;">Manage / Block</a>`
                             : mentor.connection_status === 'accepted'
                             ? `<a class="btn-view" href="messages.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Message</a>
-                               <a class="btn-connect" href="sessions.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Book Session</a>`
+                               <a class="btn-connect" href="sessions.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Book</a>
+                               <button class="btn-view" onclick="viewProfile(${mentor.id})">Rate</button>`
                             : `<button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
                                <button class="btn-connect" ${mentor.connection_status ? 'disabled style="opacity:0.7;cursor:default;"' : ''} onclick="connectMentor(${mentor.id})">${mentor.connection_status === 'pending' ? 'Request Pending' : mentor.connection_status === 'declined' ? 'Declined' : 'Connect'}</button>`
                         }</div>
@@ -1129,27 +1130,76 @@
             if (!box) return;
             const token = localStorage.getItem('accessToken');
             try {
-                const res = await fetch(`${API_URL}/sessions/mentor/${mentorId}/reviews`, {
+                const res = await fetch(`${API_URL}/mentors/${mentorId}/reviews`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (!res.ok) throw new Error();
                 const data = await res.json();
                 const reviews = data.reviews || [];
-                if (!reviews.length) {
-                    box.innerHTML = '<div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.35rem;">Mentee Reviews</div><div style="font-size:0.82rem;color:#64748b;">No session reviews yet.</div>';
-                    return;
-                }
-                box.innerHTML = `
-                    <div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.5rem;">Mentee Reviews (${data.total_reviews}) — Avg ${Number(data.average_rating || 0).toFixed(1)}/5</div>
-                    ${reviews.slice(0, 3).map(rv => `
+                const myR = data.my_rating;
+
+                const rateFormHtml = data.can_rate ? `
+                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:12px;">
+                        <div style="font-size:0.84rem;font-weight:700;color:#035082;margin-bottom:6px;">${myR ? 'Update Your Mentor Rating' : 'Rate This Mentor'}</div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <select id="directMentorRating-${mentorId}" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.84rem;background:#fff;color:#0f172a;">
+                                <option value="5" ${(!myR || myR.rating === 5) ? 'selected' : ''}>5 / 5 — Excellent</option>
+                                <option value="4" ${myR?.rating === 4 ? 'selected' : ''}>4 / 5 — Very Good</option>
+                                <option value="3" ${myR?.rating === 3 ? 'selected' : ''}>3 / 5 — Good</option>
+                                <option value="2" ${myR?.rating === 2 ? 'selected' : ''}>2 / 5 — Fair</option>
+                                <option value="1" ${myR?.rating === 1 ? 'selected' : ''}>1 / 5 — Needs Improvement</option>
+                            </select>
+                            <button type="button" class="btn-connect" style="padding:7px 14px;font-size:0.82rem;" onclick="submitDirectMentorRating(${mentorId})">${myR ? 'Update Rating' : 'Submit Rating'}</button>
+                        </div>
+                        <textarea id="directMentorFb-${mentorId}" rows="2" placeholder="Share how this mentor has helped you (optional)..." style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.82rem;font-family:inherit;background:#fff;color:#0f172a;">${escDisc(myR?.feedback || '')}</textarea>
+                        <div id="directMentorRateMsg-${mentorId}" style="font-size:0.8rem;margin-top:5px;"></div>
+                    </div>
+                ` : '';
+
+                const listHtml = reviews.length
+                    ? reviews.slice(0, 5).map(rv => `
                         <div style="padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:0.82rem;">
-                            <div style="font-weight:600;color:#0f172a;">${escDisc(rv.mentee_name)} — ${rv.rating}/5</div>
+                            <div style="font-weight:600;color:#0f172a;">${escDisc(rv.mentee_name)} — ${rv.rating}/5 <span style="font-weight:400;color:#64748b;">(${rv.source === 'session' ? '1-on-1 Session' : 'Mentorship'})</span></div>
                             ${rv.feedback ? `<div style="color:#475569;margin-top:2px;">${escDisc(rv.feedback)}</div>` : ''}
                         </div>
-                    `).join('')}
+                    `).join('')
+                    : '<div style="font-size:0.82rem;color:#64748b;">No mentor reviews yet.</div>';
+
+                box.innerHTML = `
+                    ${rateFormHtml}
+                    <div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.5rem;">Mentee Reviews (${data.total_reviews || 0}) — Avg ${Number(data.average_rating || 0).toFixed(1)}/5</div>
+                    ${listHtml}
                 `;
             } catch {
                 box.innerHTML = '';
+            }
+        }
+
+        async function submitDirectMentorRating(mentorId) {
+            const rating = Number(document.getElementById(`directMentorRating-${mentorId}`)?.value || 5);
+            const feedback = document.getElementById(`directMentorFb-${mentorId}`)?.value.trim() || null;
+            const msgEl = document.getElementById(`directMentorRateMsg-${mentorId}`);
+            const token = localStorage.getItem('accessToken');
+            try {
+                const res = await fetch(`${API_URL}/mentors/${mentorId}/rate`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rating, feedback }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    const errTxt = typeof data?.detail === 'string' ? data.detail : 'Could not save rating.';
+                    if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = errTxt; }
+                    return;
+                }
+                const mentor = allMentors.find(m => m.id === mentorId);
+                if (mentor) mentor.rating = data.average_rating;
+                renderMentors();
+                await loadMentorReviewsIntoModal(mentorId);
+                const freshMsg = document.getElementById(`directMentorRateMsg-${mentorId}`);
+                if (freshMsg) { freshMsg.style.color = '#15803d'; freshMsg.textContent = `Saved! Mentor rating updated to ${Number(data.average_rating).toFixed(1)}/5.`; }
+            } catch {
+                if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Network error saving rating.'; }
             }
         }
 

@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Session, relationship
 from sqlalchemy.sql import func
@@ -44,6 +44,44 @@ class MentorshipRequest(Base):
 
     mentee_user = relationship("User", foreign_keys=[mentee_user_id])
     mentor      = relationship("MentorProfile", foreign_keys=[mentor_id])
+
+
+class MentorRating(Base):
+    """Direct 1-5 star rating from a connected or enrolled mentee to a mentor."""
+    __tablename__ = "mentor_ratings"
+    __table_args__ = (
+        UniqueConstraint("mentor_id", "mentee_user_id", name="uq_mentor_mentee_rating"),
+    )
+
+    id             = Column(Integer, primary_key=True, index=True)
+    mentor_id      = Column(Integer, ForeignKey("mentor_profiles.id"), nullable=False, index=True)
+    mentee_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    rating         = Column(Integer, nullable=False)  # 1-5
+    feedback       = Column(Text, nullable=True)
+    created_at     = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at     = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+    mentor      = relationship("MentorProfile", foreign_keys=[mentor_id])
+    mentee_user = relationship("User", foreign_keys=[mentee_user_id])
+
+
+class MenteeRating(Base):
+    """1-5 star coaching rating/feedback from a mentor to a mentee."""
+    __tablename__ = "mentee_ratings"
+    __table_args__ = (
+        UniqueConstraint("mentor_user_id", "mentee_user_id", name="uq_mentor_rates_mentee"),
+    )
+
+    id             = Column(Integer, primary_key=True, index=True)
+    mentor_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    mentee_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    rating         = Column(Integer, nullable=False)  # 1-5
+    feedback       = Column(Text, nullable=True)
+    created_at     = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at     = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+    mentor_user = relationship("User", foreign_keys=[mentor_user_id])
+    mentee_user = relationship("User", foreign_keys=[mentee_user_id])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -82,6 +120,11 @@ class RecommendedResponse(BaseModel):
 
 class ConnectRequestBody(BaseModel):
     message: Optional[str] = ""
+
+
+class RatingRequestBody(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    feedback: Optional[str] = Field(default=None, max_length=2000)
 
 
 class ConnectionUpdateBody(BaseModel):
@@ -422,6 +465,297 @@ def connect_with_mentor(
     db.commit()
     db.refresh(req)
     return serialize_connection(req, already_requested=False)
+
+
+def recalculate_mentor_rating(db: Session, mentor_id: int) -> tuple[float, int]:
+    """Compute unified mentor rating across both direct MentorRating and session MentorReview rows."""
+    from sessions import MentorReview
+
+    direct_scores = [
+        r[0] for r in db.query(MentorRating.rating).filter(MentorRating.mentor_id == mentor_id).all()
+    ]
+    session_scores = [
+        r[0] for r in db.query(MentorReview.rating).filter(MentorReview.mentor_id == mentor_id).all()
+    ]
+    all_scores = direct_scores + session_scores
+    mentor = db.query(MentorProfile).filter(MentorProfile.id == mentor_id).first()
+    if not all_scores:
+        return float(mentor.rating or 0) if mentor else 0.0, 0
+    avg = round(sum(all_scores) / len(all_scores), 2)
+    if mentor:
+        mentor.rating = avg
+    return avg, len(all_scores)
+
+
+def _mentee_can_rate_mentor(db: Session, mentee_user_id: int, mentor: MentorProfile) -> bool:
+    """Mentee can rate a mentor if connected (accepted), enrolled in their course, or had a session."""
+    accepted = db.query(MentorshipRequest).filter(
+        MentorshipRequest.mentee_user_id == mentee_user_id,
+        MentorshipRequest.mentor_id == mentor.id,
+        MentorshipRequest.status == "accepted",
+    ).first()
+    if accepted:
+        return True
+
+    from classrooms import Course, Enrollment
+    enrolled = (
+        db.query(Enrollment)
+        .join(Course, Enrollment.course_id == Course.id)
+        .filter(Enrollment.user_id == mentee_user_id, Course.created_by == mentor.user_id)
+        .first()
+    )
+    if enrolled:
+        return True
+
+    from sessions import MentorshipSession
+    sess = db.query(MentorshipSession).filter(
+        MentorshipSession.mentee_user_id == mentee_user_id,
+        MentorshipSession.mentor_id == mentor.id,
+        MentorshipSession.status.in_(["confirmed", "completed"]),
+    ).first()
+    return sess is not None
+
+
+def _mentor_can_rate_mentee(db: Session, mentor_user: User, mentee_user_id: int) -> bool:
+    mentor_prof = db.query(MentorProfile).filter(MentorProfile.user_id == mentor_user.id).first()
+    if mentor_prof:
+        accepted = db.query(MentorshipRequest).filter(
+            MentorshipRequest.mentor_id == mentor_prof.id,
+            MentorshipRequest.mentee_user_id == mentee_user_id,
+            MentorshipRequest.status == "accepted",
+        ).first()
+        if accepted:
+            return True
+    from classrooms import Course, Enrollment
+    enrolled = (
+        db.query(Enrollment)
+        .join(Course, Enrollment.course_id == Course.id)
+        .filter(Enrollment.user_id == mentee_user_id, Course.created_by == mentor_user.id)
+        .first()
+    )
+    return enrolled is not None
+
+
+@router.post("/mentees/{mentee_user_id}/rate", status_code=status.HTTP_201_CREATED)
+def rate_mentee(
+    mentee_user_id: int,
+    payload: RatingRequestBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentor submits or updates a 1-5 rating and coaching feedback for a connected/enrolled mentee."""
+    role = (current_user.role or "").lower()
+    if role not in ("mentor", "admin"):
+        raise HTTPException(status_code=403, detail="Only mentors can rate mentees")
+    if mentee_user_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot rate yourself")
+
+    mentee = db.query(User).filter(User.id == mentee_user_id, User.role == "mentee").first()
+    if not mentee:
+        raise HTTPException(status_code=404, detail="Mentee not found")
+
+    if role != "admin" and not _mentor_can_rate_mentee(db, current_user, mentee_user_id):
+        raise HTTPException(
+            status_code=403,
+            detail="You can only rate mentees connected with you or enrolled in your classes",
+        )
+
+    existing = db.query(MenteeRating).filter(
+        MenteeRating.mentor_user_id == current_user.id,
+        MenteeRating.mentee_user_id == mentee_user_id,
+    ).first()
+    fb = (payload.feedback or "").strip() or None
+    if existing:
+        existing.rating = payload.rating
+        existing.feedback = fb
+        row = existing
+    else:
+        row = MenteeRating(
+            mentor_user_id=current_user.id,
+            mentee_user_id=mentee_user_id,
+            rating=payload.rating,
+            feedback=fb,
+        )
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    all_scores = [r[0] for r in db.query(MenteeRating.rating).filter(MenteeRating.mentee_user_id == mentee_user_id).all()]
+    avg = round(sum(all_scores) / len(all_scores), 2) if all_scores else float(payload.rating)
+    return {
+        "id": row.id,
+        "mentor_user_id": row.mentor_user_id,
+        "mentor_name": current_user.full_name,
+        "mentee_user_id": row.mentee_user_id,
+        "mentee_name": mentee.full_name,
+        "rating": row.rating,
+        "feedback": row.feedback,
+        "average_rating": avg,
+        "total_ratings": len(all_scores),
+        "updated_at": row.updated_at or row.created_at,
+    }
+
+
+@router.get("/mentees/{mentee_user_id}/ratings")
+def list_mentee_ratings(
+    mentee_user_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List mentor ratings & coaching feedback received by a mentee."""
+    rows = (
+        db.query(MenteeRating)
+        .filter(MenteeRating.mentee_user_id == mentee_user_id)
+        .order_by(MenteeRating.updated_at.desc(), MenteeRating.created_at.desc())
+        .all()
+    )
+    avg = round(sum(r.rating for r in rows) / len(rows), 2) if rows else 0.0
+    return {
+        "mentee_user_id": mentee_user_id,
+        "average_rating": avg,
+        "total_ratings": len(rows),
+        "ratings": [
+            {
+                "id": r.id,
+                "mentor_user_id": r.mentor_user_id,
+                "mentor_name": r.mentor_user.full_name if r.mentor_user else "Mentor",
+                "rating": r.rating,
+                "feedback": r.feedback,
+                "created_at": r.updated_at or r.created_at,
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/{mentor_id}/rate", status_code=status.HTTP_201_CREATED)
+def rate_mentor_directly(
+    mentor_id: int,
+    payload: RatingRequestBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentee submits or updates a 1-5 rating & review for a connected or course mentor."""
+    if (current_user.role or "").lower() != "mentee":
+        raise HTTPException(status_code=403, detail="Only mentees can rate mentors")
+
+    mentor = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.id == mentor_id,
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
+    ).first()
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Mentor not found")
+
+    if not _mentee_can_rate_mentor(db, current_user.id, mentor):
+        raise HTTPException(
+            status_code=403,
+            detail="Connect with this mentor or enroll in one of their classes before rating them",
+        )
+
+    existing = db.query(MentorRating).filter(
+        MentorRating.mentor_id == mentor.id,
+        MentorRating.mentee_user_id == current_user.id,
+    ).first()
+    fb = (payload.feedback or "").strip() or None
+    if existing:
+        existing.rating = payload.rating
+        existing.feedback = fb
+        row = existing
+    else:
+        row = MentorRating(
+            mentor_id=mentor.id,
+            mentee_user_id=current_user.id,
+            rating=payload.rating,
+            feedback=fb,
+        )
+        db.add(row)
+    db.flush()
+    avg, total = recalculate_mentor_rating(db, mentor.id)
+    db.commit()
+    db.refresh(row)
+    return {
+        "id": row.id,
+        "mentor_id": mentor.id,
+        "mentee_user_id": current_user.id,
+        "mentee_name": current_user.full_name,
+        "rating": row.rating,
+        "feedback": row.feedback,
+        "average_rating": avg,
+        "total_reviews": total,
+        "created_at": row.updated_at or row.created_at,
+    }
+
+
+@router.get("/{mentor_id}/reviews")
+def get_mentor_all_reviews(
+    mentor_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return combined direct & session reviews for a mentor plus whether current mentee can rate."""
+    from sessions import MentorReview
+
+    mentor = db.query(MentorProfile).filter(MentorProfile.id == mentor_id).first()
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Mentor not found")
+
+    direct_rows = (
+        db.query(MentorRating)
+        .filter(MentorRating.mentor_id == mentor_id)
+        .order_by(MentorRating.updated_at.desc(), MentorRating.created_at.desc())
+        .all()
+    )
+    session_rows = (
+        db.query(MentorReview)
+        .filter(MentorReview.mentor_id == mentor_id)
+        .order_by(MentorReview.created_at.desc())
+        .all()
+    )
+
+    combined = [
+        {
+            "id": f"direct-{r.id}",
+            "source": "mentorship",
+            "mentee_user_id": r.mentee_user_id,
+            "mentee_name": r.mentee_user.full_name if r.mentee_user else "Mentee",
+            "rating": r.rating,
+            "feedback": r.feedback,
+            "created_at": r.updated_at or r.created_at,
+        }
+        for r in direct_rows
+    ] + [
+        {
+            "id": f"session-{r.id}",
+            "source": "session",
+            "mentee_user_id": r.mentee_user_id,
+            "mentee_name": r.mentee.full_name if r.mentee else "Mentee",
+            "rating": r.rating,
+            "feedback": r.feedback,
+            "created_at": r.created_at,
+        }
+        for r in session_rows
+    ]
+    combined.sort(key=lambda item: item["created_at"].timestamp() if item["created_at"] else 0, reverse=True)
+
+    my_direct = next((r for r in direct_rows if r.mentee_user_id == current_user.id), None)
+    can_rate = (
+        (current_user.role or "").lower() == "mentee"
+        and _mentee_can_rate_mentor(db, current_user.id, mentor)
+    )
+    avg = round(sum(c["rating"] for c in combined) / len(combined), 2) if combined else float(mentor.rating or 0)
+
+    return {
+        "mentor_id": mentor.id,
+        "average_rating": avg,
+        "total_reviews": len(combined),
+        "can_rate": can_rate,
+        "my_rating": {
+            "rating": my_direct.rating,
+            "feedback": my_direct.feedback,
+        } if my_direct else None,
+        "reviews": combined,
+    }
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -197,6 +197,24 @@ class CoursePost(Base):
     author = relationship("User")
 
 
+class CourseReview(Base):
+    __tablename__ = "course_reviews"
+    __table_args__ = (
+        UniqueConstraint("course_id", "user_id", name="uq_course_user_review"),
+    )
+
+    id          = Column(Integer, primary_key=True, index=True)
+    course_id   = Column(Integer, ForeignKey("courses.id"), nullable=False, index=True)
+    user_id     = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    rating      = Column(Integer, nullable=False)  # 1-5
+    review_text = Column(Text, nullable=True)
+    created_at  = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at  = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+    course = relationship("Course")
+    user   = relationship("User")
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  Pydantic schemas
 # ─────────────────────────────────────────────────────────────────────────────
@@ -235,6 +253,8 @@ class CourseCard(BaseModel):
     is_published: bool = True
     is_enrolled: bool = False
     progress: int = 0
+    avg_rating: float = 0.0
+    review_count: int = 0
 
     class Config:
         from_attributes = True
@@ -284,6 +304,21 @@ class CoursePostOut(BaseModel):
     module_id: Optional[int]
     content: str
     is_announcement: bool
+    created_at: Optional[datetime]
+
+
+class CourseReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    review_text: Optional[str] = Field(default=None, max_length=2000)
+
+
+class CourseReviewOut(BaseModel):
+    id: int
+    course_id: int
+    user_id: int
+    student_name: str
+    rating: int
+    review_text: Optional[str]
     created_at: Optional[datetime]
 
 
@@ -610,9 +645,19 @@ def _course_card_kwargs(
     *,
     is_enrolled: bool = False,
     progress: int = 0,
+    db: Optional[Session] = None,
 ) -> dict:
     role = (current_user.role or "").lower()
     can_see_link = is_enrolled or role == "admin" or course.created_by == current_user.id
+    avg_rating = 0.0
+    review_count = 0
+    if db is not None:
+        agg = db.query(func.avg(CourseReview.rating), func.count(CourseReview.id)).filter(
+            CourseReview.course_id == course.id
+        ).first()
+        if agg and agg[1]:
+            avg_rating = round(float(agg[0] or 0.0), 2)
+            review_count = int(agg[1] or 0)
     return {
         "id": course.id,
         "created_by": course.created_by,
@@ -634,6 +679,8 @@ def _course_card_kwargs(
         "is_published": bool(course.is_published),
         "is_enrolled": is_enrolled,
         "progress": progress,
+        "avg_rating": avg_rating,
+        "review_count": review_count,
     }
 
 
@@ -651,7 +698,7 @@ def my_courses(
     ).all()
 
     return [
-        CourseCard(**_course_card_kwargs(e.course, current_user, is_enrolled=True, progress=e.progress))
+        CourseCard(**_course_card_kwargs(e.course, current_user, is_enrolled=True, progress=e.progress, db=db))
         for e in enrollments
         if e.course is not None
     ]
@@ -702,6 +749,7 @@ def list_courses(
             c, current_user,
             is_enrolled=(c.id in enrolled_ids),
             progress=enrolled_ids.get(c.id, 0),
+            db=db,
         ))
         for c in courses
     ]
@@ -1006,6 +1054,116 @@ def delete_course_discussion(
     db.delete(post)
     db.commit()
     return {"message": "Post deleted"}
+
+
+@router.get("/{course_id}/reviews")
+def list_course_reviews(
+    course_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return average rating, review list, and whether current mentee can rate this course."""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    rows = (
+        db.query(CourseReview)
+        .filter(CourseReview.course_id == course_id)
+        .order_by(CourseReview.updated_at.desc(), CourseReview.created_at.desc())
+        .all()
+    )
+    avg = round(sum(r.rating for r in rows) / len(rows), 2) if rows else 0.0
+    my_row = next((r for r in rows if r.user_id == current_user.id), None)
+    is_enrolled = (
+        db.query(Enrollment)
+        .filter(Enrollment.course_id == course_id, Enrollment.user_id == current_user.id)
+        .first()
+        is not None
+    )
+    can_rate = (current_user.role or "").lower() == "mentee" and is_enrolled
+
+    return {
+        "course_id": course.id,
+        "average_rating": avg,
+        "total_reviews": len(rows),
+        "can_rate": can_rate,
+        "my_review": {
+            "rating": my_row.rating,
+            "review_text": my_row.review_text,
+        } if my_row else None,
+        "reviews": [
+            CourseReviewOut(
+                id=r.id,
+                course_id=r.course_id,
+                user_id=r.user_id,
+                student_name=r.user.full_name if r.user else "Mentee",
+                rating=r.rating,
+                review_text=r.review_text,
+                created_at=r.updated_at or r.created_at,
+            ).model_dump()
+            for r in rows
+        ],
+    }
+
+
+@router.post("/{course_id}/reviews", status_code=status.HTTP_201_CREATED)
+def rate_course(
+    course_id: int,
+    payload: CourseReviewCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Enrolled mentee submits or updates a 1-5 star rating & review for a course."""
+    require_mentee(current_user)
+    course = db.query(Course).filter(Course.id == course_id, Course.is_published == True).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    enrolled = db.query(Enrollment).filter(
+        Enrollment.course_id == course_id,
+        Enrollment.user_id == current_user.id,
+    ).first()
+    if not enrolled:
+        raise HTTPException(status_code=403, detail="Enroll in this class before rating it")
+
+    existing = db.query(CourseReview).filter(
+        CourseReview.course_id == course_id,
+        CourseReview.user_id == current_user.id,
+    ).first()
+    txt = (payload.review_text or "").strip() or None
+    if existing:
+        existing.rating = payload.rating
+        existing.review_text = txt
+        row = existing
+    else:
+        row = CourseReview(
+            course_id=course_id,
+            user_id=current_user.id,
+            rating=payload.rating,
+            review_text=txt,
+        )
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    agg = db.query(func.avg(CourseReview.rating), func.count(CourseReview.id)).filter(
+        CourseReview.course_id == course_id
+    ).first()
+    avg = round(float(agg[0] or 0.0), 2) if agg and agg[1] else float(payload.rating)
+    total = int(agg[1] or 1) if agg else 1
+
+    return {
+        "id": row.id,
+        "course_id": row.course_id,
+        "user_id": row.user_id,
+        "student_name": current_user.full_name,
+        "rating": row.rating,
+        "review_text": row.review_text,
+        "average_rating": avg,
+        "total_reviews": total,
+        "created_at": row.updated_at or row.created_at,
+    }
 
 
 @router.get("/assignments", response_model=list[AssignmentOut])
@@ -2015,6 +2173,7 @@ def get_course(
             course, current_user,
             is_enrolled=(enrollment is not None),
             progress=(enrollment.progress if enrollment else 0),
+            db=db,
         ),
         instructor_bio=course.instructor_bio,
         modules=modules,

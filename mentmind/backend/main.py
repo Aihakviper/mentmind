@@ -148,11 +148,11 @@ def seed_sample_profiles():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print(" Starting MentMinds API...")
-    from classrooms    import Course, Module, Enrollment, LessonProgress, Assignment, Quiz, AssignmentSubmission, QuizAttempt, CoursePost
+    from classrooms    import Course, Module, Enrollment, LessonProgress, Assignment, Quiz, AssignmentSubmission, QuizAttempt, CoursePost, CourseReview
     from forum         import ForumTopic, ForumReply, ForumLike
     from opportunities import Opportunity, Application
     from resources     import Resource
-    from mentors       import MentorshipRequest
+    from mentors       import MentorshipRequest, MentorRating, MenteeRating
     from sessions      import MentorshipSession, MentorReview
     from messages      import DirectMessage
     from payments      import Payment

@@ -387,12 +387,9 @@ def review_session(
     db.add(review)
     db.flush()
 
-    # Recompute mentor's real average rating
-    avg_rating = db.query(func.avg(MentorReview.rating)).filter(
-        MentorReview.mentor_id == session_row.mentor_id
-    ).scalar()
-    if session_row.mentor is not None and avg_rating is not None:
-        session_row.mentor.rating = round(float(avg_rating), 2)
+    # Recompute mentor's unified average rating across session & direct ratings
+    from mentors import recalculate_mentor_rating
+    recalculate_mentor_rating(db, session_row.mentor_id)
 
     db.commit()
     db.refresh(review)

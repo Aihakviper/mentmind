@@ -347,6 +347,24 @@
                             <button type="button" class="btn-primary" onclick="submitReview(${s.id})">Submit Review</button>
                         </div>
                     `;
+                } else if (isMentor && s.status === 'completed') {
+                    const existingMenteeReview = s.has_review && s.review
+                        ? `<div class="session-meta" style="margin-bottom:8px;">Mentee rated session <strong>${s.review.rating}/5</strong>${s.review.feedback ? ' — "' + esc(s.review.feedback) + '"' : ''}</div>`
+                        : '';
+                    controls = `
+                        ${existingMenteeReview}
+                        <div class="action-row">
+                            <select id="mrate-${s.id}" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                                <option value="5">Rate Mentee: 5 / 5</option>
+                                <option value="4">Rate Mentee: 4 / 5</option>
+                                <option value="3">Rate Mentee: 3 / 5</option>
+                                <option value="2">Rate Mentee: 2 / 5</option>
+                                <option value="1">Rate Mentee: 1 / 5</option>
+                            </select>
+                            <input class="inline-input" id="mfb-${s.id}" placeholder="Coaching feedback for ${esc(s.mentee_name)} (optional)">
+                            <button type="button" class="btn-outline" onclick="submitMenteeSessionRating(${s.id}, ${s.mentee_user_id}, '${esc(s.mentee_name).replace(/'/g, '&#039;')}')">Save Mentee Rating</button>
+                        </div>
+                    `;
                 } else if (s.has_review && s.review) {
                     controls = `<div class="session-meta" style="margin-top:10px;">Rated <strong>${s.review.rating}/5</strong>${s.review.feedback ? ' — "' + esc(s.review.feedback) + '"' : ''}</div>`;
                 }
@@ -402,6 +420,23 @@
                 await loadSessions();
             } catch (err) {
                 showBanner('error', err.message || 'Could not update session.');
+            }
+        }
+
+        async function submitMenteeSessionRating(sessionId, menteeUserId, menteeName) {
+            const rating = Number(document.getElementById(`mrate-${sessionId}`)?.value || 5);
+            const feedback = document.getElementById(`mfb-${sessionId}`)?.value.trim() || null;
+            try {
+                const res = await fetch(`${API_URL}/mentors/mentees/${menteeUserId}/rate`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ rating, feedback }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not save mentee rating.'));
+                showBanner('success', `Saved ${rating}/5 coaching rating for ${menteeName}.`);
+            } catch (err) {
+                showBanner('error', err.message || 'Could not save mentee rating.');
             }
         }
 

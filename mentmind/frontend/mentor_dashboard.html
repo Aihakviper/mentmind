@@ -645,17 +645,55 @@
                 .slice(0, 2)
                 .toUpperCase();
             return `
-                <div class="mentee-item"><div class="mentee-avatar">${escapeHtml(initials)}</div>
-                    <div class="mentee-info"><div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
-                        <div class="mentee-topic">${escapeHtml(req.message || 'Connected mentee')}</div>
+                <div class="mentee-item" style="flex-direction:column;align-items:stretch;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <div class="mentee-avatar">${escapeHtml(initials)}</div>
+                        <div class="mentee-info"><div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
+                            <div class="mentee-topic">${escapeHtml(req.message || 'Connected mentee')}</div>
+                        </div>
+                        <div class="mentee-session" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <a class="mini-edit" href="messages.html?connection=${req.id}" style="text-decoration:none;background:#0284c7;color:#ffffff;border-color:#0284c7;">Message</a>
+                            <a class="mini-edit" href="sessions.html" style="text-decoration:none;">Sessions</a>
+                            <button type="button" class="mini-edit" onclick="toggleRateMenteeBox(${req.mentee_user_id})">Rate</button>
+                        </div>
                     </div>
-                    <div class="mentee-session" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <a class="mini-edit" href="messages.html?connection=${req.id}" style="text-decoration:none;background:#0284c7;color:#ffffff;border-color:#0284c7;">Message</a>
-                        <a class="mini-edit" href="sessions.html" style="text-decoration:none;">Sessions</a>
+                    <div id="rate-mentee-box-${req.mentee_user_id}" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <select id="rate-mentee-score-${req.mentee_user_id}" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.8rem;">
+                                <option value="5">5 / 5 — Outstanding</option>
+                                <option value="4">4 / 5 — Strong Progress</option>
+                                <option value="3">3 / 5 — Good</option>
+                                <option value="2">2 / 5 — Needs Focus</option>
+                                <option value="1">1 / 5 — Needs Support</option>
+                            </select>
+                            <input id="rate-mentee-fb-${req.mentee_user_id}" placeholder="Short coaching feedback..." style="flex:1;min-width:150px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.8rem;">
+                            <button type="button" class="mini-edit" style="background:#035082;color:#fff;border-color:#035082;" onclick="submitMenteeRating(${req.mentee_user_id}, '${escapeHtml(req.mentee_name).replace(/'/g, '&#039;')}')">Save</button>
+                        </div>
                     </div>
                 </div>
             `;
         }).join('');
+    }
+
+    function toggleRateMenteeBox(menteeUserId) {
+        const box = document.getElementById(`rate-mentee-box-${menteeUserId}`);
+        if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function submitMenteeRating(menteeUserId, menteeName) {
+        const rating = Number(document.getElementById(`rate-mentee-score-${menteeUserId}`)?.value || 5);
+        const feedback = document.getElementById(`rate-mentee-fb-${menteeUserId}`)?.value.trim() || null;
+        try {
+            await postTool(
+                `${API_URL}/mentors/mentees/${menteeUserId}/rate`,
+                { rating, feedback },
+                `Saved ${rating}/5 rating for ${menteeName}`
+            );
+            const box = document.getElementById(`rate-mentee-box-${menteeUserId}`);
+            if (box) box.style.display = 'none';
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     }
 
     async function respondToRequest(requestId, status, btnEl) {

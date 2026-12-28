@@ -354,7 +354,7 @@
             <button type="button" class="tab" id="tabBtnMaterials" onclick="switchTab('materials',this)">Materials</button>
             <button type="button" class="tab" id="tabBtnDiscussion" onclick="switchTab('discussion',this)">Discussion &amp; Q&amp;A</button>
             <button type="button" class="tab" onclick="switchTab('notes',this)">Notes</button>
-            <button type="button" class="tab" onclick="switchTab('reviews',this)">1-on-1 Help</button>
+            <button type="button" class="tab" id="tabBtnReviews" onclick="switchTab('reviews',this)">Reviews &amp; Rating</button>
         </div>
 
         <!-- Mentor Gradebook & Attendance tab -->
@@ -454,10 +454,13 @@
             <div id="discussionList" style="display:flex;flex-direction:column;gap:.65rem;"></div>
         </div>
 
-        <!-- Reviews / 1-on-1 Help tab -->
-        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:1.25rem;text-align:center;background:#fff;border:1px solid var(--border);border-radius:10px;">
-                <p style="margin-bottom:0.75rem;">Want live feedback on your course work or projects? Book a 1-on-1 session with your mentor and rate your session afterward.</p>
-                <a href="sessions.html" style="display:inline-block;background:#035082;color:#ffffff;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.86rem;">Go to 1-on-1 Sessions</a>
+        <!-- Reviews & Rating tab -->
+        <div class="tab-content" id="tab-reviews">
+            <div id="courseReviewFeedback" style="display:none;padding:9px 12px;border-radius:8px;margin-bottom:10px;font-size:.84rem;"></div>
+            <div id="courseReviewsBox" style="margin-bottom:1rem;color:var(--muted);font-size:.88rem;">Loading course reviews...</div>
+            <div style="color:var(--muted);padding:1rem 1.25rem;text-align:center;background:#fff;border:1px solid var(--border);border-radius:10px;">
+                <p style="margin-bottom:0.65rem;font-size:.85rem;">Want live 1-on-1 feedback on your projects? Book a session with your mentor.</p>
+                <a href="sessions.html" style="display:inline-block;background:#035082;color:#ffffff;padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.84rem;">Go to 1-on-1 Sessions</a>
             </div>
         </div>
 
@@ -658,7 +661,7 @@ async function loadCourse() {
 
         renderModules();
         updateWelcomeMessage();
-        const tasks = [loadClasswork(), loadCourseMaterials(), loadDiscussions()];
+        const tasks = [loadClasswork(), loadCourseMaterials(), loadDiscussions(), loadCourseReviews()];
         if (isStaffRole) tasks.push(loadMentorGradebook());
         await Promise.all(tasks);
 
@@ -2025,6 +2028,99 @@ async function deleteDiscussionPost(postId) {
         headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) await loadDiscussions();
+}
+
+// ── Course Ratings & Reviews ─────────────────────────────────────────────────
+
+async function loadCourseReviews() {
+    const box = document.getElementById('courseReviewsBox');
+    if (!box) return;
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/reviews`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const tabBtn = document.getElementById('tabBtnReviews');
+        if (tabBtn) {
+            tabBtn.textContent = data.total_reviews
+                ? `Reviews (${Number(data.average_rating || 0).toFixed(1)}/5)`
+                : 'Reviews & Rating';
+        }
+        const my = data.my_review;
+        const formHtml = data.can_rate ? `
+            <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+                <div style="font-weight:700;font-size:.9rem;color:var(--text);margin-bottom:.5rem;">${my ? 'Update Your Course Rating' : 'Rate This Class'}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.6rem;align-items:center;">
+                    <select id="courseRatingSelect" class="cw-select" style="width:auto;">
+                        <option value="5" ${(!my || my.rating === 5) ? 'selected' : ''}>5 / 5 — Excellent</option>
+                        <option value="4" ${my?.rating === 4 ? 'selected' : ''}>4 / 5 — Very Good</option>
+                        <option value="3" ${my?.rating === 3 ? 'selected' : ''}>3 / 5 — Good</option>
+                        <option value="2" ${my?.rating === 2 ? 'selected' : ''}>2 / 5 — Fair</option>
+                        <option value="1" ${my?.rating === 1 ? 'selected' : ''}>1 / 5 — Needs Improvement</option>
+                    </select>
+                    <button type="button" class="cw-btn" id="courseReviewBtn" onclick="submitCourseReview()">${my ? 'Update Rating' : 'Submit Course Rating'}</button>
+                </div>
+                <textarea id="courseReviewText" class="cw-textarea" rows="2" placeholder="What did you like or what could be improved? (optional)">${escapeHtml(my?.review_text || '')}</textarea>
+            </div>
+        ` : '';
+
+        const reviews = data.reviews || [];
+        const listHtml = reviews.length
+            ? reviews.map(rv => `
+                <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;margin-bottom:.6rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="font-size:.88rem;color:var(--text);">${escapeHtml(rv.student_name)}</strong>
+                        <span class="cw-pill graded">${rv.rating} / 5</span>
+                    </div>
+                    ${rv.review_text ? `<div style="font-size:.84rem;color:#334155;margin-top:.35rem;line-height:1.5;white-space:pre-wrap;">${escapeHtml(rv.review_text)}</div>` : ''}
+                </div>
+            `).join('')
+            : '<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.1rem;text-align:center;color:var(--muted);font-size:.86rem;">No ratings for this course yet.</div>';
+
+        const summaryHtml = `
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:.85rem 1rem;margin-bottom:.9rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="font-size:.92rem;font-weight:700;color:#035082;">Course Rating: ${data.total_reviews ? Number(data.average_rating || 0).toFixed(1) + ' / 5.0' : 'Not rated yet'}</div>
+                <div style="font-size:.82rem;color:#1e3a8a;">${data.total_reviews || 0} student review${data.total_reviews === 1 ? '' : 's'}</div>
+            </div>
+        `;
+        box.innerHTML = summaryHtml + formHtml + listHtml;
+    } catch {
+        box.innerHTML = '<div style="color:#b91c1c;font-size:.84rem;">Could not load course reviews.</div>';
+    }
+}
+
+async function submitCourseReview() {
+    const rating = Number(document.getElementById('courseRatingSelect')?.value || 5);
+    const review_text = document.getElementById('courseReviewText')?.value.trim() || null;
+    const fb = document.getElementById('courseReviewFeedback');
+    const btn = document.getElementById('courseReviewBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/reviews`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rating, review_text }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not submit course rating.'));
+        if (fb) {
+            fb.style.display = 'block';
+            fb.style.background = '#dcfce7';
+            fb.style.color = '#166534';
+            fb.textContent = `Course rating saved (${rating}/5). Average is now ${Number(data.average_rating).toFixed(1)}/5.`;
+        }
+        await loadCourseReviews();
+    } catch (err) {
+        if (fb) {
+            fb.style.display = 'block';
+            fb.style.background = '#fee2e2';
+            fb.style.color = '#991b1b';
+            fb.textContent = err.message || 'Could not save rating.';
+        }
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Update Rating'; }
+    }
 }
 
 // ── AI Tutor ────────────────────────────────────────────────────────────────
