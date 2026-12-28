@@ -23,6 +23,7 @@ import urllib.request
 from database import Base, get_db
 from models import User, MenteeProfile, MentorProfile
 from dependencies import get_current_user
+from ai_context import build_user_ai_context
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai-mentor", tags=["AI Mentor Chat"])
@@ -155,10 +156,10 @@ def time_ago(dt: datetime) -> str:
     return f"{s//3600}h ago"
 
 
-def build_system_prompt(user: User, db: Session) -> str:
-    """Build a personalised system prompt based on the user's profile."""
+def build_system_prompt(user: User, db: Session, query: str = "") -> str:
+    """Build a personalised, live-data-grounded system prompt based on the user's role."""
     name  = user.full_name.split()[0]
-    role  = user.role
+    role  = (user.role or "mentee").lower()
     extra = ""
 
     if role == "mentee":
@@ -180,32 +181,38 @@ def build_system_prompt(user: User, db: Session) -> str:
         except Exception:
             pass
 
+    live_context = ""
+    try:
+        live_context, _ = build_user_ai_context(user, db, query=query)
+    except Exception as e:
+        logger.warning("Failed to build AI context for user %s: %s", user.id, e)
+
+    context_block = f"\n\n{live_context}" if live_context else ""
+
     if role == "mentor":
         return f"""You are an AI Teaching & Mentoring Co-Pilot for MentMinds, an AI-powered mentorship platform
-in Nigeria. You help mentors design impactful live classes, self-paced courses, 1-on-1 coaching agendas,
-assignment rubrics, and constructive mentee feedback.
+in Nigeria. You help mentors recap their real mentee cohort, design live or self-paced classes,
+prepare 1-on-1 agendas, grade assignments, and write actionable mentee feedback.
 
-The mentor's name is {name}. {extra}
+The mentor's name is {name}. {extra}{context_block}
 
 Key guidelines:
-- Speak peer-to-peer as a teaching and coaching co-pilot (never treat them like a beginner mentee)
-- Give structured, ready-to-use outputs (syllabi, session agendas, quiz questions, feedback templates)
-- Account for Nigerian / African youth context, mobile-first learners, and practical portfolio projects
-- Keep responses concise (3-4 short sections) and offer a logical next refinement"""
+- Ground your answers directly in [LIVE MENTMINDS COHORT CONTEXT] above (real mentee names, level split, interests, classes, ungraded submissions, sessions, and uploaded resources).
+- Never claim you cannot see their mentee roster when [LIVE MENTMINDS COHORT CONTEXT] is present. If the mentor has more mentees than the top sample shown, base cohort-wide recommendations on the aggregate distribution and let them know they can ask about any specific mentee by name.
+- Never invent fake mentee names or resources that are not in the context.
+- Speak peer-to-peer as a teaching co-pilot, keep recommendations concrete and Nigerian/mobile-first aware, and structure advice in 3-4 concise sections."""
 
     return f"""You are an AI Mentor Assistant for MentMinds, an AI-powered mentorship platform
 for Nigerian youth and professionals. You help users with career advice, skill development,
-learning paths, and connecting with mentors.
+learning paths, and getting the most from their human mentors.
 
-The user's name is {name} and their role is {role}. {extra}
+The user's name is {name} and their role is {role}. {extra}{context_block}
 
 Key guidelines:
-- Be warm, encouraging, and culturally aware (Nigerian / African context)
-- Give concrete, actionable advice with numbered steps where helpful
-- Reference MentMinds features: Classrooms, Resources, Mentor Discovery, Opportunities Hub, Forum
-- Keep responses focused and practical — no more than 3–4 short paragraphs
-- When recommending resources, suggest checking the Resources or Classrooms section
-- End responses with a follow-up question to keep the conversation going"""
+- Ground your answers in [LIVE MENTMINDS LEARNING CONTEXT] above (their real enrolled classes, progress, connected mentors, mentor assignment feedback, and resources shared by their mentors).
+- Whenever a resource in [LIVE MENTMINDS LEARNING CONTEXT] matches what the mentee is asking about, cite its exact title and mentor name, explain how to use it step-by-step, and include its link if provided.
+- Never invent fake mentor resources or fake courses not present in the context.
+- Be warm, encouraging, and culturally aware (Nigerian / African context), keep responses to 3-4 concise sections, and end with a practical follow-up question."""
 
 
 def get_recent_history(user_id: int, db: Session, limit: int = 10) -> list[dict]:
@@ -237,6 +244,16 @@ def ai_mentor_status():
         "api_key_configured": bool(cfg["api_key"]),
         "mode": "live" if configured else "fallback",
     }
+
+
+@router.get("/context-summary")
+def ai_context_summary(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return compact counts of live workspace data currently available to the AI."""
+    _, summary = build_user_ai_context(current_user, db, query="")
+    return summary
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -346,7 +363,7 @@ async def chat(
         history.append({"role": "user", "content": payload.message.strip()})
 
     # 3. Call configured AI provider (Groq / xAI Grok / OpenAI / custom)
-    system_prompt = build_system_prompt(current_user, db)
+    system_prompt = build_system_prompt(current_user, db, query=payload.message.strip())
 
     try:
         ai_text = await call_ai_mentor(system_prompt, history)
@@ -495,18 +512,17 @@ def get_suggestions(
     """Return quick prompt suggestions based on user's role."""
     if current_user.role == "mentor":
         return {"suggestions": [
-            "Draft a 4-week live class syllabus",
+            "Give me a recap of my mentees & next teaching steps",
+            "Draft a 4-week live class syllabus for my cohort",
             "Create a 45-min 1-on-1 kickoff agenda",
-            "Write constructive portfolio feedback",
             "Generate a 5-question MCQ quiz",
-            "How to price a paid cohort in Nigeria",
+            "How should I price a paid cohort in Nigeria?",
         ]}
 
     return {"suggestions": [
-        "Learning Resources",
-        "Schedule with Mentor",
+        "Recommend study steps using my mentor's resources",
+        "Review my learning progress and next steps",
+        "Prepare questions for my next 1-on-1 session",
         "Career Roadmap",
         "Resume Review",
-        "How to transition to mid-level?",
-        "What skills should I focus on?",
     ]}

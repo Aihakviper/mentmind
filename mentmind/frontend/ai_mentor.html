@@ -317,6 +317,19 @@ async function loadContextPanel(isMentorRole) {
     const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[ch]));
 
     try {
+        const ctxRes = await fetch(`${API}/ai-mentor/context-summary`, { headers });
+        const ctx = ctxRes.ok ? await ctxRes.json() : null;
+        if (ctx) {
+            const subEl = document.getElementById('aiSubtitle');
+            if (subEl) {
+                if (isMentorRole) {
+                    subEl.textContent = `Live context: ${ctx.connected_mentees || 0} mentees · ${ctx.courses || 0} classes · ${ctx.resources || 0} resources`;
+                } else {
+                    subEl.textContent = `Live context: ${ctx.connected_mentors || 0} mentors · ${ctx.mentor_resources || 0} mentor resources · ${ctx.enrolled_courses || 0} classes`;
+                }
+            }
+        }
+
         if (isMentorRole) {
             const [dashRes, connRes] = await Promise.all([
                 fetch(`${API}/dashboard/mentor`, { headers }),
