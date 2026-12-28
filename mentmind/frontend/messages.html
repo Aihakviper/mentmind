@@ -191,6 +191,9 @@
 
         let threads = [];
         let activeConnectionId = null;
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetConnectionParam = Number(urlParams.get('connection') || 0) || null;
+        const targetMentorParam = Number(urlParams.get('mentor') || 0) || null;
 
         function esc(v) {
             return String(v ?? '').replace(/[&<>"']/g, ch => ({
@@ -213,7 +216,14 @@
             renderThreads();
 
             if (!activeConnectionId && threads.length) {
-                openThread(threads[0].connection_id);
+                let matched = null;
+                if (targetConnectionParam) {
+                    matched = threads.find(t => t.connection_id === targetConnectionParam);
+                }
+                if (!matched && targetMentorParam) {
+                    matched = threads.find(t => t.mentor_id === targetMentorParam);
+                }
+                openThread((matched || threads[0]).connection_id);
             }
         }
 

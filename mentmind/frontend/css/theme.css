@@ -1369,6 +1369,21 @@ select optgroup {
     cursor: pointer;
 }
 
+.mm-nav-badge {
+    margin-left: auto;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 999px;
+}
+
+body.mm-has-sidebar.mm-sidebar-collapsed .mm-nav-badge {
+    display: none;
+}
+
 @media (max-width: 960px) {
     .mm-verify-banner {
         margin-left: 0;

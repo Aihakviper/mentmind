@@ -222,22 +222,22 @@
         </div>
 
         <!-- Stats -->
-        <div class="stats-grid"><div class="stat-card"><div class="stat-badge" id="menteeBadge">+2</div>
+        <div class="stats-grid"><div class="stat-card"><div class="stat-badge" id="menteeBadge">Active</div>
                 <div class="stat-icon-wrap icon-blue"></div>
                 <div class="stat-value" id="totalMentees">0</div>
                 <div class="stat-label">Active Mentees</div>
             </div>
-            <div class="stat-card"><div class="stat-badge" id="hoursBadge">+12%</div>
+            <div class="stat-card"><div class="stat-badge" id="hoursBadge">1-on-1</div>
                 <div class="stat-icon-wrap icon-orange"></div>
                 <div class="stat-value" id="totalSessions">0</div>
                 <div class="stat-label">Sessions Completed</div>
             </div>
-            <div class="stat-card"><div class="stat-badge" id="ratingBadge" style="color:var(--warning)">+0.2</div>
+            <div class="stat-card"><div class="stat-badge" id="ratingBadge" style="color:var(--warning)">/ 5.0</div>
                 <div class="stat-icon-wrap icon-yellow"></div>
                 <div class="stat-value" id="avgRating">0.0</div>
                 <div class="stat-label">Avg. Rating</div>
             </div>
-            <div class="stat-card"><div class="stat-badge">+4</div>
+            <div class="stat-card"><div class="stat-badge">Shared</div>
                 <div class="stat-icon-wrap icon-green"></div>
                 <div class="stat-value" id="resourcesShared">0</div>
                 <div class="stat-label">Resources Shared</div>
@@ -482,7 +482,10 @@
         }).join('');
     }
 
+    let activeMenteesCache = [];
+
     function renderActiveMentees(accepted) {
+        activeMenteesCache = accepted || [];
         const listEl = document.getElementById('menteeList');
         if (!listEl) return;
 
@@ -504,7 +507,10 @@
                     <div class="mentee-info"><div class="mentee-name">${escapeHtml(req.mentee_name)}</div>
                         <div class="mentee-topic">${escapeHtml(req.message || 'Connected mentee')}</div>
                     </div>
-                    <div class="mentee-session"><span class="req-status accepted">Connected</span></div>
+                    <div class="mentee-session" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <a class="mini-edit" href="messages.html?connection=${req.id}" style="text-decoration:none;background:#0284c7;color:#ffffff;border-color:#0284c7;">Message</a>
+                        <a class="mini-edit" href="sessions.html" style="text-decoration:none;">Sessions</a>
+                    </div>
                 </div>
             `;
         }).join('');
@@ -666,10 +672,96 @@
                 <div class="mini-item"><div class="mini-row"><div><div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
                             <div class="mini-meta">${escapeHtml(item.meta)}</div>
                         </div>
-                        <button class="mini-edit" type="button" onclick="${item.type === 'assignment' ? 'editAssignment' : 'editQuiz'}(${item.id})">Edit</button>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            ${item.type === 'assignment'
+                                ? `<button class="mini-edit" type="button" onclick="openAssignmentSubmissions(${item.id}, '${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Submissions</button>`
+                                : `<button class="mini-edit" type="button" onclick="openQuizAttempts(${item.id}, '${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Attempts</button>`}
+                            <button class="mini-edit" type="button" onclick="${item.type === 'assignment' ? 'editAssignment' : 'editQuiz'}(${item.id})">Edit</button>
+                        </div>
                     </div>
+                    <div id="task-review-${item.type}-${item.id}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
                 </div>`).join('')
             : '<div class="mini-item"><div class="mini-meta">No assignments or quizzes yet.</div></div>';
+    }
+
+    async function openAssignmentSubmissions(assignmentId, title) {
+        const box = document.getElementById(`task-review-assignment-${assignmentId}`);
+        if (!box) return;
+        if (box.style.display === 'block') { box.style.display = 'none'; return; }
+        box.style.display = 'block';
+        box.innerHTML = '<div class="mini-meta">Loading student submissions...</div>';
+
+        try {
+            const res = await fetch(`${API_URL}/classrooms/assignments/${assignmentId}/submissions`, { headers: authHeaders() });
+            const subs = res.ok ? await res.json() : [];
+            if (!subs.length) {
+                box.innerHTML = '<div class="mini-meta">No mentee submissions yet for this assignment.</div>';
+                return;
+            }
+            box.innerHTML = subs.map(s => `
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:8px;font-size:0.84rem;">
+                    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <strong>${escapeHtml(s.student_name)}</strong>
+                        <span style="color:#0369a1;font-weight:600;text-transform:capitalize;">${escapeHtml(s.status)}${s.score !== null && s.score !== undefined ? ' (' + s.score + ' pts)' : ''}</span>
+                    </div>
+                    ${s.submission_url ? `<div style="margin-top:4px;"><a href="${escapeHtml(s.submission_url)}" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;">Open Submission Link</a></div>` : ''}
+                    ${s.submission_text ? `<div style="margin-top:4px;color:#334155;">${escapeHtml(s.submission_text)}</div>` : ''}
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+                        <input id="grade-score-${s.id}" type="number" min="0" max="1000" placeholder="Score" value="${s.score ?? ''}" style="width:84px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                        <input id="grade-fb-${s.id}" placeholder="Feedback for mentee" value="${escapeHtml(s.feedback || '')}" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                        <button type="button" class="mini-edit" style="background:#0284c7;color:#fff;border-color:#0284c7;" onclick="submitAssignmentGrade(${s.id}, ${assignmentId}, '${escapeHtml(title).replace(/'/g, '&#039;')}')">Save Grade</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch {
+            box.innerHTML = '<div class="mini-meta" style="color:#dc2626;">Could not load submissions.</div>';
+        }
+    }
+
+    async function submitAssignmentGrade(submissionId, assignmentId, title) {
+        const scoreVal = Number(document.getElementById(`grade-score-${submissionId}`)?.value);
+        const feedback = document.getElementById(`grade-fb-${submissionId}`)?.value.trim() || null;
+        if (Number.isNaN(scoreVal) || scoreVal < 0) {
+            showToast('Enter a valid score', 'error');
+            return;
+        }
+        try {
+            await patchTool(
+                `${API_URL}/classrooms/assignments/submissions/${submissionId}/grade`,
+                { score: scoreVal, feedback, status: 'graded' },
+                'Submission graded'
+            );
+            const box = document.getElementById(`task-review-assignment-${assignmentId}`);
+            if (box) box.style.display = 'none';
+            await openAssignmentSubmissions(assignmentId, title);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function openQuizAttempts(quizId) {
+        const box = document.getElementById(`task-review-quiz-${quizId}`);
+        if (!box) return;
+        if (box.style.display === 'block') { box.style.display = 'none'; return; }
+        box.style.display = 'block';
+        box.innerHTML = '<div class="mini-meta">Loading quiz attempts...</div>';
+
+        try {
+            const res = await fetch(`${API_URL}/classrooms/quizzes/${quizId}/attempts`, { headers: authHeaders() });
+            const attempts = res.ok ? await res.json() : [];
+            if (!attempts.length) {
+                box.innerHTML = '<div class="mini-meta">No mentee quiz attempts yet.</div>';
+                return;
+            }
+            box.innerHTML = attempts.slice(0, 10).map(a => `
+                <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;font-size:0.82rem;">
+                    <strong>${escapeHtml(a.student_name)}</strong>
+                    <span>${a.score}% (${a.correct_count}/${a.total_questions}) — ${a.passed ? 'Passed' : 'Needs Retry'}</span>
+                </div>
+            `).join('');
+        } catch {
+            box.innerHTML = '<div class="mini-meta" style="color:#dc2626;">Could not load quiz attempts.</div>';
+        }
     }
 
     function renderMentorCourses() {
@@ -1048,18 +1140,29 @@
         ).join('');
     }
 
-    function generateMessage() {
+    async function generateMessage() {
         const btn = event.target;
         btn.textContent = 'Generating...';
         btn.disabled = true;
-        setTimeout(() => {
-            document.getElementById('aiInsight').textContent =
-                "Hi Alex, I noticed your engagement was lower this week. " +
-                "Let's schedule a quick check-in — I've also shared the " +
-                "'Time Management' resource that might help. Keep it up!";
-            btn.textContent = 'Message Generated';
-            setTimeout(() => { btn.textContent = 'Generate Message'; btn.disabled = false; }, 3000);
-        }, 1500);
+        const targetMentee = activeMenteesCache[0]?.mentee_name || 'my mentee';
+        const prompt = `Draft a short, warm 2-sentence weekly mentorship check-in message from me to ${targetMentee} encouraging them to book a 1-on-1 session or share progress.`;
+
+        try {
+            const res = await fetch(`${API_URL}/ai-mentor/chat`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ message: prompt }),
+            });
+            const data = await res.json().catch(() => null);
+            const text = data?.reply?.content || `Hi ${targetMentee}, hope your week is going well! Share what you are working on in Messages or book a quick 1-on-1 session so we can review your progress together.`;
+            document.getElementById('aiInsight').innerHTML = `${escapeHtml(text)} <div style="margin-top:8px;"><a href="messages.html" style="color:#0284c7;font-weight:600;text-decoration:none;">Open Messages -></a></div>`;
+            btn.textContent = 'Draft Ready';
+        } catch {
+            document.getElementById('aiInsight').textContent = `Hi ${targetMentee}, hope your week is going well! Share what you are working on in Messages or book a quick 1-on-1 session so we can review your progress together.`;
+            btn.textContent = 'Draft Ready';
+        } finally {
+            setTimeout(() => { btn.textContent = 'Generate Message'; btn.disabled = false; }, 2500);
+        }
     }
 </script>
     <script src="js/nav.js"></script>

@@ -225,8 +225,60 @@
             mountEmailVerificationBanner(user);
         }
 
+        // Load live unread/pending counts into sidebar nav pills
+        if (localStorage.getItem('accessToken')) {
+            loadLiveNavBadges(aside, role);
+        }
+
         // Keep existing page logout() calls consistent if not already defined
         window.mmSignOut = signOut;
+    }
+
+    function setNavBadge(aside, hrefPrefix, count) {
+        if (!count || count <= 0) return;
+        const link = aside.querySelector(`a.mm-nav-link[href^="${hrefPrefix}"]`);
+        if (!link) return;
+        let badge = link.querySelector('.mm-nav-badge');
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'mm-nav-badge';
+            link.appendChild(badge);
+        }
+        badge.textContent = count > 99 ? '99+' : String(count);
+    }
+
+    async function loadLiveNavBadges(aside, role) {
+        const api = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        try {
+            const calls = [
+                fetch(`${api}/messages/unread-count`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+                fetch(`${api}/sessions/me?status=requested`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+            ];
+            if (role === 'mentor') {
+                calls.push(
+                    fetch(`${api}/mentors/connections/me`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+                );
+            }
+            const [unreadData, pendingSessions, connections] = await Promise.all(calls);
+            if (unreadData && unreadData.unread_count > 0) {
+                setNavBadge(aside, 'messages.html', unreadData.unread_count);
+            }
+            if (Array.isArray(pendingSessions) && pendingSessions.length > 0) {
+                setNavBadge(aside, 'sessions.html', pendingSessions.length);
+            }
+            if (connections && Array.isArray(connections.received)) {
+                const pendingReqs = connections.received.filter(r => r.status === 'pending').length;
+                if (pendingReqs > 0) {
+                    setNavBadge(aside, 'mentor_dashboard.html#incomingRequestsCard', pendingReqs);
+                }
+            }
+        } catch {
+            // Silent fail — sidebar navigation stays usable offline
+        }
     }
 
     function mountEmailVerificationBanner(user) {

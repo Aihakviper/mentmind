@@ -790,6 +790,11 @@
                 document.getElementById('loadingState').style.display = 'none';
                 document.getElementById('mentorsGrid').style.display = 'grid';
 
+                const targetMentor = Number(new URLSearchParams(window.location.search).get('mentor') || 0);
+                if (targetMentor && allMentors.some(m => m.id === targetMentor)) {
+                    viewProfile(targetMentor);
+                }
+
             } catch (error) {
                 console.error('Error loading mentors:', error);
                 // Try fallback
@@ -826,6 +831,11 @@
                 
                 document.getElementById('loadingState').style.display = 'none';
                 document.getElementById('mentorsGrid').style.display = 'grid';
+
+                const targetMentor = Number(new URLSearchParams(window.location.search).get('mentor') || 0);
+                if (targetMentor && allMentors.some(m => m.id === targetMentor)) {
+                    viewProfile(targetMentor);
+                }
 
             } catch (error) {
                 console.error('Error loading mentors:', error);
@@ -920,9 +930,12 @@
                     </div>
                     <div class="mentor-card-footer"><div class="availability ${(mentor.availability || mentor.available || '').toLowerCase().includes('now') || (mentor.availability || '').toLowerCase().includes('flexible') ? 'available' : ''}">${mentor.availability || mentor.available || 'Next Available Soon'}
                         </div>
-                        <div class="mentor-actions"><button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
-                            <button class="btn-connect" ${mentor.connection_status ? 'disabled style="opacity:0.7;cursor:default;"' : ''} onclick="connectMentor(${mentor.id})">${mentor.connection_status === 'accepted' ? 'Connected ✓' : mentor.connection_status === 'pending' ? 'Request Pending' : mentor.connection_status === 'declined' ? 'Declined' : 'Connect'}</button>
-                        </div>
+                        <div class="mentor-actions">${mentor.connection_status === 'accepted'
+                            ? `<a class="btn-view" href="messages.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Message</a>
+                               <a class="btn-connect" href="sessions.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Book Session</a>`
+                            : `<button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
+                               <button class="btn-connect" ${mentor.connection_status ? 'disabled style="opacity:0.7;cursor:default;"' : ''} onclick="connectMentor(${mentor.id})">${mentor.connection_status === 'pending' ? 'Request Pending' : mentor.connection_status === 'declined' ? 'Declined' : 'Connect'}</button>`
+                        }</div>
                     </div>
                 </div>
             `).join('');
@@ -1056,31 +1069,83 @@
             return modal;
         }
 
+        function escDisc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
         function viewProfile(mentorId) {
             const mentor = allMentors.find(m => m.id === mentorId);
             if (!mentor) return;
             const modal = ensureMentorModal();
             const status = mentor.connection_status;
-            const btnLabel = status === 'accepted' ? 'Connected ✓' : status === 'pending' ? 'Request Pending' : 'Send Connection Request';
-            const btnDisabled = status === 'accepted' || status === 'pending';
             const yrs = mentor.years_of_experience ?? mentor.years_experience ?? 0;
             const subtitle = [mentor.position, mentor.company].filter(Boolean).join(' at ') || 'Mentor';
+
+            const interactionBlock = status === 'accepted'
+                ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:0.5rem;">
+                       <a href="messages.html?mentor=${mentor.id}" class="btn-connect" style="flex:1;text-align:center;text-decoration:none;">Message Mentor</a>
+                       <a href="sessions.html?mentor=${mentor.id}" class="btn-view" style="flex:1;text-align:center;text-decoration:none;">Book 1-on-1 Session</a>
+                   </div>`
+                : `<textarea id="connectNoteInput" rows="3" placeholder="Write a short intro message about your goals (optional)..." ${status === 'pending' ? 'disabled' : ''} style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:0.75rem;font-family:inherit;margin-bottom:0.9rem;resize:vertical;"></textarea>
+                   <button id="modalConnectBtn" ${status === 'pending' ? 'disabled style="opacity:0.65;cursor:default;width:100%;"' : 'style="width:100%;"'} class="btn-connect" onclick="submitConnection(${mentor.id})">${status === 'pending' ? 'Request Pending' : 'Send Connection Request'}</button>
+                   <div id="modalConnectFeedback" style="margin-top:0.65rem;font-size:0.88rem;color:#64748b;"></div>`;
+
             document.getElementById('mentorModalBody').innerHTML = `
-                <h2 style="margin-bottom:0.25rem;font-size:1.35rem;">${mentor.name}</h2>
-                <p style="color:#94a3b8;margin-bottom:0.75rem;">${subtitle}</p>
-                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.85rem;color:#cbd5e1;margin-bottom:1rem;"><span>${mentor.rating || 0}</span>
+                <h2 style="margin-bottom:0.25rem;font-size:1.35rem;color:#0f172a;">${escDisc(mentor.name)}</h2>
+                <p style="color:#64748b;margin-bottom:0.75rem;">${escDisc(subtitle)}</p>
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.85rem;color:#475569;margin-bottom:1rem;">
+                    <span>Rating: <strong>${Number(mentor.rating || 0).toFixed(1)}</strong></span>
                     <span>${yrs} yrs exp</span>
-                    <span>${mentor.availability || 'Flexible'}</span>
-                    <span style="color:#10b981;font-weight:700;">${mentor.match_score}% Match</span>
+                    <span>${escDisc(mentor.availability || 'Flexible')}</span>
+                    <span style="color:#0284c7;font-weight:700;">${mentor.match_score}% Match</span>
                 </div>
-                <p style="color:#e2e8f0;line-height:1.6;margin-bottom:1rem;">${mentor.bio || 'Experienced mentor helping professionals achieve their goals.'}</p>
-                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">${(mentor.expertise_areas || []).map(tag => `<span class="skill-tag">${tag}</span>`).join('')}
+                <p style="color:#334155;line-height:1.6;margin-bottom:1rem;">${escDisc(mentor.bio || 'Experienced mentor helping professionals achieve their goals.')}</p>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.1rem;">${(mentor.expertise_areas || []).map(tag => `<span class="skill-tag">${escDisc(tag)}</span>`).join('')}</div>
+                ${interactionBlock}
+                <div id="modalReviewsBox" style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid #e2e8f0;">
+                    <div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.5rem;">Mentee Reviews</div>
+                    <div style="font-size:0.82rem;color:#64748b;">Loading reviews...</div>
                 </div>
-                <textarea id="connectNoteInput" rows="3" placeholder="Write a short intro message about your goals (optional)..." ${btnDisabled ? 'disabled' : ''} style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#f8fafc;padding:0.75rem;font-family:inherit;margin-bottom:0.9rem;resize:vertical;"></textarea>
-                <button id="modalConnectBtn" ${btnDisabled ? 'disabled style="opacity:0.65;cursor:default;width:100%;"' : 'style="width:100%;"'} class="btn-connect" onclick="submitConnection(${mentor.id})">${btnLabel}</button>
-                <div id="modalConnectFeedback" style="margin-top:0.65rem;font-size:0.88rem;color:#94a3b8;"></div>
             `;
+            const innerCard = modal.firstElementChild;
+            if (innerCard) {
+                innerCard.style.background = '#ffffff';
+                innerCard.style.color = '#0f172a';
+                innerCard.style.border = '1px solid #e2e8f0';
+            }
             modal.style.display = 'flex';
+            loadMentorReviewsIntoModal(mentor.id);
+        }
+
+        async function loadMentorReviewsIntoModal(mentorId) {
+            const box = document.getElementById('modalReviewsBox');
+            if (!box) return;
+            const token = localStorage.getItem('accessToken');
+            try {
+                const res = await fetch(`${API_URL}/sessions/mentor/${mentorId}/reviews`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                const reviews = data.reviews || [];
+                if (!reviews.length) {
+                    box.innerHTML = '<div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.35rem;">Mentee Reviews</div><div style="font-size:0.82rem;color:#64748b;">No session reviews yet.</div>';
+                    return;
+                }
+                box.innerHTML = `
+                    <div style="font-size:0.84rem;font-weight:700;color:#0f172a;margin-bottom:0.5rem;">Mentee Reviews (${data.total_reviews}) — Avg ${Number(data.average_rating || 0).toFixed(1)}/5</div>
+                    ${reviews.slice(0, 3).map(rv => `
+                        <div style="padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:0.82rem;">
+                            <div style="font-weight:600;color:#0f172a;">${escDisc(rv.mentee_name)} — ${rv.rating}/5</div>
+                            ${rv.feedback ? `<div style="color:#475569;margin-top:2px;">${escDisc(rv.feedback)}</div>` : ''}
+                        </div>
+                    `).join('')}
+                `;
+            } catch {
+                box.innerHTML = '';
+            }
         }
 
         function connectMentor(mentorId) {

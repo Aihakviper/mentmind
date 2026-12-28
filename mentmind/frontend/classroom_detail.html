@@ -233,6 +233,8 @@
         <div class="tab-content active" id="tab-overview"><div class="about-title">About this lesson</div>
             <div class="about-text" id="courseDescription">Loading...</div>
 
+            <div id="classworkFeedback" style="display:none;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.88rem;"></div>
+
             <div class="action-cards" id="classworkCards"><div class="action-card"><div class="action-card-icon icon-blue"></div>
                     <div><div class="action-card-label">Classwork</div>
                         <div class="action-card-sub">Loading assignments and quizzes...</div>
@@ -257,8 +259,9 @@
         </div>
 
         <!-- Reviews tab -->
-        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:2rem;text-align:center"><div style="font-size:2rem;margin-bottom:.5rem"></div>
-                <p>Reviews coming soon!</p>
+        <div class="tab-content" id="tab-reviews"><div style="color:var(--muted);padding:1.5rem;text-align:center;">
+                <p style="margin-bottom:0.75rem;">Want live feedback on your course work or projects? Book a 1-on-1 session with your mentor and rate your session afterward.</p>
+                <a href="sessions.html" style="display:inline-block;background:#0284c7;color:#ffffff;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.88rem;">Go to 1-on-1 Sessions</a>
             </div>
         </div>
 
@@ -634,11 +637,20 @@ async function loadClasswork() {
         </div>`;
 }
 
+function showClassworkFeedback(type, msg) {
+    const el = document.getElementById('classworkFeedback');
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.background = type === 'error' ? '#fee2e2' : '#dcfce7';
+    el.style.color = type === 'error' ? '#991b1b' : '#166534';
+    el.textContent = msg;
+}
+
 async function submitAssignmentWork(assignmentId) {
     const submission_url = document.getElementById(`assign-url-${assignmentId}`)?.value.trim() || null;
     const submission_text = document.getElementById(`assign-txt-${assignmentId}`)?.value.trim() || null;
     if (!submission_url && !submission_text) {
-        alert('Please enter a submission link or written answer.');
+        showClassworkFeedback('error', 'Please enter a submission link or written answer.');
         return;
     }
     const r = await fetch(`${API}/classrooms/assignments/${assignmentId}/submit`, {
@@ -648,9 +660,10 @@ async function submitAssignmentWork(assignmentId) {
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-        alert(typeof data?.detail === 'string' ? data.detail : 'Could not submit assignment.');
+        showClassworkFeedback('error', typeof data?.detail === 'string' ? data.detail : 'Could not submit assignment.');
         return;
     }
+    showClassworkFeedback('success', 'Assignment submitted! Your mentor can now review and grade it.');
     await loadClasswork();
 }
 
@@ -668,10 +681,13 @@ async function submitQuizAttempt(quizId) {
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-        alert(typeof data?.detail === 'string' ? data.detail : 'Could not submit quiz.');
+        showClassworkFeedback('error', typeof data?.detail === 'string' ? data.detail : 'Could not submit quiz.');
         return;
     }
-    alert(`Quiz graded: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed!' : 'Try again to pass.'}`);
+    showClassworkFeedback(
+        data.passed ? 'success' : 'error',
+        `Quiz graded: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed! Points added to your profile.' : 'Below 60% pass mark — try again.'}`
+    );
     await loadClasswork();
 }
 

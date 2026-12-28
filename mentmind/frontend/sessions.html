@@ -250,6 +250,10 @@
             sel.innerHTML = accepted.map(c =>
                 `<option value="${c.mentor_id}">${esc(c.mentor_name)}</option>`
             ).join('');
+            const targetMentor = new URLSearchParams(window.location.search).get('mentor');
+            if (targetMentor && accepted.some(c => String(c.mentor_id) === String(targetMentor))) {
+                sel.value = String(targetMentor);
+            }
             document.getElementById('bookBtn').disabled = false;
         }
 

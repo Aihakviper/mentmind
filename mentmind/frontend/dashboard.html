@@ -648,12 +648,14 @@
                     <p id="progressMessage">You're 80% through your 'UI Design Fundamentals' track.</p>
                 </div>
 
-                <div class="header-actions"><button class="notification-btn" onclick="alert('No new notifications yet.')" title="Notifications" style="width:auto;padding:0 12px;font-size:13px;">Alerts</button>
+                <div class="header-actions"><button class="notification-btn" id="alertsBtn" onclick="toggleAlertsPanel()" title="Notifications" style="width:auto;padding:0 12px;font-size:13px;">Alerts</button>
                     <button class="ai-mentor-btn" onclick="window.location.href='ai_mentor.html'"><span></span>
                         <span>Ask AI Mentor</span>
                     </button>
                 </div>
             </div>
+
+            <div id="alertsPanel" style="display:none;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:1.25rem;font-size:0.9rem;color:#334155;"></div>
 
             <!-- Stats Cards -->
             <div class="stats-grid"><div class="stat-card"><div class="stat-icon"></div>
@@ -705,7 +707,14 @@
                 </div>
 
                 <!-- Right Column -->
-                <div><!-- AI Mentor Matches -->
+                <div><!-- My Mentors & Sessions -->
+                    <div class="section-card" style="margin-bottom: 1.5rem;"><div class="section-header"><h2 class="section-title">My Mentors &amp; Sessions</h2>
+                            <a href="sessions.html" class="view-link">All Sessions</a>
+                        </div>
+                        <div id="connectedMentorsBox"><p style="color:var(--text-light);font-size:0.9rem;">Loading connections...</p></div>
+                    </div>
+
+                    <!-- AI Mentor Matches -->
                     <div class="section-card" style="margin-bottom: 1.5rem;"><div class="section-header"><h2 class="section-title">AI Mentor Matches</h2>
                             <a href="discovery.html" class="view-link">View All Recommendations</a>
                         </div>
@@ -801,6 +810,9 @@
                 document.getElementById('loadingState').style.display = 'none';
                 document.getElementById('dashboardContent').style.display = 'block';
 
+                // Load live connections, upcoming sessions, and unread count in parallel
+                loadMenteeInteractiveWidgets(token);
+
             } catch (error) {
                 console.error('Dashboard load error:', error);
                 // Show error message
@@ -870,7 +882,7 @@
             const html = progressData.map(item => {
                 const colorClass = item.progress >= 70 ? 'high' : item.progress >= 40 ? '' : 'low';
                 return `
-                    <div class="progress-item"><div class="progress-icon" style="font-size:12px;font-weight:700;color:var(--mm-primary);">${(item.name || "C").slice(0,2).toUpperCase()}</div>
+                    <div class="progress-item" style="cursor:pointer;" onclick="window.location.href='classroom_detail.html?id=${item.id}'"><div class="progress-icon" style="font-size:12px;font-weight:700;color:var(--mm-primary);">${(item.name || "C").slice(0,2).toUpperCase()}</div>
                         <div class="progress-info"><div class="progress-name">${item.name}</div>
                             <div class="progress-bar-container"><div class="progress-bar ${colorClass}" style="width: ${item.progress}%"></div>
                             </div>
@@ -943,6 +955,97 @@
 
         function connectMentor(mentorId) {
             window.location.href = `discovery.html?mentor=${mentorId}`;
+        }
+
+        function escDash(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
+        function toggleAlertsPanel() {
+            const panel = document.getElementById('alertsPanel');
+            if (!panel) return;
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function loadMenteeInteractiveWidgets(token) {
+            const headers = { 'Authorization': `Bearer ${token}` };
+            try {
+                const [connRes, sessRes, unreadRes] = await Promise.all([
+                    fetch(`${API_URL}/mentors/connections/me`, { headers }),
+                    fetch(`${API_URL}/sessions/me`, { headers }),
+                    fetch(`${API_URL}/messages/unread-count`, { headers }),
+                ]);
+                const connData = connRes.ok ? await connRes.json() : { sent: [] };
+                const sessions = sessRes.ok ? await sessRes.json() : [];
+                const unread = unreadRes.ok ? (await unreadRes.json()).unread_count || 0 : 0;
+
+                const accepted = (connData.sent || []).filter(c => c.status === 'accepted');
+                const upcoming = sessions.filter(s => s.status === 'confirmed' || s.status === 'requested').slice(0, 3);
+
+                // Populate Alerts panel & button count
+                const alertLines = [];
+                if (unread > 0) {
+                    alertLines.push(`You have <strong>${unread}</strong> unread message${unread === 1 ? '' : 's'} — <a href="messages.html">Open Messages</a>`);
+                }
+                upcoming.forEach(s => {
+                    const when = new Date(s.scheduled_at).toLocaleString();
+                    alertLines.push(`Session (${escDash(s.status)}): <strong>${escDash(s.topic)}</strong> with ${escDash(s.mentor_name)} on ${escDash(when)} — <a href="sessions.html">View</a>`);
+                });
+                const alertsBtn = document.getElementById('alertsBtn');
+                if (alertsBtn && alertLines.length) {
+                    alertsBtn.textContent = `Alerts (${alertLines.length})`;
+                }
+                const alertsPanel = document.getElementById('alertsPanel');
+                if (alertsPanel) {
+                    alertsPanel.innerHTML = alertLines.length
+                        ? alertLines.map(l => `<div style="padding:4px 0;">${l}</div>`).join('')
+                        : '<div>You are all caught up — no unread messages or pending sessions.</div>';
+                }
+
+                // Populate My Mentors & Upcoming Sessions widget
+                const box = document.getElementById('connectedMentorsBox');
+                if (!box) return;
+                if (!accepted.length && !upcoming.length) {
+                    box.innerHTML = '<p style="color:var(--text-light);font-size:0.9rem;">No connected mentors yet. <a href="discovery.html">Browse mentors</a> to send your first request.</p>';
+                    return;
+                }
+                const mentorsHtml = accepted.map(c => `
+                    <div class="mentor-card" style="margin-bottom:0.75rem;">
+                        <div class="mentor-avatar">${escDash(getInitials(c.mentor_name || 'M'))}</div>
+                        <div class="mentor-info">
+                            <div class="mentor-name">${escDash(c.mentor_name)}</div>
+                            <div class="mentor-position">Connected Mentor</div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <a class="connect-btn" href="messages.html?connection=${c.id}" style="text-decoration:none;">Message</a>
+                            <a class="connect-btn" href="sessions.html?mentor=${c.mentor_id}" style="text-decoration:none;background:#ffffff;color:#0284c7;border:1px solid #0284c7;">Book</a>
+                        </div>
+                    </div>
+                `).join('');
+
+                const sessionsHtml = upcoming.length ? `
+                    <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid #e2e8f0;">
+                        <div style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:0.5rem;">Upcoming Sessions</div>
+                        ${upcoming.map(s => `
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:0.84rem;">
+                                <div>
+                                    <div style="font-weight:600;color:#0f172a;">${escDash(s.topic)}</div>
+                                    <div style="color:#64748b;font-size:0.78rem;">${escDash(s.mentor_name)} · ${escDash(new Date(s.scheduled_at).toLocaleString())} · ${escDash(s.status)}</div>
+                                </div>
+                                ${s.meeting_link
+                                    ? `<a href="${escDash(s.meeting_link)}" target="_blank" rel="noopener" style="background:#0284c7;color:#fff;padding:5px 10px;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.78rem;">Join</a>`
+                                    : `<a href="sessions.html" style="color:#0284c7;font-weight:600;text-decoration:none;font-size:0.78rem;">Details</a>`}
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                box.innerHTML = mentorsHtml + sessionsHtml;
+            } catch {
+                // Keep dashboard usable even if secondary widget fails
+            }
         }
     </script>
     <script src="js/nav.js"></script>
