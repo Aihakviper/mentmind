@@ -975,7 +975,10 @@ body > nav a,
 /* Remove leftover padding reserved for stripped emoji input icons */
 .form-group input[type="email"],
 .form-group input[type="password"],
-.form-group input[type="text"] {
+.form-group input[type="text"],
+.form-group input[type="tel"],
+.form-group textarea,
+.form-group select {
     padding-left: 14px !important;
 }
 
@@ -1243,6 +1246,14 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 textarea,
 select {
     background: var(--mm-surface) !important;
+    color: var(--mm-text) !important;
+    color-scheme: light;
+}
+
+select option,
+select optgroup {
+    background: var(--mm-surface) !important;
+    background-color: #ffffff !important;
     color: var(--mm-text) !important;
 }
 
