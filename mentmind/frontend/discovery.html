@@ -730,9 +730,11 @@
                 return;
             }
 
-            const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
-                localStorage.getItem('activeDashboard') === 'mentor';
-            if (isMentorNav) {
+            const userRole = (user.role || '').toLowerCase();
+            window._isAdminDiscovery = userRole === 'admin';
+            const isMentorOnly = userRole === 'mentor' ||
+                (userRole !== 'admin' && localStorage.getItem('activeDashboard') === 'mentor');
+            if (isMentorOnly) {
                 window.location.href = 'mentor_dashboard.html';
                 return;
             }
@@ -780,8 +782,8 @@
                 allMentors = data.mentors || [];
                 filteredMentors = [...allMentors];
 
-                // Show top match banner
-                if (allMentors.length > 0) {
+                // Show top match banner for mentees (skip for admin directory view)
+                if (allMentors.length > 0 && !window._isAdminDiscovery) {
                     showAIBanner(allMentors[0]);
                 }
 
@@ -822,8 +824,8 @@
                 allMentors = expandMentorData(data.mentor_matches || []);
                 filteredMentors = [...allMentors];
 
-                // Show top match banner
-                if (allMentors.length > 0) {
+                // Show top match banner for mentees (skip for admin directory view)
+                if (allMentors.length > 0 && !window._isAdminDiscovery) {
                     showAIBanner(allMentors[0]);
                 }
 
@@ -930,7 +932,10 @@
                     </div>
                     <div class="mentor-card-footer"><div class="availability ${(mentor.availability || mentor.available || '').toLowerCase().includes('now') || (mentor.availability || '').toLowerCase().includes('flexible') ? 'available' : ''}">${mentor.availability || mentor.available || 'Next Available Soon'}
                         </div>
-                        <div class="mentor-actions">${mentor.connection_status === 'accepted'
+                        <div class="mentor-actions">${window._isAdminDiscovery
+                            ? `<button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>
+                               <a class="btn-connect" href="admin.html" style="text-decoration:none;text-align:center;">Manage / Block</a>`
+                            : mentor.connection_status === 'accepted'
                             ? `<a class="btn-view" href="messages.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Message</a>
                                <a class="btn-connect" href="sessions.html?mentor=${mentor.id}" style="text-decoration:none;text-align:center;">Book Session</a>`
                             : `<button class="btn-view" onclick="viewProfile(${mentor.id})">View Profile</button>

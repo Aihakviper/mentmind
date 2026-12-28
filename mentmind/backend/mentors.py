@@ -197,15 +197,16 @@ def list_mentors(
 ):
     """Browse all verified mentors with optional search, filtering and sorting."""
 
-    # Base query — verified mentors only
-    q = db.query(MentorProfile).filter(
-        MentorProfile.verification_status == "verified"
+    # Base query — verified & active mentors only
+    q = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
     )
 
     # ── Search ────────────────────────────────────────────────────────────────
     if search:
         term = f"%{search.lower()}%"
-        q = q.join(MentorProfile.user).filter(
+        q = q.filter(
             User.full_name.ilike(term)
             | MentorProfile.current_position.ilike(term)
             | MentorProfile.company.ilike(term)
@@ -280,8 +281,9 @@ def recommended_mentors(
     """Return top AI-matched mentors for the logged-in mentee."""
     mentee_profile = get_mentee_profile(current_user, db)
 
-    mentors = db.query(MentorProfile).filter(
-        MentorProfile.verification_status == "verified"
+    mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
     ).all()
 
     status_map = get_connection_status_map(db, current_user.id)
@@ -386,10 +388,11 @@ def connect_with_mentor(
     current_user: User    = Depends(get_current_user),
     db:           Session = Depends(get_db),
 ):
-    """Send a mentorship connection request to a verified mentor."""
-    mentor = db.query(MentorProfile).filter(
+    """Send a mentorship connection request to a verified active mentor."""
+    mentor = db.query(MentorProfile).join(MentorProfile.user).filter(
         MentorProfile.id == mentor_id,
         MentorProfile.verification_status == "verified",
+        User.is_active == True,
     ).first()
     if not mentor:
         raise HTTPException(status_code=404, detail="Mentor not found")
@@ -431,10 +434,11 @@ def get_mentor(
     current_user: User    = Depends(get_current_user),
     db:           Session = Depends(get_db),
 ):
-    """Get full details for a single mentor."""
-    mentor = db.query(MentorProfile).filter(
+    """Get full details for a single verified active mentor."""
+    mentor = db.query(MentorProfile).join(MentorProfile.user).filter(
         MentorProfile.id == mentor_id,
         MentorProfile.verification_status == "verified",
+        User.is_active == True,
     ).first()
 
     if not mentor:

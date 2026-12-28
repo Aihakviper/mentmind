@@ -141,10 +141,61 @@ def test_admin_verification_unlocks_mentor_discovery_and_partner(client, db_sess
     assert approve_p.status_code == 200
     assert approve_p.json()["verification_status"] == "verified"
 
-    # Now mentor appears in discovery
+    # Now mentor appears in discovery (for both mentee and admin)
     mentors_resp = client.get("/api/mentors", headers=_auth(mentee_token)).json()
     assert mentors_resp["total"] == 1
     assert mentors_resp["mentors"][0]["name"] == "Mentor One"
+    admin_mentors_resp = client.get("/api/mentors", headers=_auth(admin_token)).json()
+    assert admin_mentors_resp["total"] == 1
+
+    # Admin can list users and block/unblock mentors and mentees
+    all_users = client.get("/api/admin/users?role=all&status=all", headers=_auth(admin_token)).json()
+    mentor_uid = pending_mentors[0]["user_id"]
+    mentee_row = next(u for u in all_users if u["role"] == "mentee")
+    admin_row = next(u for u in all_users if u["role"] == "admin")
+
+    # Admin cannot block self
+    assert client.patch(
+        f"/api/admin/users/{admin_row['id']}/status",
+        headers=_auth(admin_token),
+        json={"is_active": False},
+    ).status_code == 400
+
+    # Block mentor -> disappears immediately from discovery
+    blk_m = client.patch(
+        f"/api/admin/users/{mentor_uid}/status",
+        headers=_auth(admin_token),
+        json={"is_active": False},
+    )
+    assert blk_m.status_code == 200
+    assert blk_m.json()["is_active"] is False
+    assert client.get("/api/mentors", headers=_auth(mentee_token)).json()["total"] == 0
+
+    # Block mentee -> active token immediately rejected (401) and login rejected (403)
+    blk_s = client.patch(
+        f"/api/admin/users/{mentee_row['id']}/status",
+        headers=_auth(admin_token),
+        json={"is_active": False},
+    )
+    assert blk_s.status_code == 200
+    assert client.get("/api/auth/me", headers=_auth(mentee_token)).status_code == 401
+    assert client.post(
+        "/api/auth/login",
+        json={"email": mentee_row["email"], "password": "Password123"},
+    ).status_code == 403
+
+    # Unblock both -> access & discovery restored
+    assert client.patch(
+        f"/api/admin/users/{mentor_uid}/status",
+        headers=_auth(admin_token),
+        json={"is_active": True},
+    ).status_code == 200
+    assert client.patch(
+        f"/api/admin/users/{mentee_row['id']}/status",
+        headers=_auth(admin_token),
+        json={"is_active": True},
+    ).status_code == 200
+    assert client.get("/api/mentors", headers=_auth(mentee_token)).json()["total"] == 1
 
 
 def test_ml_status_and_idor_guards(client, db_session):

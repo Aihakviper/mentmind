@@ -117,11 +117,14 @@
         .pill-pending { background: #fef3c7; color: #92400e; }
         .pill-verified { background: #dcfce7; color: #166534; }
         .pill-rejected { background: #fee2e2; color: #991b1b; }
+        .pill-active { background: #dcfce7; color: #166534; }
+        .pill-blocked { background: #fee2e2; color: #991b1b; }
         .actions {
             display: flex;
             gap: 8px;
+            flex-wrap: wrap;
         }
-        .btn-approve, .btn-reject {
+        .btn-approve, .btn-reject, .btn-block, .btn-unblock {
             padding: 6px 12px;
             border-radius: 7px;
             font-size: 0.82rem;
@@ -137,6 +140,41 @@
             background: #ffffff;
             border-color: #cbd5e1;
             color: #334155;
+        }
+        .btn-block {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+        .btn-block:hover {
+            background: #fee2e2;
+        }
+        .btn-unblock {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #15803d;
+        }
+        .btn-unblock:hover {
+            background: #dcfce7;
+        }
+        .user-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .user-controls select, .user-controls input {
+            padding: 8px 11px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.86rem;
+            background: #ffffff;
+            color: #0f172a;
+        }
+        .user-controls input {
+            flex: 1;
+            min-width: 210px;
         }
         .status-banner {
             display: none;
@@ -163,11 +201,11 @@
     </style>
 </head>
 <body>
-    <main class="admin-wrap">
+    <main class="main admin-wrap">
         <div class="admin-header">
             <div>
-                <h1>Admin Verification Console</h1>
-                <p>Approve or reject pending mentor and partner profiles before they appear in MentMinds.</p>
+                <h1>Admin Console</h1>
+                <p>Approve mentor/partner profiles and moderate or block accounts across MentMinds.</p>
             </div>
             <button type="button" class="filter-btn" id="refreshBtn">Refresh</button>
         </div>
@@ -176,10 +214,45 @@
 
         <section class="kpi-grid" id="kpiGrid">
             <div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-value" id="kpiUsers">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">Blocked Accounts</div><div class="kpi-value" id="kpiBlockedUsers">-</div></div>
             <div class="kpi-card"><div class="kpi-label">Pending Mentors</div><div class="kpi-value" id="kpiPendingMentors">-</div></div>
             <div class="kpi-card"><div class="kpi-label">Verified Mentors</div><div class="kpi-value" id="kpiVerifiedMentors">-</div></div>
             <div class="kpi-card"><div class="kpi-label">Pending Partners</div><div class="kpi-value" id="kpiPendingPartners">-</div></div>
             <div class="kpi-card"><div class="kpi-label">Verified Partners</div><div class="kpi-value" id="kpiVerifiedPartners">-</div></div>
+        </section>
+
+        <section class="panel" id="usersPanel">
+            <h2>User Moderation (Mentors, Mentees &amp; Partners)</h2>
+            <div class="user-controls">
+                <select id="userRoleFilter">
+                    <option value="all">All Roles</option>
+                    <option value="mentor">Mentors</option>
+                    <option value="mentee">Mentees</option>
+                    <option value="partner">Partners</option>
+                </select>
+                <select id="userStatusFilter">
+                    <option value="all">All Accounts</option>
+                    <option value="active">Active Only</option>
+                    <option value="blocked">Blocked Only</option>
+                </select>
+                <input id="userSearchInput" type="search" placeholder="Search by name or email...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Email Verified</th>
+                            <th>Account Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        <tr><td colspan="5" class="empty-cell">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <div class="toolbar" id="filterBar">
@@ -271,6 +344,22 @@
             };
         }
 
+        async function loadUsers() {
+            const role = document.getElementById('userRoleFilter')?.value || 'all';
+            const status = document.getElementById('userStatusFilter')?.value || 'all';
+            const search = document.getElementById('userSearchInput')?.value.trim() || '';
+            const params = new URLSearchParams({ role, status });
+            if (search) params.set('search', search);
+
+            const res = await fetch(`${API_URL}/admin/users?${params.toString()}`, { headers: authHeaders() });
+            if (!res.ok) {
+                const err = await res.json().catch(() => null);
+                throw new Error(formatError(err, 'Could not load users.'));
+            }
+            const users = await res.json();
+            renderUsers(users);
+        }
+
         async function loadAll() {
             try {
                 const [overviewRes, mentorsRes, partnersRes] = await Promise.all([
@@ -296,6 +385,7 @@
                 ]);
 
                 document.getElementById('kpiUsers').textContent = overview.total_users;
+                document.getElementById('kpiBlockedUsers').textContent = overview.blocked_users ?? 0;
                 document.getElementById('kpiPendingMentors').textContent = overview.pending_mentors;
                 document.getElementById('kpiVerifiedMentors').textContent = overview.verified_mentors;
                 document.getElementById('kpiPendingPartners').textContent = overview.pending_partners;
@@ -303,9 +393,39 @@
 
                 renderMentors(mentors);
                 renderPartners(partners);
+                await loadUsers();
             } catch (err) {
                 showBanner('error', err.message || 'Could not load admin data.');
             }
+        }
+
+        function renderUsers(users) {
+            const tbody = document.getElementById('usersBody');
+            if (!users || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No users match these filters.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = users.map(u => {
+                const isAdminRow = (u.role || '').toLowerCase() === 'admin';
+                const statusPill = u.is_active
+                    ? '<span class="pill pill-active">Active</span>'
+                    : '<span class="pill pill-blocked">Blocked</span>';
+                const roleExtra = u.verification_status ? ` · ${esc(u.verification_status)}` : '';
+                const actionBtn = isAdminRow
+                    ? '<span style="color:#64748b;font-size:0.8rem;">Admin</span>'
+                    : (u.is_active
+                        ? `<button type="button" class="btn-block" onclick="setUserStatus(${u.id}, false, '${esc(u.full_name).replace(/'/g, '&#039;')}')">Block</button>`
+                        : `<button type="button" class="btn-unblock" onclick="setUserStatus(${u.id}, true, '${esc(u.full_name).replace(/'/g, '&#039;')}')">Unblock</button>`);
+                return `
+                    <tr>
+                        <td><strong>${esc(u.full_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(u.email)}</span></td>
+                        <td style="text-transform:capitalize;">${esc(u.role)}${roleExtra}</td>
+                        <td>${u.is_verified ? 'Verified' : 'Unverified'}</td>
+                        <td>${statusPill}</td>
+                        <td><div class="actions">${actionBtn}</div></td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function renderMentors(mentors) {
@@ -319,11 +439,17 @@
                     <td><strong>${esc(m.full_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(m.email)}</span></td>
                     <td>${esc(m.current_position || 'Mentor')}${m.company ? ' at ' + esc(m.company) : ''}</td>
                     <td>${esc((m.expertise_areas || []).join(', ') || 'Not specified')}</td>
-                    <td><span class="pill pill-${esc(m.verification_status)}">${esc(m.verification_status)}</span></td>
+                    <td>
+                        <span class="pill pill-${esc(m.verification_status)}">${esc(m.verification_status)}</span>
+                        ${m.is_active === false ? '<span class="pill pill-blocked" style="margin-left:4px;">Blocked</span>' : ''}
+                    </td>
                     <td>
                         <div class="actions">
                             ${m.verification_status !== 'verified' ? `<button type="button" class="btn-approve" onclick="verifyEntity('mentors', ${m.id}, 'verified')">Approve</button>` : ''}
                             ${m.verification_status !== 'rejected' ? `<button type="button" class="btn-reject" onclick="verifyEntity('mentors', ${m.id}, 'rejected')">Reject</button>` : ''}
+                            ${m.is_active === false
+                                ? `<button type="button" class="btn-unblock" onclick="setUserStatus(${m.user_id}, true, '${esc(m.full_name).replace(/'/g, '&#039;')}')">Unblock</button>`
+                                : `<button type="button" class="btn-block" onclick="setUserStatus(${m.user_id}, false, '${esc(m.full_name).replace(/'/g, '&#039;')}')">Block</button>`}
                         </div>
                     </td>
                 </tr>
@@ -341,15 +467,41 @@
                     <td><strong>${esc(p.organization_name)}</strong></td>
                     <td>${esc(p.full_name)}<br><span style="color:#64748b;font-size:0.82rem;">${esc(p.email)}</span></td>
                     <td>${esc(p.partner_type)}${p.industry ? ' / ' + esc(p.industry) : ''}</td>
-                    <td><span class="pill pill-${esc(p.verification_status)}">${esc(p.verification_status)}</span></td>
+                    <td>
+                        <span class="pill pill-${esc(p.verification_status)}">${esc(p.verification_status)}</span>
+                        ${p.is_active === false ? '<span class="pill pill-blocked" style="margin-left:4px;">Blocked</span>' : ''}
+                    </td>
                     <td>
                         <div class="actions">
                             ${p.verification_status !== 'verified' ? `<button type="button" class="btn-approve" onclick="verifyEntity('partners', ${p.id}, 'verified')">Approve</button>` : ''}
                             ${p.verification_status !== 'rejected' ? `<button type="button" class="btn-reject" onclick="verifyEntity('partners', ${p.id}, 'rejected')">Reject</button>` : ''}
+                            ${p.is_active === false
+                                ? `<button type="button" class="btn-unblock" onclick="setUserStatus(${p.user_id}, true, '${esc(p.full_name).replace(/'/g, '&#039;')}')">Unblock</button>`
+                                : `<button type="button" class="btn-block" onclick="setUserStatus(${p.user_id}, false, '${esc(p.full_name).replace(/'/g, '&#039;')}')">Block</button>`}
                         </div>
                     </td>
                 </tr>
             `).join('');
+        }
+
+        async function setUserStatus(userId, nextActive, displayName) {
+            const verb = nextActive ? 'unblock' : 'block';
+            if (!confirm(`Are you sure you want to ${verb} ${displayName || 'this user'}?`)) return;
+            try {
+                const res = await fetch(`${API_URL}/admin/users/${userId}/status`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ is_active: nextActive }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    throw new Error(formatError(data, `Could not ${verb} user.`));
+                }
+                showBanner('success', `${displayName || 'User'} has been ${nextActive ? 'unblocked and can sign in again' : 'blocked from signing in and hidden from discovery'}.`);
+                await loadAll();
+            } catch (err) {
+                showBanner('error', err.message || `Could not ${verb} user.`);
+            }
         }
 
         async function verifyEntity(kind, id, nextStatus) {
@@ -377,6 +529,14 @@
                 activeStatus = btn.dataset.status;
                 loadAll();
             });
+        });
+
+        let userSearchTimer = null;
+        document.getElementById('userRoleFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
+        document.getElementById('userStatusFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
+        document.getElementById('userSearchInput').addEventListener('input', () => {
+            clearTimeout(userSearchTimer);
+            userSearchTimer = setTimeout(() => loadUsers().catch(e => showBanner('error', e.message)), 220);
         });
 
         document.getElementById('refreshBtn').addEventListener('click', loadAll);

@@ -96,8 +96,9 @@ class UpdateStatsRequest(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def get_top_matches(db: Session, mentee_profile: MenteeProfile, top_k: int = 3) -> list[MentorMatch]:
-    mentors = db.query(MentorProfile).filter(
-        MentorProfile.verification_status == "verified"
+    mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
     ).all()
 
     results = [
