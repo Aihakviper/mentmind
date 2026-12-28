@@ -7,6 +7,7 @@ local backend/uploads/<folder>/ in local development.
 import asyncio
 import logging
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from uuid import uuid4
@@ -44,9 +45,20 @@ def _clean_env(key: str, default: str = "") -> str:
     return config(key, default=default).strip().strip('"').strip("'")
 
 
+def _normalize_supabase_origin(raw_url: str) -> str:
+    """Strip any pasted path suffix like /rest/v1 or /storage/v1 down to https://<ref>.supabase.co."""
+    cleaned = (raw_url or "").strip().rstrip("/")
+    if not cleaned:
+        return ""
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme and parsed.netloc:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return cleaned
+
+
 def _storage_config() -> dict:
     return {
-        "supabase_url": _clean_env("SUPABASE_URL").rstrip("/"),
+        "supabase_url": _normalize_supabase_origin(_clean_env("SUPABASE_URL")),
         "service_key": _clean_env("SUPABASE_SERVICE_ROLE_KEY"),
         "bucket": _clean_env("SUPABASE_STORAGE_BUCKET", "mentminds-media") or "mentminds-media",
         "public_api_url": _clean_env("PUBLIC_API_URL").rstrip("/"),

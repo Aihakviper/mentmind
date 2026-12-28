@@ -81,7 +81,7 @@ def test_resource_upload_local_and_supabase(client, monkeypatch, tmp_path):
         captured["auth"] = req.headers.get("Authorization")
         return _DummyResp()
 
-    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co/rest/v1/")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb-service-test-key")
     monkeypatch.setenv("SUPABASE_STORAGE_BUCKET", "mentminds-media")
     monkeypatch.setattr(storage.urllib.request, "urlopen", _fake_urlopen)
@@ -95,6 +95,7 @@ def test_resource_upload_local_and_supabase(client, monkeypatch, tmp_path):
     sb_body = r_sb.json()
     assert sb_body["storage"] == "supabase"
     assert sb_body["file_url"].startswith("https://demo.supabase.co/storage/v1/object/public/mentminds-media/resources/")
+    assert captured["url"].startswith("https://demo.supabase.co/storage/v1/object/mentminds-media/resources/")
     assert captured["auth"] == "Bearer sb-service-test-key"
 
 
