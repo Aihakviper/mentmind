@@ -272,7 +272,7 @@
                     <option value="zip">Archive</option>
                     <option value="other">Other</option>
                 </select>
-                <input id="resourceCategory" placeholder="Category" value="General"><input id="resourceUrl" placeholder="File URL or share link"><button class="btn btn-primary" type="submit">Publish Resource</button>
+                <input id="resourceCategory" placeholder="Category" value="General"><input id="resourceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm"><button class="btn btn-outline" type="button" id="uploadResourceFileBtn" onclick="uploadResourceFile()">Upload File</button><input id="resourceUrl" placeholder="File URL or share link"><button class="btn btn-primary" type="submit">Publish Resource</button>
             </form>
 
             <form class="tool-card" id="assignmentForm"><h3>Give Assignment</h3>
@@ -741,6 +741,45 @@
             await loadMentorTasks();
         } catch (err) {
             showToast(err.message, 'error');
+        }
+    }
+
+    async function uploadResourceFile() {
+        const input = document.getElementById('resourceFile');
+        const btn = document.getElementById('uploadResourceFileBtn');
+        const file = input?.files?.[0];
+        if (!file) {
+            showToast('Select a file first before uploading', 'error');
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Uploading...';
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await fetch(`${API_URL}/resources/upload`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('accessToken')}` },
+                body: fd,
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                const msg = typeof data?.detail === 'string' ? data.detail : 'Upload failed';
+                throw new Error(msg);
+            }
+            document.getElementById('resourceUrl').value = data.file_url;
+            if (data.file_type) {
+                const sel = document.getElementById('resourceType');
+                if (sel && [...sel.options].some(o => o.value === data.file_type)) {
+                    sel.value = data.file_type;
+                }
+            }
+            showToast(`File uploaded (${data.file_size}) via ${data.storage}`, 'success');
+        } catch (err) {
+            showToast(err.message || 'Upload failed', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Upload File';
         }
     }
 

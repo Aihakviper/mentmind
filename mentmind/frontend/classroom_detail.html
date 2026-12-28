@@ -528,33 +528,151 @@ async function loadClasswork() {
 
     const assignments = assignmentsRes.ok ? await assignmentsRes.json() : [];
     const quizzes = quizzesRes.ok ? await quizzesRes.json() : [];
-    const cards = [
-        ...assignments.map(a => ({
-            iconClass: 'icon-blue',
-            icon: '',
-            title: a.title,
-            sub: `${a.points || 0} points${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`
-        })),
-        ...quizzes.map(q => ({
-            iconClass: 'icon-green',
-            icon: '?',
-            title: q.title,
-            sub: `${q.questions?.length || 0} questions · ${q.time_limit_minutes || 0} min`
-        }))
-    ];
 
-    document.getElementById('classworkCards').innerHTML = cards.length
-        ? cards.map(card => `
-            <div class="action-card"><div class="action-card-icon ${card.iconClass}">${card.icon}</div>
-                <div><div class="action-card-label">${escapeHtml(card.title)}</div>
-                    <div class="action-card-sub">${escapeHtml(card.sub)}</div>
+    // Fetch existing submissions/attempts for mentees so progress is visible immediately
+    const subEntries = await Promise.all(assignments.map(async a => {
+        const r = await fetch(`${API}/classrooms/assignments/${a.id}/submissions`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const list = r.ok ? await r.json() : [];
+        return [a.id, list[0] || null];
+    }));
+    const subMap = Object.fromEntries(subEntries);
+
+    const attemptEntries = await Promise.all(quizzes.map(async q => {
+        const r = await fetch(`${API}/classrooms/quizzes/${q.id}/attempts`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const list = r.ok ? await r.json() : [];
+        return [q.id, list[0] || null];
+    }));
+    const attemptMap = Object.fromEntries(attemptEntries);
+
+    window._courseAssignments = assignments;
+    window._courseQuizzes = quizzes;
+
+    const assignmentHtml = assignments.map(a => {
+        const sub = subMap[a.id];
+        const statusLine = sub
+            ? (sub.status === 'graded'
+                ? `Graded: ${sub.score}/${a.points || 100}${sub.feedback ? ' — ' + sub.feedback : ''}`
+                : `Submitted (${sub.status})`)
+            : `${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`;
+
+        const submitUi = !isStaffRole ? `
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+                <input id="assign-url-${a.id}" placeholder="Submission link (GitHub / Figma / Drive)" value="${escapeHtml(sub?.submission_url || '')}" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                <textarea id="assign-txt-${a.id}" rows="2" placeholder="Or write your answer/notes..." style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">${escapeHtml(sub?.submission_text || '')}</textarea>
+                <button type="button" onclick="submitAssignmentWork(${a.id})" style="align-self:flex-start;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;">${sub ? 'Update Submission' : 'Submit Assignment'}</button>
+            </div>
+        ` : '';
+
+        return `
+            <div class="action-card" style="flex-direction:column;align-items:stretch;">
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <div class="action-card-icon icon-blue" style="font-size:11px;font-weight:700;">ASG</div>
+                    <div>
+                        <div class="action-card-label">${escapeHtml(a.title)}</div>
+                        <div class="action-card-sub">${escapeHtml(statusLine)}</div>
+                    </div>
                 </div>
-            </div>`).join('')
-        : `<div class="action-card"><div class="action-card-icon icon-blue"></div>
+                ${a.instructions ? `<div style="font-size:0.82rem;color:#475569;margin-top:6px;">${escapeHtml(a.instructions)}</div>` : ''}
+                ${submitUi}
+            </div>
+        `;
+    }).join('');
+
+    const quizHtml = quizzes.map(q => {
+        const latest = attemptMap[q.id];
+        const questions = Array.isArray(q.questions) ? q.questions : [];
+        const statusLine = latest
+            ? `Latest score: ${latest.score}% (${latest.correct_count}/${latest.total_questions}) · ${latest.passed ? 'Passed' : 'Try again'}`
+            : `${questions.length} questions · ${q.time_limit_minutes || 10} min`;
+
+        const quizForm = (!isStaffRole && questions.length) ? `
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;" id="quiz-box-${q.id}">
+                ${questions.map((item, idx) => {
+                    const qText = item.question || item.prompt || `Question ${idx + 1}`;
+                    const opts = Array.isArray(item.options) ? item.options : [];
+                    if (opts.length) {
+                        return `<div style="font-size:0.82rem;">
+                            <div style="font-weight:600;margin-bottom:4px;">${idx + 1}. ${escapeHtml(qText)}</div>
+                            <select id="quiz-${q.id}-q-${idx}" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                                ${opts.map((opt, oi) => `<option value="${oi}">${escapeHtml(opt)}</option>`).join('')}
+                            </select>
+                        </div>`;
+                    }
+                    return `<div style="font-size:0.82rem;">
+                        <div style="font-weight:600;margin-bottom:4px;">${idx + 1}. ${escapeHtml(qText)}</div>
+                        <input id="quiz-${q.id}-q-${idx}" placeholder="Your answer" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                    </div>`;
+                }).join('')}
+                <button type="button" onclick="submitQuizAttempt(${q.id})" style="align-self:flex-start;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;">Submit Quiz</button>
+            </div>
+        ` : '';
+
+        return `
+            <div class="action-card" style="flex-direction:column;align-items:stretch;">
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <div class="action-card-icon icon-green" style="font-size:11px;font-weight:700;">QZ</div>
+                    <div>
+                        <div class="action-card-label">${escapeHtml(q.title)}</div>
+                        <div class="action-card-sub">${escapeHtml(statusLine)}</div>
+                    </div>
+                </div>
+                ${quizForm}
+            </div>
+        `;
+    }).join('');
+
+    const combined = assignmentHtml + quizHtml;
+    document.getElementById('classworkCards').innerHTML = combined || `
+        <div class="action-card"><div class="action-card-icon icon-blue" style="font-size:11px;font-weight:700;">CW</div>
             <div><div class="action-card-label">No classwork yet</div>
                 <div class="action-card-sub">Your mentor has not added assignments or quizzes.</div>
             </div>
         </div>`;
+}
+
+async function submitAssignmentWork(assignmentId) {
+    const submission_url = document.getElementById(`assign-url-${assignmentId}`)?.value.trim() || null;
+    const submission_text = document.getElementById(`assign-txt-${assignmentId}`)?.value.trim() || null;
+    if (!submission_url && !submission_text) {
+        alert('Please enter a submission link or written answer.');
+        return;
+    }
+    const r = await fetch(`${API}/classrooms/assignments/${assignmentId}/submit`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_url, submission_text }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+        alert(typeof data?.detail === 'string' ? data.detail : 'Could not submit assignment.');
+        return;
+    }
+    await loadClasswork();
+}
+
+async function submitQuizAttempt(quizId) {
+    const quiz = (window._courseQuizzes || []).find(q => q.id === quizId);
+    const questions = Array.isArray(quiz?.questions) ? quiz.questions : [];
+    const answers = questions.map((_, idx) => {
+        const el = document.getElementById(`quiz-${quizId}-q-${idx}`);
+        return el ? el.value : '';
+    });
+    const r = await fetch(`${API}/classrooms/quizzes/${quizId}/attempt`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+        alert(typeof data?.detail === 'string' ? data.detail : 'Could not submit quiz.');
+        return;
+    }
+    alert(`Quiz graded: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed!' : 'Try again to pass.'}`);
+    await loadClasswork();
 }
 
 function escapeHtml(value) {

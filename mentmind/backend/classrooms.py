@@ -12,23 +12,21 @@ GET  /classrooms/quizzes          - list quizzes
 POST /classrooms/quizzes          - create quiz (mentors/admins)
 """
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
-from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, Numeric, JSON
+from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, Numeric, JSON, UniqueConstraint
 from sqlalchemy.orm import Session, relationship
 from sqlalchemy.sql import func
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Any, Optional
 from datetime import datetime, timezone
-from pathlib import Path
-from uuid import uuid4
 from decouple import config
 
 from database import Base, get_db
-from models import User
+from models import MenteeProfile, User
 from dependencies import get_current_user
+from storage import save_upload
 
 router = APIRouter(prefix="/classrooms", tags=["Learning Classrooms"])
 
-VIDEO_UPLOAD_DIR = Path(__file__).resolve().parent / "uploads" / "videos"
 ALLOWED_VIDEO_TYPES = {
     "video/mp4": ".mp4",
     "video/webm": ".webm",
@@ -134,6 +132,45 @@ class Quiz(Base):
 
     creator = relationship("User")
     course  = relationship("Course")
+
+
+class AssignmentSubmission(Base):
+    __tablename__ = "assignment_submissions"
+    __table_args__ = (
+        UniqueConstraint("assignment_id", "user_id", name="uq_assignment_user_submission"),
+    )
+
+    id              = Column(Integer, primary_key=True, index=True)
+    assignment_id   = Column(Integer, ForeignKey("assignments.id"), nullable=False, index=True)
+    user_id         = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    submission_text = Column(Text, nullable=True)
+    submission_url  = Column(String(500), nullable=True)
+    status          = Column(String(20), nullable=False, default="submitted")  # submitted | graded | needs_revision
+    score           = Column(Integer, nullable=True)
+    feedback        = Column(Text, nullable=True)
+    graded_by       = Column(Integer, ForeignKey("users.id"), nullable=True)
+    submitted_at    = Column(DateTime(timezone=True), server_default=func.now())
+    graded_at       = Column(DateTime(timezone=True), nullable=True)
+
+    assignment = relationship("Assignment")
+    student    = relationship("User", foreign_keys=[user_id])
+
+
+class QuizAttempt(Base):
+    __tablename__ = "quiz_attempts"
+
+    id              = Column(Integer, primary_key=True, index=True)
+    quiz_id         = Column(Integer, ForeignKey("quizzes.id"), nullable=False, index=True)
+    user_id         = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    answers         = Column(JSON, default=list)
+    score           = Column(Integer, nullable=False, default=0)  # 0-100 %
+    correct_count   = Column(Integer, nullable=False, default=0)
+    total_questions = Column(Integer, nullable=False, default=0)
+    passed          = Column(Boolean, nullable=False, default=False)
+    submitted_at    = Column(DateTime(timezone=True), server_default=func.now())
+
+    quiz    = relationship("Quiz")
+    student = relationship("User", foreign_keys=[user_id])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -286,6 +323,49 @@ class QuizOut(BaseModel):
         from_attributes = True
 
 
+class AssignmentSubmitRequest(BaseModel):
+    submission_text: Optional[str] = Field(default=None, max_length=10000)
+    submission_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class AssignmentGradeRequest(BaseModel):
+    score: int = Field(ge=0, le=1000)
+    feedback: Optional[str] = Field(default=None, max_length=3000)
+    status: str = Field(default="graded", pattern="^(graded|needs_revision)$")
+
+
+class AssignmentSubmissionOut(BaseModel):
+    id: int
+    assignment_id: int
+    user_id: int
+    student_name: str
+    student_email: str
+    submission_text: Optional[str]
+    submission_url: Optional[str]
+    status: str
+    score: Optional[int]
+    feedback: Optional[str]
+    submitted_at: Optional[datetime]
+    graded_at: Optional[datetime]
+
+
+class QuizAttemptRequest(BaseModel):
+    answers: list[Any] = Field(default_factory=list)
+
+
+class QuizAttemptOut(BaseModel):
+    id: int
+    quiz_id: int
+    user_id: int
+    student_name: str
+    answers: list[Any]
+    score: int
+    correct_count: int
+    total_questions: int
+    passed: bool
+    submitted_at: Optional[datetime]
+
+
 def require_mentor_or_admin(current_user: User):
     if current_user.role.lower() not in ["mentor", "admin"]:
         raise HTTPException(
@@ -322,54 +402,29 @@ def owned_record_or_404(db: Session, model, record_id: int, current_user: User):
     return record
 
 
-def public_video_url(request: Request, filename: str) -> str:
-    configured_url = config("PUBLIC_API_URL", default="").rstrip("/")
-    api_url = configured_url or str(request.base_url).rstrip("/")
-    return f"{api_url}/uploads/videos/{filename}"
-
-
 @router.post("/videos")
 async def upload_module_video(
     request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
 ):
-    """Upload a module video and return a URL mentors can attach to course modules."""
+    """Upload a module video to Supabase Storage (or local fallback) and return its URL."""
     require_mentor_or_admin(current_user)
-
-    extension = ALLOWED_VIDEO_TYPES.get(file.content_type or "")
-    if not extension:
-        raise HTTPException(
-            status_code=400,
-            detail="Upload an MP4, WebM, OGG, or MOV video file",
-        )
-
-    VIDEO_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid4().hex}{extension}"
-    destination = VIDEO_UPLOAD_DIR / filename
-
-    total = 0
-    with destination.open("wb") as out:
-        while True:
-            chunk = await file.read(1024 * 1024)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > MAX_VIDEO_BYTES:
-                out.close()
-                destination.unlink(missing_ok=True)
-                raise HTTPException(
-                    status_code=413,
-                    detail="Video is too large. Keep MVP uploads under 200MB.",
-                )
-            out.write(chunk)
-
+    saved = await save_upload(
+        file,
+        folder="videos",
+        allowed_types=ALLOWED_VIDEO_TYPES,
+        max_bytes=MAX_VIDEO_BYTES,
+        request=request,
+        invalid_type_detail="Upload an MP4, WebM, OGG, or MOV video file",
+    )
     return {
         "message": "Video uploaded",
-        "video_url": public_video_url(request, filename),
-        "file_name": filename,
-        "content_type": file.content_type,
-        "size_bytes": total,
+        "video_url": saved["file_url"],
+        "file_name": saved["file_name"],
+        "content_type": saved["content_type"],
+        "size_bytes": saved["size_bytes"],
+        "storage": saved["storage"],
     }
 
 
@@ -801,6 +856,252 @@ def update_quiz(
     db.commit()
     db.refresh(quiz)
     return quiz
+
+
+def _serialize_submission(sub: AssignmentSubmission) -> AssignmentSubmissionOut:
+    return AssignmentSubmissionOut(
+        id=sub.id,
+        assignment_id=sub.assignment_id,
+        user_id=sub.user_id,
+        student_name=sub.student.full_name if sub.student else "Mentee",
+        student_email=sub.student.email if sub.student else "",
+        submission_text=sub.submission_text,
+        submission_url=sub.submission_url,
+        status=sub.status,
+        score=sub.score,
+        feedback=sub.feedback,
+        submitted_at=sub.submitted_at,
+        graded_at=sub.graded_at,
+    )
+
+
+def _serialize_attempt(att: QuizAttempt) -> QuizAttemptOut:
+    return QuizAttemptOut(
+        id=att.id,
+        quiz_id=att.quiz_id,
+        user_id=att.user_id,
+        student_name=att.student.full_name if att.student else "Mentee",
+        answers=att.answers or [],
+        score=att.score,
+        correct_count=att.correct_count,
+        total_questions=att.total_questions,
+        passed=bool(att.passed),
+        submitted_at=att.submitted_at,
+    )
+
+
+@router.post("/assignments/{assignment_id}/submit", response_model=AssignmentSubmissionOut, status_code=status.HTTP_201_CREATED)
+def submit_assignment(
+    assignment_id: int,
+    payload: AssignmentSubmitRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentee submits or updates work for a published assignment."""
+    require_mentee(current_user)
+    assignment = db.query(Assignment).filter(
+        Assignment.id == assignment_id,
+        Assignment.is_published == True,
+    ).first()
+    if not assignment:
+        raise HTTPException(status_code=404, detail="Assignment not found")
+
+    text_val = (payload.submission_text or "").strip() or None
+    url_val = (payload.submission_url or "").strip() or None
+    if not text_val and not url_val:
+        raise HTTPException(status_code=400, detail="Provide submission text or a submission link")
+
+    sub = db.query(AssignmentSubmission).filter(
+        AssignmentSubmission.assignment_id == assignment_id,
+        AssignmentSubmission.user_id == current_user.id,
+    ).first()
+    if sub:
+        sub.submission_text = text_val
+        sub.submission_url = url_val
+        sub.status = "submitted"
+        sub.submitted_at = datetime.now(timezone.utc)
+    else:
+        sub = AssignmentSubmission(
+            assignment_id=assignment_id,
+            user_id=current_user.id,
+            submission_text=text_val,
+            submission_url=url_val,
+            status="submitted",
+        )
+        db.add(sub)
+
+    db.commit()
+    db.refresh(sub)
+    return _serialize_submission(sub)
+
+
+@router.get("/assignments/{assignment_id}/submissions", response_model=list[AssignmentSubmissionOut])
+def list_assignment_submissions(
+    assignment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentor/admin lists all student submissions; mentee sees their own submission."""
+    role = (current_user.role or "").lower()
+    if role in ("mentor", "admin"):
+        owned_record_or_404(db, Assignment, assignment_id, current_user)
+        rows = (
+            db.query(AssignmentSubmission)
+            .filter(AssignmentSubmission.assignment_id == assignment_id)
+            .order_by(AssignmentSubmission.submitted_at.desc())
+            .all()
+        )
+        return [_serialize_submission(r) for r in rows]
+
+    rows = (
+        db.query(AssignmentSubmission)
+        .filter(
+            AssignmentSubmission.assignment_id == assignment_id,
+            AssignmentSubmission.user_id == current_user.id,
+        )
+        .all()
+    )
+    return [_serialize_submission(r) for r in rows]
+
+
+@router.patch("/assignments/submissions/{submission_id}/grade", response_model=AssignmentSubmissionOut)
+def grade_assignment_submission(
+    submission_id: int,
+    payload: AssignmentGradeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentor (owner of assignment) or admin grades a mentee submission."""
+    require_mentor_or_admin(current_user)
+    sub = db.query(AssignmentSubmission).filter(AssignmentSubmission.id == submission_id).first()
+    if not sub:
+        raise HTTPException(status_code=404, detail="Submission not found")
+
+    assignment = owned_record_or_404(db, Assignment, sub.assignment_id, current_user)
+    if payload.score > (assignment.points or 100):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Score cannot exceed assignment maximum ({assignment.points or 100})",
+        )
+
+    was_graded = sub.status == "graded"
+    sub.score = payload.score
+    sub.feedback = (payload.feedback or "").strip() or None
+    sub.status = payload.status
+    sub.graded_by = current_user.id
+    sub.graded_at = datetime.now(timezone.utc)
+
+    # Award XP once when first graded
+    if payload.status == "graded" and not was_graded:
+        profile = db.query(MenteeProfile).filter(MenteeProfile.user_id == sub.user_id).first()
+        if profile:
+            profile.completed_tasks = (profile.completed_tasks or 0) + 1
+            profile.total_points = (profile.total_points or 0) + min(payload.score, 100)
+
+    db.commit()
+    db.refresh(sub)
+    return _serialize_submission(sub)
+
+
+def _grade_quiz_answers(questions: list[dict], submitted: list[Any]) -> tuple[int, int, int]:
+    """Auto-grade MCQ/short-answer quiz questions; returns (correct_count, total, pct)."""
+    total = len(questions or [])
+    if total == 0:
+        return 0, 0, 100
+
+    correct = 0
+    for idx, q in enumerate(questions):
+        if idx >= len(submitted):
+            continue
+        ans = submitted[idx]
+        if not isinstance(q, dict):
+            continue
+        if "correct_index" in q and q["correct_index"] is not None:
+            try:
+                if int(ans) == int(q["correct_index"]):
+                    correct += 1
+            except (TypeError, ValueError):
+                pass
+        elif "answer" in q and q["answer"] is not None:
+            if str(ans).strip().lower() == str(q["answer"]).strip().lower():
+                correct += 1
+        elif "correct" in q and q["correct"] is not None:
+            if str(ans).strip().lower() == str(q["correct"]).strip().lower():
+                correct += 1
+
+    pct = round((correct / total) * 100)
+    return correct, total, int(pct)
+
+
+@router.post("/quizzes/{quiz_id}/attempt", response_model=QuizAttemptOut, status_code=status.HTTP_201_CREATED)
+def attempt_quiz(
+    quiz_id: int,
+    payload: QuizAttemptRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentee submits answers for a published quiz and receives instant auto-grading."""
+    require_mentee(current_user)
+    quiz = db.query(Quiz).filter(Quiz.id == quiz_id, Quiz.is_published == True).first()
+    if not quiz:
+        raise HTTPException(status_code=404, detail="Quiz not found")
+
+    correct, total, pct = _grade_quiz_answers(quiz.questions or [], payload.answers)
+    passed = pct >= 60
+
+    already_passed = db.query(QuizAttempt).filter(
+        QuizAttempt.quiz_id == quiz_id,
+        QuizAttempt.user_id == current_user.id,
+        QuizAttempt.passed == True,
+    ).first() is not None
+
+    attempt = QuizAttempt(
+        quiz_id=quiz_id,
+        user_id=current_user.id,
+        answers=payload.answers,
+        score=pct,
+        correct_count=correct,
+        total_questions=total,
+        passed=passed,
+    )
+    db.add(attempt)
+
+    if passed and not already_passed:
+        profile = db.query(MenteeProfile).filter(MenteeProfile.user_id == current_user.id).first()
+        if profile:
+            profile.completed_tasks = (profile.completed_tasks or 0) + 1
+            profile.total_points = (profile.total_points or 0) + 30
+
+    db.commit()
+    db.refresh(attempt)
+    return _serialize_attempt(attempt)
+
+
+@router.get("/quizzes/{quiz_id}/attempts", response_model=list[QuizAttemptOut])
+def list_quiz_attempts(
+    quiz_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentee lists their attempts; mentor/admin lists all student attempts for owned quiz."""
+    role = (current_user.role or "").lower()
+    if role in ("mentor", "admin"):
+        owned_record_or_404(db, Quiz, quiz_id, current_user)
+        rows = (
+            db.query(QuizAttempt)
+            .filter(QuizAttempt.quiz_id == quiz_id)
+            .order_by(QuizAttempt.submitted_at.desc())
+            .all()
+        )
+        return [_serialize_attempt(r) for r in rows]
+
+    rows = (
+        db.query(QuizAttempt)
+        .filter(QuizAttempt.quiz_id == quiz_id, QuizAttempt.user_id == current_user.id)
+        .order_by(QuizAttempt.submitted_at.desc())
+        .all()
+    )
+    return [_serialize_attempt(r) for r in rows]
 
 
 @router.get("/{course_id}", response_model=CourseDetail)

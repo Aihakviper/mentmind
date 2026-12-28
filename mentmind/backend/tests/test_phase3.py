@@ -1,0 +1,286 @@
+"""
+Phase 3 Integration Tests:
+- Supabase Storage + local fallback media uploads (POST /api/resources/upload)
+- Assignment submission, mentor grading, ownership checks & one-time XP award
+- Interactive quiz auto-grading & one-time pass XP award
+- Partner ATS-lite portal (post, view applicants, update status, close listing, ownership guard)
+"""
+import io
+
+
+def _register_and_login(client, email: str, full_name: str, role: str, extra: dict | None = None) -> tuple[dict, str]:
+    payload = {
+        "email": email,
+        "full_name": full_name,
+        "password": "Password123",
+        "confirm_password": "Password123",
+        "role": role,
+    }
+    if extra:
+        payload.update(extra)
+    reg = client.post("/api/auth/register", json=payload)
+    assert reg.status_code == 201, reg.text
+    login = client.post("/api/auth/login", json={"email": email, "password": "Password123"})
+    assert login.status_code == 200, login.text
+    data = login.json()
+    return data["user"], data["tokens"]["access_token"]
+
+
+def _auth(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_resource_upload_local_and_supabase(client, monkeypatch, tmp_path):
+    import storage
+
+    _, mentee_token = _register_and_login(client, "p3_mentee_u@mentminds.com", "Mentee U", "mentee")
+    _, mentor_token = _register_and_login(client, "p3_mentor_u@mentminds.com", "Mentor U", "mentor")
+
+    monkeypatch.setattr(storage, "UPLOAD_ROOT", tmp_path)
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    # Mentee blocked from uploading resource files
+    r_forbid = client.post(
+        "/api/resources/upload",
+        headers=_auth(mentee_token),
+        files={"file": ("notes.pdf", io.BytesIO(b"%PDF-1.4 test"), "application/pdf")},
+    )
+    assert r_forbid.status_code == 403
+
+    # Unsupported file type blocked
+    r_bad = client.post(
+        "/api/resources/upload",
+        headers=_auth(mentor_token),
+        files={"file": ("bad.exe", io.BytesIO(b"MZ"), "application/x-msdownload")},
+    )
+    assert r_bad.status_code == 400
+
+    # Local fallback upload works
+    r_local = client.post(
+        "/api/resources/upload",
+        headers=_auth(mentor_token),
+        files={"file": ("guide.pdf", io.BytesIO(b"%PDF-1.4 hello world"), "application/pdf")},
+    )
+    assert r_local.status_code == 200, r_local.text
+    body = r_local.json()
+    assert body["storage"] == "local"
+    assert body["file_type"] == "pdf"
+    assert "/uploads/resources/" in body["file_url"]
+
+    # Supabase Storage upload path (mocked HTTP)
+    captured = {}
+
+    class _DummyResp:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def _fake_urlopen(req, timeout=60):
+        captured["url"] = req.full_url
+        captured["auth"] = req.headers.get("Authorization")
+        return _DummyResp()
+
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb-service-test-key")
+    monkeypatch.setenv("SUPABASE_STORAGE_BUCKET", "mentminds-media")
+    monkeypatch.setattr(storage.urllib.request, "urlopen", _fake_urlopen)
+
+    r_sb = client.post(
+        "/api/resources/upload",
+        headers=_auth(mentor_token),
+        files={"file": ("deck.pdf", io.BytesIO(b"%PDF-1.4 cloud"), "application/pdf")},
+    )
+    assert r_sb.status_code == 200, r_sb.text
+    sb_body = r_sb.json()
+    assert sb_body["storage"] == "supabase"
+    assert sb_body["file_url"].startswith("https://demo.supabase.co/storage/v1/object/public/mentminds-media/resources/")
+    assert captured["auth"] == "Bearer sb-service-test-key"
+
+
+def test_assignments_and_quizzes_end_to_end(client):
+    _, mentee_token = _register_and_login(client, "p3_student@mentminds.com", "Chinedu Eze", "mentee")
+    _, mentor_token = _register_and_login(client, "p3_teacher@mentminds.com", "Bola Adeyemi", "mentor")
+    _, other_mentor_token = _register_and_login(client, "p3_other_m@mentminds.com", "Other Mentor", "mentor")
+
+    # Mentor creates course, assignment, and quiz
+    course = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={"title": "FastAPI Mastery", "category": "Engineering", "level": "beginner"},
+    ).json()
+
+    assign = client.post(
+        "/api/classrooms/assignments",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Build Auth API",
+            "instructions": "Submit your GitHub repo link",
+            "course_id": course["id"],
+            "points": 100,
+        },
+    ).json()
+
+    quiz = client.post(
+        "/api/classrooms/quizzes",
+        headers=_auth(mentor_token),
+        json={
+            "title": "HTTP Basics Quiz",
+            "course_id": course["id"],
+            "time_limit_minutes": 10,
+            "questions": [
+                {"question": "Status code for Created?", "options": ["200", "201", "404"], "correct_index": 1},
+                {"question": "HTTP method to create?", "answer": "POST"},
+            ],
+        },
+    ).json()
+
+    # Mentee submits assignment
+    sub_res = client.post(
+        f"/api/classrooms/assignments/{assign['id']}/submit",
+        headers=_auth(mentee_token),
+        json={"submission_url": "https://github.com/example/auth-api", "submission_text": "All endpoints tested."},
+    )
+    assert sub_res.status_code == 201, sub_res.text
+    sub_id = sub_res.json()["id"]
+
+    # Non-owner mentor cannot grade another mentor's assignment
+    assert client.patch(
+        f"/api/classrooms/assignments/submissions/{sub_id}/grade",
+        headers=_auth(other_mentor_token),
+        json={"score": 90, "feedback": "Nice"},
+    ).status_code == 404
+
+    # Score above maximum rejected
+    assert client.patch(
+        f"/api/classrooms/assignments/submissions/{sub_id}/grade",
+        headers=_auth(mentor_token),
+        json={"score": 150, "feedback": "Too high"},
+    ).status_code == 400
+
+    # Owner mentor grades submission -> awards XP once
+    graded = client.patch(
+        f"/api/classrooms/assignments/submissions/{sub_id}/grade",
+        headers=_auth(mentor_token),
+        json={"score": 85, "feedback": "Clean routers and validation.", "status": "graded"},
+    )
+    assert graded.status_code == 200
+    assert graded.json()["score"] == 85
+
+    me_after_assign = client.get("/api/auth/me", headers=_auth(mentee_token)).json()["mentee_profile"]
+    assert me_after_assign["total_points"] == 85
+    assert me_after_assign["completed_tasks"] == 1
+
+    # Quiz attempt #1: fails (1/2 = 50%) -> no XP awarded
+    att1 = client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/attempt",
+        headers=_auth(mentee_token),
+        json={"answers": [0, "post"]},
+    )
+    assert att1.status_code == 201
+    assert att1.json()["score"] == 50
+    assert att1.json()["passed"] is False
+
+    # Quiz attempt #2: passes (2/2 = 100%) -> +30 pts, +1 task
+    att2 = client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/attempt",
+        headers=_auth(mentee_token),
+        json={"answers": [1, "POST"]},
+    )
+    assert att2.status_code == 201
+    assert att2.json()["score"] == 100
+    assert att2.json()["passed"] is True
+
+    # Quiz attempt #3: passing again does NOT double-award XP
+    att3 = client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/attempt",
+        headers=_auth(mentee_token),
+        json={"answers": [1, "POST"]},
+    )
+    assert att3.status_code == 201
+
+    me_after_quiz = client.get("/api/auth/me", headers=_auth(mentee_token)).json()["mentee_profile"]
+    assert me_after_quiz["total_points"] == 115  # 85 + 30
+    assert me_after_quiz["completed_tasks"] == 2
+
+    # Mentor can inspect all attempts
+    all_attempts = client.get(f"/api/classrooms/quizzes/{quiz['id']}/attempts", headers=_auth(mentor_token))
+    assert all_attempts.status_code == 200
+    assert len(all_attempts.json()) == 3
+
+
+def test_partner_ats_workflow_and_ownership(client):
+    _, mentee_token = _register_and_login(client, "p3_cand@mentminds.com", "Fatima Danjuma", "mentee")
+    _, partner1_token = _register_and_login(
+        client, "p3_p1@mentminds.com", "Paystack Recruiter", "partner",
+        {"organization_name": "Paystack"},
+    )
+    _, partner2_token = _register_and_login(
+        client, "p3_p2@mentminds.com", "Other Partner", "partner",
+        {"organization_name": "OtherCo"},
+    )
+
+    # Partner 1 posts an opportunity
+    opp = client.post(
+        "/api/opportunities",
+        headers=_auth(partner1_token),
+        json={
+            "title": "Graduate Frontend Engineer",
+            "organization": "Paystack",
+            "type": "Internship",
+            "location": "Lagos, Nigeria",
+            "description": "Work on merchant dashboards.",
+        },
+    )
+    assert opp.status_code == 201, opp.text
+    opp_id = opp.json()["id"]
+
+    # Mentee applies
+    apply_res = client.post(
+        f"/api/opportunities/{opp_id}/apply",
+        headers=_auth(mentee_token),
+        json={"cover_note": "Built 3 React apps and eager to learn."},
+    )
+    assert apply_res.status_code == 201
+
+    # Partner 2 cannot inspect Partner 1's applicants
+    assert client.get(f"/api/opportunities/{opp_id}/applicants", headers=_auth(partner2_token)).status_code == 404
+
+    # Partner 1 sees summary & applicants
+    mine = client.get("/api/opportunities/partner/mine", headers=_auth(partner1_token)).json()
+    assert len(mine) == 1
+    assert mine[0]["applicant_count"] == 1
+    assert mine[0]["pending_count"] == 1
+
+    applicants = client.get(f"/api/opportunities/{opp_id}/applicants", headers=_auth(partner1_token)).json()
+    assert len(applicants) == 1
+    app_id = applicants[0]["id"]
+    assert applicants[0]["applicant_name"] == "Fatima Danjuma"
+
+    # Partner 2 cannot change Partner 1's applicant status
+    assert client.patch(
+        f"/api/opportunities/applications/{app_id}",
+        headers=_auth(partner2_token),
+        json={"status": "accepted"},
+    ).status_code == 404
+
+    # Partner 1 accepts applicant and closes listing
+    upd = client.patch(
+        f"/api/opportunities/applications/{app_id}",
+        headers=_auth(partner1_token),
+        json={"status": "accepted"},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["status"] == "accepted"
+
+    closed = client.patch(
+        f"/api/opportunities/{opp_id}",
+        headers=_auth(partner1_token),
+        json={"is_active": False},
+    )
+    assert closed.status_code == 200
+
+    mine_after = client.get("/api/opportunities/partner/mine", headers=_auth(partner1_token)).json()
+    assert mine_after[0]["accepted_count"] == 1
+    assert mine_after[0]["pending_count"] == 0
+    assert mine_after[0]["is_active"] is False

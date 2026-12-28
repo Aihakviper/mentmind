@@ -77,6 +77,7 @@
         const user = getUser();
         const role = (user.role || '').toLowerCase();
         const isAdmin = role === 'admin';
+        const isPartner = role === 'partner';
         const mentor = isMentorUser(user);
 
         document.body.classList.add('mm-has-sidebar');
@@ -87,11 +88,19 @@
         const primaryLinks = isAdmin
             ? [
                 { label: 'Verification', href: 'admin.html', icon: 'admin', match: ['admin.html'] },
+                { label: 'Partner Hub', href: 'partner_dashboard.html', icon: 'opportunities', match: ['partner_dashboard.html'] },
                 { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
                 { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },
                 { label: 'Resources', href: 'resources.html', icon: 'resources', match: ['resources.html'] },
                 { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
                 { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+            ]
+            : isPartner
+            ? [
+                { label: 'Partner Hub', href: 'partner_dashboard.html', icon: 'dashboard', match: ['partner_dashboard.html'] },
+                { label: 'Opportunities', href: 'opportunities.html', icon: 'opportunities', match: ['opportunities.html'] },
+                { label: 'Community', href: 'forum.html', icon: 'community', match: ['forum.html', 'forum_topic.html'] },
+                { label: 'Profile', href: 'profile.html', icon: 'profile', match: ['profile.html'] },
             ]
             : mentor
             ? [
@@ -124,9 +133,9 @@
             return `<a class="mm-nav-link${active}" href="${item.href}" title="${item.label}">${ICONS[item.icon]}<span>${item.label}</span></a>`;
         }).join('');
 
-        const homeHref = isAdmin ? 'admin.html' : (mentor ? 'mentor_dashboard.html' : 'dashboard.html');
+        const homeHref = isAdmin ? 'admin.html' : (isPartner ? 'partner_dashboard.html' : (mentor ? 'mentor_dashboard.html' : 'dashboard.html'));
         const displayName = user.full_name || 'Guest';
-        const displayRole = isAdmin ? 'Admin' : (mentor ? 'Mentor' : 'Mentee');
+        const displayRole = isAdmin ? 'Admin' : (isPartner ? 'Partner' : (mentor ? 'Mentor' : 'Mentee'));
 
         // Restore persisted desktop collapse preference
         const isCollapsed = localStorage.getItem('mm_sidebar_collapsed') === '1';

@@ -590,10 +590,12 @@
                 const userRole = (data.user.role || '').toLowerCase();
                 const targetPage = userRole === 'admin'
                     ? 'admin.html'
-                    : (userRole === 'mentor' ? 'mentor_dashboard.html' : 'dashboard.html');
+                    : (userRole === 'mentor'
+                        ? 'mentor_dashboard.html'
+                        : (userRole === 'partner' ? 'partner_dashboard.html' : 'dashboard.html'));
                 localStorage.setItem(
                     'activeDashboard',
-                    userRole === 'mentor' ? 'mentor' : (userRole === 'admin' ? 'admin' : 'mentee')
+                    userRole === 'mentor' ? 'mentor' : (userRole === 'admin' ? 'admin' : (userRole === 'partner' ? 'partner' : 'mentee'))
                 );
 
                 // Check if email is verified

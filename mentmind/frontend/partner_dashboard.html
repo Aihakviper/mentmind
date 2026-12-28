@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partner Portal — MentMinds</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .partner-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 24px 56px;
+        }
+        .head-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .head-row h1 { margin: 0 0 4px; font-size: 1.5rem; color: #0f172a; }
+        .head-row p  { margin: 0; color: #64748b; font-size: 0.92rem; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+        .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 6px; }
+        .kpi-value { font-size: 1.6rem; font-weight: 700; color: #0f172a; }
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: #0f172a; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+        .field label { font-size: 0.82rem; font-weight: 600; color: #334155; }
+        .field input, .field select, .field textarea {
+            padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+            font-size: 0.9rem; font-family: inherit;
+        }
+        .btn-primary {
+            background: #0284c7; color: #ffffff; border: none; border-radius: 8px;
+            padding: 9px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
+        }
+        .btn-outline {
+            background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 6px 12px; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+        }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }
+        .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; text-transform: capitalize; }
+        .pill-pending  { background: #fef3c7; color: #92400e; }
+        .pill-reviewed { background: #dbeafe; color: #1d4ed8; }
+        .pill-accepted { background: #dcfce7; color: #166534; }
+        .pill-rejected { background: #fee2e2; color: #991b1b; }
+        .pill-active   { background: #dcfce7; color: #166534; }
+        .pill-closed   { background: #f1f5f9; color: #475569; }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+        .banner { display: none; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+        .banner.success { display: block; background: #dcfce7; color: #166534; }
+        .banner.error   { display: block; background: #fee2e2; color: #991b1b; }
+        .empty { text-align: center; color: #64748b; padding: 22px 10px; }
+    </style>
+</head>
+<body>
+    <main class="partner-wrap">
+        <div class="head-row">
+            <div>
+                <h1>Partner Opportunities Portal</h1>
+                <p>Post internships, scholarships, and workshops, then review and shortlist MentMinds applicants.</p>
+            </div>
+        </div>
+
+        <div id="banner" class="banner"></div>
+
+        <section class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Posted Opportunities</div><div class="kpi-value" id="kpiTotal">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Active Listings</div><div class="kpi-value" id="kpiActive">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Applicants</div><div class="kpi-value" id="kpiApplicants">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Accepted Candidates</div><div class="kpi-value" id="kpiAccepted">0</div></div>
+        </section>
+
+        <section class="card">
+            <h2>Post a New Opportunity</h2>
+            <form id="oppForm">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="oppTitle">Title *</label>
+                        <input id="oppTitle" required placeholder="e.g. Backend Engineering Internship">
+                    </div>
+                    <div class="field">
+                        <label for="oppOrg">Organization *</label>
+                        <input id="oppOrg" required placeholder="Your organization name">
+                    </div>
+                    <div class="field">
+                        <label for="oppType">Type</label>
+                        <select id="oppType">
+                            <option value="Internship">Internship</option>
+                            <option value="Scholarship">Scholarship</option>
+                            <option value="Workshop">Workshop</option>
+                            <option value="Volunteering">Volunteering</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="oppLocation">Location</label>
+                        <input id="oppLocation" placeholder="e.g. Lagos, Nigeria / Remote">
+                    </div>
+                    <div class="field">
+                        <label for="oppDeadline">Application Deadline</label>
+                        <input id="oppDeadline" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="oppUrl">External Apply URL (optional)</label>
+                        <input id="oppUrl" placeholder="https://...">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="oppDesc">Description</label>
+                    <textarea id="oppDesc" rows="2" placeholder="Role summary and impact"></textarea>
+                </div>
+                <div class="field">
+                    <label for="oppReq">Requirements</label>
+                    <textarea id="oppReq" rows="2" placeholder="Skills, experience, or portfolio requirements"></textarea>
+                </div>
+                <button type="submit" class="btn-primary" id="postBtn">Publish Opportunity</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>My Posted Opportunities</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Opportunity</th>
+                            <th>Type / Location</th>
+                            <th>Status</th>
+                            <th>Applicants</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="oppBody">
+                        <tr><td colspan="5" class="empty">Loading opportunities...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" id="applicantsCard" style="display:none;">
+            <h2 id="applicantsTitle">Applicants</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Location</th>
+                            <th>Cover Note</th>
+                            <th>Status</th>
+                            <th>Review</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicantsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const API_URL = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        const user = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+        if (!token) window.location.href = 'login.html';
+        if (!['partner', 'admin'].includes((user.role || '').toLowerCase())) {
+            window.location.href = (user.role || '').toLowerCase() === 'mentor' ? 'mentor_dashboard.html' : 'dashboard.html';
+        }
+
+        let activeOppId = null;
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[ch]));
+        }
+
+        function formatError(data, fallback) {
+            if (!data) return fallback;
+            if (typeof data.detail === 'string') return data.detail;
+            if (Array.isArray(data.detail) && data.detail.length) {
+                return data.detail.map(i => i.msg || JSON.stringify(i)).join('. ');
+            }
+            return fallback;
+        }
+
+        function showBanner(type, msg) {
+            const el = document.getElementById('banner');
+            el.className = `banner ${type}`;
+            el.textContent = msg;
+        }
+
+        function authHeaders() {
+            return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+        }
+
+        async function loadMine() {
+            const res = await fetch(`${API_URL}/opportunities/partner/mine`, { headers: authHeaders() });
+            if (res.status === 401) { localStorage.clear(); window.location.href = 'login.html'; return; }
+            const list = res.ok ? await res.json() : [];
+
+            document.getElementById('kpiTotal').textContent = list.length;
+            document.getElementById('kpiActive').textContent = list.filter(o => o.is_active).length;
+            document.getElementById('kpiApplicants').textContent = list.reduce((s, o) => s + (o.applicant_count || 0), 0);
+            document.getElementById('kpiAccepted').textContent = list.reduce((s, o) => s + (o.accepted_count || 0), 0);
+
+            const tbody = document.getElementById('oppBody');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty">No opportunities posted yet. Use the form above to publish one.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(o => `
+                <tr>
+                    <td><strong>${esc(o.title)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(o.organization)}</span></td>
+                    <td>${esc(o.type || '')}${o.location ? ' | ' + esc(o.location) : ''}</td>
+                    <td><span class="pill ${o.is_active ? 'pill-active' : 'pill-closed'}">${o.is_active ? 'Active' : 'Closed'}</span></td>
+                    <td><strong>${o.applicant_count}</strong> total (${o.pending_count} pending)</td>
+                    <td>
+                        <div class="actions">
+                            <button type="button" class="btn-outline" onclick="loadApplicants(${o.id}, '${esc(o.title).replace(/'/g, '&#039;')}')">Review Applicants</button>
+                            <button type="button" class="btn-outline" onclick="toggleActive(${o.id}, ${!o.is_active})">${o.is_active ? 'Close' : 'Reopen'}</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadApplicants(oppId, title) {
+            activeOppId = oppId;
+            const card = document.getElementById('applicantsCard');
+            card.style.display = 'block';
+            document.getElementById('applicantsTitle').textContent = `Applicants — ${title}`;
+
+            const res = await fetch(`${API_URL}/opportunities/${oppId}/applicants`, { headers: authHeaders() });
+            const apps = res.ok ? await res.json() : [];
+            const tbody = document.getElementById('applicantsBody');
+
+            if (!apps.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty">No applications submitted yet for this listing.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = apps.map(a => `
+                <tr>
+                    <td><strong>${esc(a.applicant_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(a.applicant_email)}</span></td>
+                    <td>${esc(a.applicant_location || 'Not set')}</td>
+                    <td style="max-width:300px;">${esc(a.cover_note || 'No cover note')}</td>
+                    <td><span class="pill pill-${esc(a.status)}">${esc(a.status)}</span></td>
+                    <td>
+                        <div class="actions">
+                            <button type="button" class="btn-outline" onclick="setAppStatus(${a.id}, 'reviewed')">Reviewed</button>
+                            <button type="button" class="btn-primary" onclick="setAppStatus(${a.id}, 'accepted')">Accept</button>
+                            <button type="button" class="btn-outline" onclick="setAppStatus(${a.id}, 'rejected')">Reject</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function setAppStatus(appId, statusVal) {
+            try {
+                const res = await fetch(`${API_URL}/opportunities/applications/${appId}`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ status: statusVal }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Update failed.'));
+                showBanner('success', `Applicant marked as ${statusVal}.`);
+                await loadMine();
+                if (activeOppId) {
+                    const title = document.getElementById('applicantsTitle').textContent.replace(/^Applicants — /, '');
+                    await loadApplicants(activeOppId, title);
+                }
+            } catch (err) {
+                showBanner('error', err.message || 'Could not update application.');
+            }
+        }
+
+        async function toggleActive(oppId, nextActive) {
+            const res = await fetch(`${API_URL}/opportunities/${oppId}`, {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ is_active: nextActive }),
+            });
+            if (res.ok) {
+                showBanner('success', nextActive ? 'Listing reopened.' : 'Listing closed.');
+                await loadMine();
+            }
+        }
+
+        document.getElementById('oppForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                title: document.getElementById('oppTitle').value.trim(),
+                organization: document.getElementById('oppOrg').value.trim(),
+                type: document.getElementById('oppType').value,
+                location: document.getElementById('oppLocation').value.trim() || null,
+                deadline: document.getElementById('oppDeadline').value || null,
+                apply_url: document.getElementById('oppUrl').value.trim() || null,
+                description: document.getElementById('oppDesc').value.trim() || null,
+                requirements: document.getElementById('oppReq').value.trim() || null,
+            };
+            try {
+                const res = await fetch(`${API_URL}/opportunities`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not publish opportunity.'));
+                showBanner('success', 'Opportunity published to MentMinds Opportunities Hub.');
+                e.target.reset();
+                if (user.partner_profile?.organization_name) {
+                    document.getElementById('oppOrg').value = user.partner_profile.organization_name;
+                }
+                await loadMine();
+            } catch (err) {
+                showBanner('error', err.message || 'Publish failed.');
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (user.partner_profile?.organization_name) {
+                document.getElementById('oppOrg').value = user.partner_profile.organization_name;
+            }
+            loadMine();
+        });
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>

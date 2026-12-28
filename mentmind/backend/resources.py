@@ -6,7 +6,7 @@ POST /resources              - upload resource (mentors only)
 DELETE /resources/{id}       - delete resource (owner or admin)
 GET  /resources/course/{id}  - resources for a specific course
 """
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, BigInteger
 from sqlalchemy.orm import Session, relationship
 from sqlalchemy.sql import func
@@ -18,8 +18,46 @@ from decouple import config
 from database import Base, get_db
 from models import User
 from dependencies import get_current_user
+from storage import save_upload
 
 router = APIRouter(prefix="/resources", tags=["Resources"])
+
+ALLOWED_RESOURCE_TYPES = {
+    "application/pdf": ".pdf",
+    "application/msword": ".doc",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/vnd.ms-excel": ".xls",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "application/vnd.ms-powerpoint": ".ppt",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+    "text/csv": ".csv",
+    "text/plain": ".txt",
+    "application/zip": ".zip",
+    "application/x-zip-compressed": ".zip",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/webp": ".webp",
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+}
+EXT_TO_RESOURCE_KIND = {
+    ".pdf": "pdf",
+    ".doc": "doc",
+    ".docx": "doc",
+    ".xls": "xlsx",
+    ".xlsx": "xlsx",
+    ".ppt": "ppt",
+    ".pptx": "ppt",
+    ".csv": "csv",
+    ".txt": "doc",
+    ".zip": "zip",
+    ".png": "image",
+    ".jpg": "image",
+    ".webp": "image",
+    ".mp4": "video",
+    ".webm": "video",
+}
+MAX_RESOURCE_BYTES = 50 * 1024 * 1024
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -203,6 +241,42 @@ def seed_resources_if_empty(db: Session, user_id: int):
         db.add(Resource(uploaded_by=user_id, **s))
 
     db.commit()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  POST /resources/upload   (upload real file to Supabase Storage / local)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/upload")
+async def upload_resource_file(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a study resource file (PDF, DOC, XLSX, PPT, CSV, ZIP, image, video) and return its URL."""
+    if current_user.role.lower() not in ["mentor", "admin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only mentors and admins can upload resource files",
+        )
+
+    saved = await save_upload(
+        file,
+        folder="resources",
+        allowed_types=ALLOWED_RESOURCE_TYPES,
+        max_bytes=MAX_RESOURCE_BYTES,
+        request=request,
+        invalid_type_detail="Supported formats: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, CSV, TXT, ZIP, PNG/JPG/WEBP, MP4/WEBM",
+    )
+    ext = "." + saved["file_name"].rsplit(".", 1)[-1].lower()
+    return {
+        "message": "Resource file uploaded",
+        "file_url": saved["file_url"],
+        "file_size": saved["file_size"],
+        "file_type": EXT_TO_RESOURCE_KIND.get(ext, "other"),
+        "file_name": saved["file_name"],
+        "storage": saved["storage"],
+    }
 
 
 # ─────────────────────────────────────────────────────────────────────────────

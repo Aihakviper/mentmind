@@ -109,6 +109,45 @@ class ApplicationOut(BaseModel):
     opportunity: OpportunityCard
 
 
+class ApplicantRowOut(BaseModel):
+    id: int
+    user_id: int
+    applicant_name: str
+    applicant_email: str
+    applicant_location: Optional[str] = None
+    cover_note: Optional[str] = None
+    status: str
+    applied_at: Optional[datetime] = None
+
+
+class UpdateApplicationStatusRequest(BaseModel):
+    status: str  # pending | reviewed | accepted | rejected
+
+
+class UpdateOpportunityRequest(BaseModel):
+    title: Optional[str] = None
+    location: Optional[str] = None
+    description: Optional[str] = None
+    requirements: Optional[str] = None
+    deadline: Optional[date] = None
+    apply_url: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class PartnerOpportunitySummary(BaseModel):
+    id: int
+    title: str
+    organization: str
+    type: Optional[str]
+    location: Optional[str]
+    deadline: Optional[date]
+    is_active: bool
+    applicant_count: int
+    pending_count: int
+    accepted_count: int
+    created_at: Optional[datetime]
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  Seed helper
 # ─────────────────────────────────────────────────────────────────────────────
@@ -272,6 +311,149 @@ def list_opportunities(
         opps.sort(key=lambda o: o.created_at, reverse=True)
 
     return [opp_to_card(o, current_user.id) for o in opps[offset: offset + limit]]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Partner ATS-Lite routes (must be BEFORE /{opp_id})
+# ─────────────────────────────────────────────────────────────────────────────
+
+VALID_APP_STATUSES = {"pending", "reviewed", "accepted", "rejected"}
+
+
+def _require_partner_or_admin(current_user: User):
+    if (current_user.role or "").lower() not in {"partner", "admin"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only partners and admins can manage opportunities and applicants",
+        )
+
+
+def _owned_opp_or_404(db: Session, opp_id: int, current_user: User) -> Opportunity:
+    q = db.query(Opportunity).filter(Opportunity.id == opp_id)
+    if (current_user.role or "").lower() != "admin":
+        q = q.filter(Opportunity.posted_by == current_user.id)
+    opp = q.first()
+    if not opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found or not owned by you")
+    return opp
+
+
+@router.get("/partner/mine", response_model=list[PartnerOpportunitySummary])
+def partner_my_opportunities(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List opportunities posted by the current partner (or all for admin) with applicant counts."""
+    _require_partner_or_admin(current_user)
+    q = db.query(Opportunity)
+    if (current_user.role or "").lower() != "admin":
+        q = q.filter(Opportunity.posted_by == current_user.id)
+
+    rows = q.order_by(Opportunity.created_at.desc()).all()
+    summaries: list[PartnerOpportunitySummary] = []
+    for opp in rows:
+        apps = opp.applications or []
+        summaries.append(
+            PartnerOpportunitySummary(
+                id=opp.id,
+                title=opp.title,
+                organization=opp.organization,
+                type=opp.type,
+                location=opp.location,
+                deadline=opp.deadline,
+                is_active=bool(opp.is_active),
+                applicant_count=len(apps),
+                pending_count=sum(1 for a in apps if a.status == "pending"),
+                accepted_count=sum(1 for a in apps if a.status == "accepted"),
+                created_at=opp.created_at,
+            )
+        )
+    return summaries
+
+
+@router.patch("/applications/{application_id}", response_model=ApplicantRowOut)
+def update_application_status(
+    application_id: int,
+    payload: UpdateApplicationStatusRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Partner (owner of opportunity) or admin updates an applicant's status."""
+    _require_partner_or_admin(current_user)
+    new_status = (payload.status or "").strip().lower()
+    if new_status not in VALID_APP_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be pending, reviewed, accepted, or rejected",
+        )
+
+    app_row = db.query(Application).filter(Application.id == application_id).first()
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    _owned_opp_or_404(db, app_row.opportunity_id, current_user)
+    app_row.status = new_status
+    db.commit()
+    db.refresh(app_row)
+
+    return ApplicantRowOut(
+        id=app_row.id,
+        user_id=app_row.user_id,
+        applicant_name=app_row.applicant.full_name if app_row.applicant else "Applicant",
+        applicant_email=app_row.applicant.email if app_row.applicant else "",
+        applicant_location=app_row.applicant.location if app_row.applicant else None,
+        cover_note=app_row.cover_note,
+        status=app_row.status,
+        applied_at=app_row.applied_at,
+    )
+
+
+@router.get("/{opp_id}/applicants", response_model=list[ApplicantRowOut])
+def list_opportunity_applicants(
+    opp_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Partner (owner) or admin views all applicants for an opportunity."""
+    _require_partner_or_admin(current_user)
+    _owned_opp_or_404(db, opp_id, current_user)
+
+    apps = (
+        db.query(Application)
+        .filter(Application.opportunity_id == opp_id)
+        .order_by(Application.applied_at.desc())
+        .all()
+    )
+    return [
+        ApplicantRowOut(
+            id=a.id,
+            user_id=a.user_id,
+            applicant_name=a.applicant.full_name if a.applicant else "Applicant",
+            applicant_email=a.applicant.email if a.applicant else "",
+            applicant_location=a.applicant.location if a.applicant else None,
+            cover_note=a.cover_note,
+            status=a.status,
+            applied_at=a.applied_at,
+        )
+        for a in apps
+    ]
+
+
+@router.patch("/{opp_id}", response_model=OpportunityCard)
+def update_opportunity(
+    opp_id: int,
+    payload: UpdateOpportunityRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Partner (owner) or admin updates opportunity details or closes/reopens it."""
+    _require_partner_or_admin(current_user)
+    opp = _owned_opp_or_404(db, opp_id, current_user)
+    for field, val in payload.model_dump(exclude_unset=True).items():
+        setattr(opp, field, val)
+    db.commit()
+    db.refresh(opp)
+    return opp_to_card(opp, current_user.id)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
