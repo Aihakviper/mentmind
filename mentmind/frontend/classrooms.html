@@ -147,11 +147,62 @@
 </div>
 
 <div class="main"><!-- Header -->
-    <div class="page-header"><div><h1>Classrooms</h1>
-            <p>Learn from industry experts. Grow at your own pace.</p>
+    <div class="page-header"><div><h1 id="pageTitle">Classrooms</h1>
+            <p id="pageSubtitle">Learn from industry experts. Grow at your own pace.</p>
         </div>
-        <div class="search-bar"><span></span>
-            <input type="text" id="searchInput" placeholder="Search courses..."></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="toggleStudioFormBtn" style="display:none;background:#0284c7;color:#ffffff;border:none;border-radius:8px;padding:9px 14px;font-weight:600;font-size:0.86rem;cursor:pointer;" onclick="toggleStudioForm()">+ Schedule / Create Class</button>
+            <div class="search-bar"><span></span>
+                <input type="text" id="searchInput" placeholder="Search courses..."></div>
+        </div>
+    </div>
+
+    <!-- Mentor Teaching Studio KPIs & Creation Form -->
+    <div id="mentorStudioSection" style="display:none;margin-bottom:20px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;">
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">My Classes</div><div id="kpiClasses" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Enrolled Mentees</div><div id="kpiEnrolled" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Live Scheduled</div><div id="kpiLive" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Paid Classes</div><div id="kpiPaid" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+        </div>
+
+        <form id="studioClassForm" style="display:none;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px;">
+            <h3 style="margin:0 0 12px;font-size:1rem;color:#0f172a;">Schedule a Live Class or Create a Course</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">
+                <input id="stTitle" placeholder="Class title *" required style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                <select id="stFormat" onchange="syncStudioFields()" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                    <option value="live">Live Scheduled Class</option>
+                    <option value="self_paced">Self-Paced Course</option>
+                </select>
+                <select id="stPricing" onchange="syncStudioFields()" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                    <option value="free">Free Class</option>
+                    <option value="paid">Paid Class (NGN)</option>
+                </select>
+                <input id="stPriceNgn" type="number" min="500" step="500" placeholder="Price in Naira (e.g. 5000)" style="display:none;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                <select id="stCategory" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                    <option value="Engineering">Engineering</option>
+                    <option value="Design">Design</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Leadership">Leadership</option>
+                    <option value="General">General</option>
+                </select>
+                <select id="stLevel" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                </select>
+            </div>
+            <div id="liveScheduleFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">
+                <input id="stScheduledAt" type="datetime-local" title="Live class date and time" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                <input id="stMeetingLink" placeholder="Meeting link (Google Meet / Jitsi / Zoom)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+                <input id="stMaxSeats" type="number" min="1" max="5000" placeholder="Max seats (optional)" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+            </div>
+            <textarea id="stDesc" rows="2" placeholder="What will mentees learn in this class?" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;margin-bottom:10px;"></textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" onclick="toggleStudioForm()" style="background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;">Cancel</button>
+                <button type="submit" id="stSubmitBtn" style="background:#0284c7;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;">Publish Class</button>
+            </div>
+        </form>
     </div>
 
     <!-- Filters -->
@@ -213,6 +264,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const isMentorNav = ['mentor', 'admin'].includes((user.role || '').toLowerCase()) ||
         localStorage.getItem('activeDashboard') === 'mentor';
+    window._isMentorClassrooms = isMentorNav;
+
+    if (isMentorNav) {
+        document.getElementById('pageTitle').textContent = 'My Teaching Studio';
+        document.getElementById('pageSubtitle').textContent = 'Schedule free or paid live classes, manage courses, and track enrolled mentees.';
+        document.getElementById('allLabel').textContent = 'Classes You Teach';
+        document.getElementById('toggleStudioFormBtn').style.display = 'inline-block';
+        document.getElementById('mentorStudioSection').style.display = 'block';
+        document.getElementById('studioClassForm').addEventListener('submit', createStudioClass);
+        syncStudioFields();
+    }
+
     await Promise.all(isMentorNav ? [loadAllCourses()] : [loadMyCourses(), loadAllCourses()]);
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('allCoursesGrid').style.display = 'grid';
@@ -256,7 +319,16 @@ async function loadAllCourses() {
         const r = await fetch(`${API}/classrooms`, {
             headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
         });
-        if (r.ok) { allCourses = await r.json(); renderAll(); }
+        if (r.ok) {
+            allCourses = await r.json();
+            if (window._isMentorClassrooms) {
+                document.getElementById('kpiClasses').textContent = allCourses.length;
+                document.getElementById('kpiEnrolled').textContent = allCourses.reduce((s, c) => s + (c.enrolled_count || 0), 0);
+                document.getElementById('kpiLive').textContent = allCourses.filter(c => c.class_format === 'live').length;
+                document.getElementById('kpiPaid').textContent = allCourses.filter(c => c.is_paid).length;
+            }
+            renderAll();
+        }
         else throw new Error();
     } catch {
         document.getElementById('loadingState').innerHTML =
@@ -288,37 +360,153 @@ function renderAll() {
     }
 }
 
+function escCls(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[ch]));
+}
+
+function toggleStudioForm() {
+    const f = document.getElementById('studioClassForm');
+    if (!f) return;
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function syncStudioFields() {
+    const isLive = document.getElementById('stFormat')?.value === 'live';
+    const isPaid = document.getElementById('stPricing')?.value === 'paid';
+    const liveBox = document.getElementById('liveScheduleFields');
+    const priceInput = document.getElementById('stPriceNgn');
+    if (liveBox) liveBox.style.display = isLive ? 'grid' : 'none';
+    if (priceInput) priceInput.style.display = isPaid ? 'block' : 'none';
+}
+
+async function createStudioClass(e) {
+    e.preventDefault();
+    const isLive = document.getElementById('stFormat').value === 'live';
+    const isPaid = document.getElementById('stPricing').value === 'paid';
+    const schedVal = document.getElementById('stScheduledAt').value;
+    if (isLive && !schedVal) {
+        showToast('Pick a date and time for your live class', 'error');
+        return;
+    }
+    const priceNgn = isPaid ? Number(document.getElementById('stPriceNgn').value || 0) : 0;
+    if (isPaid && priceNgn <= 0) {
+        showToast('Enter a valid price in Naira for paid classes', 'error');
+        return;
+    }
+    const maxSeatsRaw = document.getElementById('stMaxSeats').value;
+    const payload = {
+        title: document.getElementById('stTitle').value.trim(),
+        description: document.getElementById('stDesc').value.trim() || null,
+        category: document.getElementById('stCategory').value,
+        level: document.getElementById('stLevel').value,
+        class_format: isLive ? 'live' : 'self_paced',
+        is_paid: isPaid,
+        price_ngn: priceNgn,
+        scheduled_at: isLive ? new Date(schedVal).toISOString() : null,
+        meeting_link: isLive ? (document.getElementById('stMeetingLink').value.trim() || null) : null,
+        max_seats: isLive && maxSeatsRaw ? Number(maxSeatsRaw) : null,
+        is_published: true,
+        modules: [],
+    };
+    const btn = document.getElementById('stSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Publishing...';
+    try {
+        const res = await fetch(`${API}/classrooms`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const msg = typeof data.detail === 'string'
+                ? data.detail
+                : (Array.isArray(data.detail) ? data.detail.map(i => i.msg).join('. ') : 'Could not publish class');
+            throw new Error(msg);
+        }
+        showToast('Class published to your studio', 'success');
+        e.target.reset();
+        toggleStudioForm();
+        await loadAllCourses();
+    } catch (err) {
+        showToast(err.message || 'Publish failed', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publish Class';
+    }
+}
+
+async function togglePublishCourse(courseId, nextPublished, e) {
+    if (e) e.stopPropagation();
+    const res = await fetch(`${API}/classrooms/${courseId}`, {
+        method: 'PATCH',
+        headers: {
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ is_published: nextPublished }),
+    });
+    if (res.ok) {
+        showToast(nextPublished ? 'Class published' : 'Class moved to draft', 'success');
+        await loadAllCourses();
+    }
+}
+
 function courseCard(c, isMyCourse) {
-    const icon     = ICONS[c.category] || ICONS.default;
+    const isMentor = Boolean(window._isMentorClassrooms);
     const enrolled = c.is_enrolled;
     const pct      = c.progress || 0;
+    const isLive   = c.class_format === 'live';
+    const priceLabel = c.is_paid && c.price_ngn > 0 ? `₦${Number(c.price_ngn).toLocaleString()}` : 'Free';
+    const schedLabel = isLive && c.scheduled_at ? new Date(c.scheduled_at).toLocaleString() : '';
 
     const levelClass = {beginner:'beginner',intermediate:'intermediate',advanced:'advanced'}[c.level] || 'beginner';
 
-    const progressHtml = enrolled ? `
+    const progressHtml = (!isMentor && enrolled) ? `
         <div class="progress-wrap"><div class="progress-label"><span>Progress</span><span>${pct}%</span>
             </div>
             <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div>
             </div>
         </div>` : '';
 
-    const btnHtml = enrolled
-        ? `<button class="btn-enroll continue" onclick="openCourse(${c.id},event)">Continue →</button>`
-        : `<button class="btn-enroll primary" onclick="enrollAndOpen(${c.id},event)">Enroll Free</button>`;
+    let btnHtml = '';
+    if (isMentor) {
+        btnHtml = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-enroll primary" onclick="openCourse(${c.id},event)">Preview</button>
+                <button class="btn-enroll continue" onclick="togglePublishCourse(${c.id}, ${!c.is_published}, event)">${c.is_published ? 'Unpublish' : 'Publish'}</button>
+            </div>
+        `;
+    } else if (enrolled) {
+        btnHtml = (isLive && c.meeting_link)
+            ? `<a class="btn-enroll continue" href="${escCls(c.meeting_link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="text-decoration:none;">Join Live</a>`
+            : `<button class="btn-enroll continue" onclick="openCourse(${c.id},event)">Continue</button>`;
+    } else {
+        btnHtml = `<button class="btn-enroll primary" onclick="enrollAndOpen(${c.id},event)">${c.is_paid ? 'Enroll (' + priceLabel + ')' : 'Enroll Free'}</button>`;
+    }
+
+    const seatsText = c.max_seats ? `${c.enrolled_count || 0}/${c.max_seats} seats` : `${c.enrolled_count || 0} enrolled`;
 
     return `
-    <div class="course-card" onclick="openCourse(${c.id},event)"><div class="course-thumb"><span>${icon}</span>
-            <span class="course-badge badge-${levelClass}">${c.level || 'beginner'}</span>
-            ${enrolled ? '<span class="enrolled-badge">Enrolled</span>' : ''}
+    <div class="course-card" onclick="openCourse(${c.id},event)"><div class="course-thumb"><span style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#0369a1;">${isLive ? 'LIVE CLASS' : escCls((c.category || 'COURSE').toUpperCase())}</span>
+            <span class="course-badge badge-${levelClass}">${escCls(c.level || 'beginner')}</span>
+            ${enrolled && !isMentor ? '<span class="enrolled-badge">Enrolled</span>' : ''}
+            ${isMentor && !c.is_published ? '<span class="enrolled-badge" style="background:#f59e0b;">Draft</span>' : ''}
         </div>
-        <div class="course-body"><div class="course-category">${c.category || 'General'}</div>
-            <div class="course-title">${c.title}</div>
-            <div class="course-instructor">by ${c.instructor_name || 'MentMinds Team'}</div>
-            <div class="course-meta"><span>⏱ ${c.duration_hours}h</span>
-                <span>${c.total_modules} modules</span>
+        <div class="course-body"><div class="course-category">${escCls(c.category || 'General')} · ${isLive ? 'Live' : 'Self-Paced'}</div>
+            <div class="course-title">${escCls(c.title)}</div>
+            <div class="course-instructor">by ${escCls(c.instructor_name || 'MentMinds Team')}</div>
+            ${schedLabel ? `<div style="font-size:0.8rem;color:#0369a1;font-weight:600;margin-bottom:6px;">Scheduled: ${escCls(schedLabel)}</div>` : ''}
+            <div class="course-meta"><span>${isLive ? seatsText : `${c.duration_hours}h · ${c.total_modules} modules`}</span>
+                <span>${isMentor ? seatsText : ''}</span>
             </div>
             ${progressHtml}
-            <div class="course-footer"><span style="font-size:.8rem;color:var(--muted)">Free</span>
+            <div class="course-footer"><span style="font-size:.86rem;font-weight:700;color:${c.is_paid ? '#0284c7' : '#15803d'}">${priceLabel}</span>
                 ${btnHtml}
             </div>
         </div>

@@ -53,6 +53,12 @@ class Course(Base):
     total_modules   = Column(Integer, default=0)
     instructor_name = Column(String(255))
     instructor_bio  = Column(Text)
+    class_format    = Column(String(20), nullable=False, default="self_paced")  # self_paced | live
+    is_paid         = Column(Boolean, nullable=False, default=False)
+    price_ngn       = Column(Integer, nullable=False, default=0)
+    scheduled_at    = Column(DateTime(timezone=True), nullable=True)
+    meeting_link    = Column(String(500), nullable=True)
+    max_seats       = Column(Integer, nullable=True)
     is_published    = Column(Boolean, default=True)
     created_at      = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -192,6 +198,7 @@ class ModuleOut(BaseModel):
 
 class CourseCard(BaseModel):
     id: int
+    created_by: Optional[int] = None
     title: str
     description: Optional[str]
     category: Optional[str]
@@ -200,6 +207,14 @@ class CourseCard(BaseModel):
     duration_hours: float
     total_modules: int
     instructor_name: Optional[str]
+    class_format: str = "self_paced"
+    is_paid: bool = False
+    price_ngn: int = 0
+    scheduled_at: Optional[datetime] = None
+    meeting_link: Optional[str] = None
+    max_seats: Optional[int] = None
+    enrolled_count: int = 0
+    is_published: bool = True
     is_enrolled: bool = False
     progress: int = 0
 
@@ -244,6 +259,12 @@ class CourseCreate(BaseModel):
     thumbnail: Optional[str] = None
     duration_hours: Optional[float] = None
     instructor_bio: Optional[str] = None
+    class_format: str = Field(default="self_paced", pattern="^(self_paced|live)$")
+    is_paid: bool = False
+    price_ngn: int = Field(default=0, ge=0, le=5000000)
+    scheduled_at: Optional[datetime] = None
+    meeting_link: Optional[str] = Field(default=None, max_length=500)
+    max_seats: Optional[int] = Field(default=None, ge=1, le=5000)
     is_published: bool = True
     modules: list[ModuleCreate] = Field(default_factory=list)
 
@@ -256,6 +277,12 @@ class CourseUpdate(BaseModel):
     thumbnail: Optional[str] = None
     duration_hours: Optional[float] = Field(default=None, ge=0)
     instructor_bio: Optional[str] = None
+    class_format: Optional[str] = Field(default=None, pattern="^(self_paced|live)$")
+    is_paid: Optional[bool] = None
+    price_ngn: Optional[int] = Field(default=None, ge=0, le=5000000)
+    scheduled_at: Optional[datetime] = None
+    meeting_link: Optional[str] = Field(default=None, max_length=500)
+    max_seats: Optional[int] = Field(default=None, ge=1, le=5000)
     is_published: Optional[bool] = None
 
 
@@ -527,6 +554,39 @@ def seed_courses_if_enabled(db: Session):
 #  GET /classrooms/my  (must be before /{id})
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _course_card_kwargs(
+    course: Course,
+    current_user: User,
+    *,
+    is_enrolled: bool = False,
+    progress: int = 0,
+) -> dict:
+    role = (current_user.role or "").lower()
+    can_see_link = is_enrolled or role == "admin" or course.created_by == current_user.id
+    return {
+        "id": course.id,
+        "created_by": course.created_by,
+        "title": course.title,
+        "description": course.description,
+        "category": course.category,
+        "level": course.level,
+        "thumbnail": course.thumbnail,
+        "duration_hours": float(course.duration_hours or 0),
+        "total_modules": course.total_modules or 0,
+        "instructor_name": course.instructor_name,
+        "class_format": course.class_format or "self_paced",
+        "is_paid": bool(course.is_paid),
+        "price_ngn": int(course.price_ngn or 0),
+        "scheduled_at": course.scheduled_at,
+        "meeting_link": course.meeting_link if can_see_link else None,
+        "max_seats": course.max_seats,
+        "enrolled_count": len(course.enrollments or []),
+        "is_published": bool(course.is_published),
+        "is_enrolled": is_enrolled,
+        "progress": progress,
+    }
+
+
 @router.get("/my", response_model=list[CourseCard])
 def my_courses(
     current_user: User    = Depends(get_current_user),
@@ -540,24 +600,11 @@ def my_courses(
         Enrollment.user_id == current_user.id
     ).all()
 
-    result = []
-    for e in enrollments:
-        card = CourseCard(
-            id              = e.course.id,
-            title           = e.course.title,
-            description     = e.course.description,
-            category        = e.course.category,
-            level           = e.course.level,
-            thumbnail       = e.course.thumbnail,
-            duration_hours  = float(e.course.duration_hours or 0),
-            total_modules   = e.course.total_modules,
-            instructor_name = e.course.instructor_name,
-            is_enrolled     = True,
-            progress        = e.progress,
-        )
-        result.append(card)
-
-    return result
+    return [
+        CourseCard(**_course_card_kwargs(e.course, current_user, is_enrolled=True, progress=e.progress))
+        for e in enrollments
+        if e.course is not None
+    ]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -592,7 +639,7 @@ def list_courses(
     if level:
         q = q.filter(Course.level == level.lower())
 
-    courses = q.all()
+    courses = q.order_by(Course.created_at.desc()).all()
 
     # Get user's enrollments to mark enrolled courses
     enrolled_ids = {
@@ -601,25 +648,17 @@ def list_courses(
     }
 
     return [
-        CourseCard(
-            id              = c.id,
-            title           = c.title,
-            description     = c.description,
-            category        = c.category,
-            level           = c.level,
-            thumbnail       = c.thumbnail,
-            duration_hours  = float(c.duration_hours or 0),
-            total_modules   = c.total_modules,
-            instructor_name = c.instructor_name,
-            is_enrolled     = c.id in enrolled_ids,
-            progress        = enrolled_ids.get(c.id, 0),
-        )
+        CourseCard(**_course_card_kwargs(
+            c, current_user,
+            is_enrolled=(c.id in enrolled_ids),
+            progress=enrolled_ids.get(c.id, 0),
+        ))
         for c in courses
     ]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  GET /classrooms/{id}
+#  POST /classrooms
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.post("", response_model=CourseDetail, status_code=status.HTTP_201_CREATED)
@@ -628,12 +667,24 @@ def create_course(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Create a published course with optional modules. Mentors and admins only."""
+    """Create a self-paced course or scheduled live class (free or paid). Mentors and admins only."""
     require_mentor_or_admin(current_user)
 
     title = payload.title.strip()
     if not title:
         raise HTTPException(status_code=400, detail="Course title is required")
+
+    if payload.class_format == "live" and payload.scheduled_at is None:
+        raise HTTPException(status_code=400, detail="Scheduled date and time is required for live classes")
+
+    price_ngn = int(payload.price_ngn or 0) if payload.is_paid else 0
+    is_paid = bool(payload.is_paid and price_ngn > 0)
+    if payload.is_paid and price_ngn <= 0:
+        raise HTTPException(status_code=400, detail="Paid classes must have a price greater than 0 NGN")
+
+    scheduled_at = payload.scheduled_at
+    if scheduled_at is not None and scheduled_at.tzinfo is None:
+        scheduled_at = scheduled_at.replace(tzinfo=timezone.utc)
 
     modules = [m for m in payload.modules if m.title.strip()]
     duration_hours = payload.duration_hours
@@ -651,6 +702,12 @@ def create_course(
         total_modules=len(modules),
         instructor_name=current_user.full_name,
         instructor_bio=payload.instructor_bio,
+        class_format=payload.class_format,
+        is_paid=is_paid,
+        price_ngn=price_ngn,
+        scheduled_at=scheduled_at,
+        meeting_link=(payload.meeting_link or "").strip() or None,
+        max_seats=payload.max_seats,
         is_published=payload.is_published,
     )
     db.add(course)
@@ -670,18 +727,8 @@ def create_course(
     db.refresh(course)
 
     return CourseDetail(
-        id=course.id,
-        title=course.title,
-        description=course.description,
-        category=course.category,
-        level=course.level,
-        thumbnail=course.thumbnail,
-        duration_hours=float(course.duration_hours or 0),
-        total_modules=course.total_modules,
-        instructor_name=course.instructor_name,
+        **_course_card_kwargs(course, current_user),
         instructor_bio=course.instructor_bio,
-        is_enrolled=False,
-        progress=0,
         modules=[
             ModuleOut(
                 id=m.id,
@@ -704,30 +751,32 @@ def update_course(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Update course metadata. Mentors can update only courses they created."""
+    """Update course metadata, schedule, or pricing. Mentors can update only courses they created."""
     require_mentor_or_admin(current_user)
     course = owned_course_or_404(db, course_id, current_user)
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if "scheduled_at" in changes and changes["scheduled_at"] is not None:
+        if changes["scheduled_at"].tzinfo is None:
+            changes["scheduled_at"] = changes["scheduled_at"].replace(tzinfo=timezone.utc)
+    if "meeting_link" in changes and changes["meeting_link"] is not None:
+        changes["meeting_link"] = changes["meeting_link"].strip() or None
+
+    for field, value in changes.items():
         if field == "title" and value is not None:
             value = value.strip()
         setattr(course, field, value)
 
+    if course.is_paid and (course.price_ngn or 0) <= 0:
+        raise HTTPException(status_code=400, detail="Paid classes must have a price greater than 0 NGN")
+    if not course.is_paid:
+        course.price_ngn = 0
+
     db.commit()
     db.refresh(course)
     return CourseDetail(
-        id=course.id,
-        title=course.title,
-        description=course.description,
-        category=course.category,
-        level=course.level,
-        thumbnail=course.thumbnail,
-        duration_hours=float(course.duration_hours or 0),
-        total_modules=course.total_modules,
-        instructor_name=course.instructor_name,
+        **_course_card_kwargs(course, current_user),
         instructor_bio=course.instructor_bio,
-        is_enrolled=False,
-        progress=0,
         modules=[ModuleOut.model_validate(module) for module in course.modules],
     )
 
@@ -1156,19 +1205,13 @@ def get_course(
     ]
 
     return CourseDetail(
-        id              = course.id,
-        title           = course.title,
-        description     = course.description,
-        category        = course.category,
-        level           = course.level,
-        thumbnail       = course.thumbnail,
-        duration_hours  = float(course.duration_hours or 0),
-        total_modules   = course.total_modules,
-        instructor_name = course.instructor_name,
-        instructor_bio  = course.instructor_bio,
-        is_enrolled     = enrollment is not None,
-        progress        = enrollment.progress if enrollment else 0,
-        modules         = modules,
+        **_course_card_kwargs(
+            course, current_user,
+            is_enrolled=(enrollment is not None),
+            progress=(enrollment.progress if enrollment else 0),
+        ),
+        instructor_bio=course.instructor_bio,
+        modules=modules,
     )
 
 
@@ -1182,7 +1225,7 @@ def enroll(
     current_user: User    = Depends(get_current_user),
     db:           Session = Depends(get_db),
 ):
-    """Enroll the current user in a course."""
+    """Enroll the current user in a course or scheduled live class."""
     require_mentee(current_user)
     course = db.query(Course).filter(
         Course.id == course_id,
@@ -1198,6 +1241,11 @@ def enroll(
 
     if existing:
         raise HTTPException(status_code=400, detail="Already enrolled in this course")
+
+    if course.max_seats is not None:
+        current_count = db.query(Enrollment).filter(Enrollment.course_id == course_id).count()
+        if current_count >= course.max_seats:
+            raise HTTPException(status_code=400, detail="This class has reached its maximum seat capacity")
 
     enrollment = Enrollment(user_id=current_user.id, course_id=course_id)
     db.add(enrollment)

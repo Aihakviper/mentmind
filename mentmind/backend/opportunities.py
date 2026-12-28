@@ -526,11 +526,11 @@ def post_opportunity(
     current_user: User    = Depends(get_current_user),
     db:           Session = Depends(get_db),
 ):
-    """Post a new opportunity. Partners and admins only."""
-    if current_user.role.lower() not in ["partner", "admin"]:
+    """Post a new opportunity. Mentors, partners, and admins only."""
+    if current_user.role.lower() not in ["mentor", "partner", "admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only partners and admins can post opportunities",
+            detail="Only mentors, partners, and admins can post opportunities",
         )
 
     opp = Opportunity(

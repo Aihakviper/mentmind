@@ -285,3 +285,66 @@ def test_partner_ats_workflow_and_ownership(client):
     assert mine_after[0]["accepted_count"] == 1
     assert mine_after[0]["pending_count"] == 0
     assert mine_after[0]["is_active"] is False
+
+
+def test_live_paid_classes_seat_limits_and_mentor_opp_posting(client):
+    from datetime import datetime, timedelta, timezone
+
+    _, mentee1_token = _register_and_login(client, "lc_m1@mentminds.com", "Mentee One", "mentee")
+    _, mentee2_token = _register_and_login(client, "lc_m2@mentminds.com", "Mentee Two", "mentee")
+    _, mentor_token = _register_and_login(client, "lc_mentor@mentminds.com", "Coach Ada", "mentor")
+
+    # Paid class without price > 0 rejected
+    bad_paid = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={"title": "Bad Paid", "is_paid": True, "price_ngn": 0},
+    )
+    assert bad_paid.status_code == 400
+
+    # Live class with price, schedule, meeting link, and 1-seat limit
+    sched = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+    created = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Live Backend Bootcamp",
+            "category": "Engineering",
+            "level": "intermediate",
+            "class_format": "live",
+            "is_paid": True,
+            "price_ngn": 15000,
+            "scheduled_at": sched,
+            "meeting_link": "https://meet.google.com/live-class-123",
+            "max_seats": 1,
+        },
+    )
+    assert created.status_code == 201, created.text
+    cls = created.json()
+    assert cls["is_paid"] is True
+    assert cls["price_ngn"] == 15000
+    assert cls["meeting_link"] == "https://meet.google.com/live-class-123"
+
+    # Non-enrolled mentee does NOT see meeting link yet
+    catalog = client.get("/api/classrooms", headers=_auth(mentee1_token)).json()
+    assert len(catalog) == 1
+    assert catalog[0]["meeting_link"] is None
+    assert catalog[0]["price_ngn"] == 15000
+
+    # Mentee 1 enrolls -> now sees meeting link; Mentee 2 blocked by max_seats=1
+    assert client.post(f"/api/classrooms/{cls['id']}/enroll", headers=_auth(mentee1_token)).status_code == 200
+    detail = client.get(f"/api/classrooms/{cls['id']}", headers=_auth(mentee1_token)).json()
+    assert detail["meeting_link"] == "https://meet.google.com/live-class-123"
+    assert detail["enrolled_count"] == 1
+
+    full = client.post(f"/api/classrooms/{cls['id']}/enroll", headers=_auth(mentee2_token))
+    assert full.status_code == 400
+
+    # Mentor can also post an opportunity referral
+    mentor_opp = client.post(
+        "/api/opportunities",
+        headers=_auth(mentor_token),
+        json={"title": "Junior Python Role", "organization": "NairaSoft", "type": "Internship"},
+    )
+    assert mentor_opp.status_code == 201
+

@@ -194,6 +194,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const targetConnectionParam = Number(urlParams.get('connection') || 0) || null;
         const targetMentorParam = Number(urlParams.get('mentor') || 0) || null;
+        let pendingDraftParam = urlParams.get('draft') || '';
 
         function esc(v) {
             return String(v ?? '').replace(/[&<>"']/g, ch => ({
@@ -252,6 +253,10 @@
                 : 'Conversation';
             document.getElementById('msgInput').disabled = false;
             document.getElementById('sendBtn').disabled = false;
+            if (pendingDraftParam && !document.getElementById('msgInput').value) {
+                document.getElementById('msgInput').value = pendingDraftParam;
+                pendingDraftParam = '';
+            }
 
             const res = await fetch(`${API_URL}/messages/threads/${connectionId}`, { headers: authHeaders() });
             if (!res.ok) return;

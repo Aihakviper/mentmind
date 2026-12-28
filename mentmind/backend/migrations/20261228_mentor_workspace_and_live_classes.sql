@@ -1,0 +1,12 @@
+-- Live class scheduling & Free/Paid (NGN) pricing on courses
+BEGIN;
+
+ALTER TABLE courses
+    ADD COLUMN IF NOT EXISTS class_format VARCHAR(20) NOT NULL DEFAULT 'self_paced',
+    ADD COLUMN IF NOT EXISTS is_paid BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS price_ngn INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS meeting_link VARCHAR(500),
+    ADD COLUMN IF NOT EXISTS max_seats INTEGER;
+
+COMMIT;

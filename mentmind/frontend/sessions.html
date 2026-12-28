@@ -275,6 +275,14 @@
             }
         }
 
+        function toLocalDatetimeInput(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         function renderSessions(list) {
             const wrap = document.getElementById('sessionsList');
             if (!list || !list.length) {
@@ -284,24 +292,38 @@
 
             wrap.innerHTML = list.map(s => {
                 const when = new Date(s.scheduled_at).toLocaleString();
+                const dtVal = toLocalDatetimeInput(s.scheduled_at);
                 const isMentor = s.viewer_role === 'mentor';
                 const counterpart = isMentor ? `Mentee: ${esc(s.mentee_name)}` : `Mentor: ${esc(s.mentor_name)}`;
 
                 let controls = '';
                 if (isMentor && s.status === 'requested') {
                     controls = `
-                        <div class="action-row">
-                            <input class="inline-input" id="link-${s.id}" placeholder="Meeting link (Google Meet / Jitsi / WhatsApp)" value="${esc(s.meeting_link || '')}">
-                            <button type="button" class="btn-primary" onclick="confirmSession(${s.id})">Confirm</button>
-                            <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Decline</button>
+                        <div class="action-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                                <input type="datetime-local" class="inline-input" id="dt-${s.id}" value="${esc(dtVal)}" title="Edit date & time if needed">
+                                <input class="inline-input" id="link-${s.id}" placeholder="Meeting link (Google Meet / Jitsi / WhatsApp)" value="${esc(s.meeting_link || '')}">
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                                <input class="inline-input" id="mnotes-${s.id}" placeholder="Note for mentee (e.g. reschedule reason or prep instructions)" value="${esc(s.mentor_notes || '')}">
+                                <button type="button" class="btn-primary" onclick="confirmSession(${s.id})">Confirm / Save Time</button>
+                                <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Decline</button>
+                            </div>
                         </div>
                     `;
                 } else if (isMentor && s.status === 'confirmed') {
                     controls = `
-                        <div class="action-row">
-                            ${s.meeting_link ? `<a class="btn-outline" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Open Meeting Link</a>` : ''}
-                            <button type="button" class="btn-primary" onclick="updateStatus(${s.id}, 'completed')">Mark Completed</button>
-                            <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Cancel</button>
+                        <div class="action-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                                <input type="datetime-local" class="inline-input" id="dt-${s.id}" value="${esc(dtVal)}" title="Reschedule date & time">
+                                <input class="inline-input" id="link-${s.id}" placeholder="Meeting link" value="${esc(s.meeting_link || '')}">
+                                <button type="button" class="btn-outline" onclick="rescheduleSession(${s.id})">Update Time / Link</button>
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                                ${s.meeting_link ? `<a class="btn-outline" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Open Meeting Link</a>` : ''}
+                                <button type="button" class="btn-primary" onclick="updateStatus(${s.id}, 'completed')">Mark Completed</button>
+                                <button type="button" class="btn-outline" onclick="updateStatus(${s.id}, 'cancelled')">Cancel</button>
+                            </div>
                         </div>
                     `;
                 } else if (!isMentor && (s.status === 'requested' || s.status === 'confirmed')) {
@@ -348,7 +370,19 @@
 
         async function confirmSession(id) {
             const link = document.getElementById(`link-${id}`)?.value.trim() || null;
-            await patchSession(id, { status: 'confirmed', meeting_link: link }, 'Session confirmed.');
+            const dtVal = document.getElementById(`dt-${id}`)?.value;
+            const mentor_notes = document.getElementById(`mnotes-${id}`)?.value.trim() || null;
+            const body = { status: 'confirmed', meeting_link: link, mentor_notes };
+            if (dtVal) body.scheduled_at = new Date(dtVal).toISOString();
+            await patchSession(id, body, 'Session confirmed with updated schedule.');
+        }
+
+        async function rescheduleSession(id) {
+            const link = document.getElementById(`link-${id}`)?.value.trim() || null;
+            const dtVal = document.getElementById(`dt-${id}`)?.value;
+            const body = { meeting_link: link };
+            if (dtVal) body.scheduled_at = new Date(dtVal).toISOString();
+            await patchSession(id, body, 'Session schedule and meeting link updated.');
         }
 
         async function updateStatus(id, nextStatus) {

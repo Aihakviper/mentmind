@@ -195,9 +195,9 @@
 
 <!-- Chat area -->
 <div class="chat-area"><!-- Top bar -->
-    <div class="chat-topbar"><div class="ai-info"><div class="ai-name">AI Mentor Assistant</div>
+    <div class="chat-topbar"><div class="ai-info"><div class="ai-name" id="aiTitle">AI Mentor Assistant</div>
             <div class="ai-status"><div class="status-dot"></div>
-                Online & Ready to help
+                <span id="aiSubtitle">Online &amp; ready to help</span>
             </div>
         </div>
         <div class="topbar-actions"><button type="button" class="icon-btn" title="Toggle Context panel" onclick="toggleContextPanel()" id="contextToggleBtn" style="width:auto;padding:0 10px;font-size:12px;font-weight:500;">Context</button>
@@ -227,35 +227,9 @@
 </div>
 
 <!-- Right panel -->
-<div class="right-panel"><div class="panel-title">Context & Insights</div>
-
-    <!-- Active mentor -->
-    <div class="active-mentor"><div class="panel-label">Active Mentor</div>
-        <div class="mentor-row"><div class="mentor-avatar-img" id="mentorAvatar">SJ</div>
-            <div><div class="mentor-name" id="mentorName">Sarah Jenkins</div>
-                <div class="mentor-title" id="mentorTitle">Senior Product Designer</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recommendations -->
-    <div class="recommended-section"><div class="panel-label">Recommended for You</div>
-        <div class="rec-item" onclick="window.location.href='classrooms.html'"><div class="rec-icon icon-video">▶</div>
-            <div class="rec-info"><div class="rec-title">Design Systems 101</div>
-                <div class="rec-meta">Video • 45 mins</div>
-            </div>
-        </div>
-        <div class="rec-item" onclick="window.location.href='resources.html'"><div class="rec-icon icon-pdf" style="font-size:10px;font-weight:700;">PDF</div>
-            <div class="rec-info"><div class="rec-title">Case Study Template</div>
-                <div class="rec-meta">PDF • 2 MB</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Community impact -->
-    <div class="impact-card"><div class="impact-label">Community Impact</div>
-        <div class="impact-num">1,240+ Youth Empowered</div>
-        <div class="impact-sub">Join the next session tomorrow at 10 AM</div>
+<div class="right-panel" id="rightPanel"><div class="panel-title" id="panelTitle">Workspace Context</div>
+    <div id="rightPanelDynamic">
+        <div style="font-size:0.86rem;color:#64748b;">Loading workspace context...</div>
     </div>
 </div>
 
@@ -276,7 +250,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('sId').textContent     = `ID: MM-${String(user.id).padStart(4,'0')}`;
     }
 
-    await Promise.all([loadHistory(), loadSuggestions()]);
+    const isMentorRole = (user.role || '').toLowerCase() === 'mentor';
+    if (isMentorRole) {
+        document.getElementById('aiTitle').textContent = 'AI Teaching Co-Pilot';
+        document.getElementById('aiSubtitle').textContent = 'Lesson plans, agendas, quizzes & mentee feedback';
+        document.getElementById('panelTitle').textContent = 'Mentor Co-Pilot Context';
+        document.getElementById('msgInput').placeholder = 'Ask your Co-Pilot to draft a class syllabus, quiz, or feedback...';
+    }
+
+    await Promise.all([loadHistory(), loadSuggestions(), loadContextPanel(isMentorRole)]);
     const ls = document.getElementById('loadingState');
     if (ls) ls.style.display = 'none';
     const sr = document.getElementById('suggestionsRow');
@@ -309,10 +291,12 @@ async function loadHistory() {
         wrap.innerHTML = '';
 
         if (messages.length === 0) {
-            // Welcome message
+            const isMentorRole = (user.role || '').toLowerCase() === 'mentor';
             appendMessage({
                 role:     'assistant',
-                content:  `Hello ${user.full_name?.split(' ')[0] || 'there'}! I've analysed your recent progress. I'm your AI Mentor here on MentMinds — ready to help with career advice, learning paths, mentor connections and more. How can I assist you today?`,
+                content:  isMentorRole
+                    ? `Hello ${user.full_name?.split(' ')[0] || 'Mentor'}! I'm your AI Teaching Co-Pilot. I can help you plan live classes, draft 1-on-1 coaching agendas, write quiz questions, or craft mentee feedback. What are we building today?`
+                    : `Hello ${user.full_name?.split(' ')[0] || 'there'}! I'm your AI Mentor on MentMinds — ready to help with career advice, learning paths, mentor connections, and skill growth. What would you like to work on today?`,
                 time_ago: 'just now',
             });
         } else {
@@ -323,6 +307,70 @@ async function loadHistory() {
     } catch {
         document.getElementById('messagesWrap').innerHTML =
             '<div class="loading-state"><p style="color:var(--error)">Failed to load history. Is the backend running?</p></div>';
+    }
+}
+
+async function loadContextPanel(isMentorRole) {
+    const box = document.getElementById('rightPanelDynamic');
+    if (!box) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[ch]));
+
+    try {
+        if (isMentorRole) {
+            const [dashRes, connRes] = await Promise.all([
+                fetch(`${API}/dashboard/mentor`, { headers }),
+                fetch(`${API}/mentors/connections/me`, { headers }),
+            ]);
+            const dash = dashRes.ok ? await dashRes.json() : { stats: {} };
+            const conns = connRes.ok ? await connRes.json() : { received: [] };
+            const activeCount = (conns.received || []).filter(r => r.status === 'accepted').length;
+            const pendingCount = (conns.received || []).filter(r => r.status === 'pending').length;
+
+            box.innerHTML = `
+                <div class="active-mentor">
+                    <div class="panel-label">Your Mentoring Snapshot</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;"><div style="font-size:0.72rem;color:#64748b;">Mentees</div><div style="font-size:1.2rem;font-weight:700;color:#0f172a;">${activeCount}</div></div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;"><div style="font-size:0.72rem;color:#64748b;">Pending</div><div style="font-size:1.2rem;font-weight:700;color:#0f172a;">${pendingCount}</div></div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;"><div style="font-size:0.72rem;color:#64748b;">Classes</div><div style="font-size:1.2rem;font-weight:700;color:#0f172a;">${dash.stats?.courses_created || 0}</div></div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;"><div style="font-size:0.72rem;color:#64748b;">Rating</div><div style="font-size:1.2rem;font-weight:700;color:#0f172a;">${Number(dash.stats?.rating || 0).toFixed(1)}</div></div>
+                    </div>
+                </div>
+                <div class="recommended-section">
+                    <div class="panel-label">Quick Studio Actions</div>
+                    <div class="rec-item" onclick="window.location.href='classrooms.html'"><div class="rec-icon icon-video" style="font-size:10px;font-weight:700;">CLS</div><div class="rec-info"><div class="rec-title">Teaching Studio</div><div class="rec-meta">Schedule live or paid classes</div></div></div>
+                    <div class="rec-item" onclick="window.location.href='sessions.html'"><div class="rec-icon icon-pdf" style="font-size:10px;font-weight:700;">1:1</div><div class="rec-info"><div class="rec-title">1-on-1 Sessions</div><div class="rec-meta">Confirm or reschedule requests</div></div></div>
+                    <div class="rec-item" onclick="window.location.href='messages.html'"><div class="rec-icon icon-pdf" style="font-size:10px;font-weight:700;">MSG</div><div class="rec-info"><div class="rec-title">Mentee Messages</div><div class="rec-meta">Reply to connected mentees</div></div></div>
+                </div>
+            `;
+        } else {
+            const connRes = await fetch(`${API}/mentors/connections/me`, { headers });
+            const conns = connRes.ok ? await connRes.json() : { sent: [] };
+            const accepted = (conns.sent || []).filter(c => c.status === 'accepted');
+            const mentorHtml = accepted.length
+                ? accepted.slice(0, 2).map(m => `
+                    <div class="rec-item" onclick="window.location.href='messages.html?connection=${m.id}'">
+                        <div class="rec-icon icon-video" style="font-size:10px;font-weight:700;">${esc((m.mentor_name || 'M').slice(0,2).toUpperCase())}</div>
+                        <div class="rec-info"><div class="rec-title">${esc(m.mentor_name)}</div><div class="rec-meta">Click to message</div></div>
+                    </div>`).join('')
+                : `<div class="rec-item" onclick="window.location.href='discovery.html'"><div class="rec-icon icon-video" style="font-size:10px;font-weight:700;">+</div><div class="rec-info"><div class="rec-title">Find a Mentor</div><div class="rec-meta">Connect with verified experts</div></div></div>`;
+
+            box.innerHTML = `
+                <div class="active-mentor">
+                    <div class="panel-label">Connected Mentors</div>
+                    ${mentorHtml}
+                </div>
+                <div class="recommended-section">
+                    <div class="panel-label">Learning Shortcuts</div>
+                    <div class="rec-item" onclick="window.location.href='classrooms.html'"><div class="rec-icon icon-video" style="font-size:10px;font-weight:700;">CLS</div><div class="rec-info"><div class="rec-title">Classrooms</div><div class="rec-meta">Live &amp; self-paced courses</div></div></div>
+                    <div class="rec-item" onclick="window.location.href='resources.html'"><div class="rec-icon icon-pdf" style="font-size:10px;font-weight:700;">PDF</div><div class="rec-info"><div class="rec-title">Study Resources</div><div class="rec-meta">Mentor guides &amp; templates</div></div></div>
+                    <div class="rec-item" onclick="window.location.href='sessions.html'"><div class="rec-icon icon-pdf" style="font-size:10px;font-weight:700;">1:1</div><div class="rec-info"><div class="rec-title">1-on-1 Sessions</div><div class="rec-meta">Book &amp; review calls</div></div></div>
+                </div>
+            `;
+        }
+    } catch {
+        box.innerHTML = '';
     }
 }
 

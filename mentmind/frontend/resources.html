@@ -291,9 +291,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (isMentorNav) {
         document.getElementById('dashboardLink').href = 'mentor_dashboard.html';
         document.getElementById('mentorsLink').style.display = 'none';
-        document.getElementById('classroomsLink').style.display = 'none';
         document.getElementById('uploadPanel').style.display = 'block';
         document.getElementById('uploadPanel').addEventListener('submit', uploadResource);
+        const feat = document.querySelector('.featured-banner');
+        if (feat) feat.style.display = 'none';
+        const sub = document.querySelector('.page-header p');
+        if (sub) sub.textContent = 'Upload study guides, templates, and decks for your mentees and manage your shared files.';
+        const filterBar = document.querySelector('.filter-bar');
+        if (filterBar) {
+            const mineBtn = document.createElement('button');
+            mineBtn.type = 'button';
+            mineBtn.className = 'filter-btn';
+            mineBtn.id = 'myUploadsToggle';
+            mineBtn.textContent = 'My Uploads Only';
+            mineBtn.addEventListener('click', () => {
+                window._onlyMyResources = !window._onlyMyResources;
+                mineBtn.classList.toggle('active', window._onlyMyResources);
+                applyFilters();
+            });
+            filterBar.prepend(mineBtn);
+        }
     }
 
     if (user.full_name) {
@@ -426,6 +443,7 @@ function applyFilters() {
     const fileType = document.getElementById('typeFilter').value;
 
     const filtered = allResources.filter(r => {
+        if (window._onlyMyResources && r.uploader?.id !== user.id) return false;
         const matchSearch   = !q ||
             r.title.toLowerCase().includes(q) ||
             (r.description||'').toLowerCase().includes(q) ||

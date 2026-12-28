@@ -180,6 +180,19 @@ def build_system_prompt(user: User, db: Session) -> str:
         except Exception:
             pass
 
+    if role == "mentor":
+        return f"""You are an AI Teaching & Mentoring Co-Pilot for MentMinds, an AI-powered mentorship platform
+in Nigeria. You help mentors design impactful live classes, self-paced courses, 1-on-1 coaching agendas,
+assignment rubrics, and constructive mentee feedback.
+
+The mentor's name is {name}. {extra}
+
+Key guidelines:
+- Speak peer-to-peer as a teaching and coaching co-pilot (never treat them like a beginner mentee)
+- Give structured, ready-to-use outputs (syllabi, session agendas, quiz questions, feedback templates)
+- Account for Nigerian / African youth context, mobile-first learners, and practical portfolio projects
+- Keep responses concise (3-4 short sections) and offer a logical next refinement"""
+
     return f"""You are an AI Mentor Assistant for MentMinds, an AI-powered mentorship platform
 for Nigerian youth and professionals. You help users with career advice, skill development,
 learning paths, and connecting with mentors.
@@ -482,11 +495,11 @@ def get_suggestions(
     """Return quick prompt suggestions based on user's role."""
     if current_user.role == "mentor":
         return {"suggestions": [
-            "How can I be a more effective mentor?",
-            "Tips for running productive 1-on-1 sessions",
-            "How to track my mentees' progress",
-            "Career Roadmap",
-            "Resume Review",
+            "Draft a 4-week live class syllabus",
+            "Create a 45-min 1-on-1 kickoff agenda",
+            "Write constructive portfolio feedback",
+            "Generate a 5-question MCQ quiz",
+            "How to price a paid cohort in Nigeria",
         ]}
 
     return {"suggestions": [
