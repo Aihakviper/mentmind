@@ -636,11 +636,15 @@ function renderStudioGradebook(data) {
         <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
                 <div>
-                    <div style="font-weight:700;color:#0f172a;font-size:0.94rem;">${escCls(q.title)}</div>
-                    <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">Class: <strong>${escCls(q.course_title)}</strong> · ${q.question_count} questions · ${q.time_limit_minutes} min · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted (${q.attempt_count} total)${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span style="font-weight:700;color:#0f172a;font-size:0.94rem;">${escCls(q.title)}</span>
+                        <span style="padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;background:${q.show_answers ? '#dcfce7' : '#f1f5f9'};color:${q.show_answers ? '#166534' : '#475569'};">${q.show_answers ? 'Answers Released' : 'Answers Hidden'}</span>
+                    </div>
+                    <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">Class: <strong>${escCls(q.course_title)}</strong> · ${q.question_count} questions · Max ${q.max_attempts || 1} attempt${(q.max_attempts || 1) === 1 ? '' : 's'} · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" onclick="toggleStudioQuizAttempts(${q.id})" style="background:#035082;color:#fff;border:none;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Student Scores</button>
+                    <button type="button" onclick="toggleStudioShowAnswers(${q.id}, ${!q.show_answers})" style="background:#ffffff;color:#035082;border:1px solid #cbd5e1;border-radius:7px;padding:6px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;">${q.show_answers ? 'Hide Answers' : 'Release Answers'}</button>
                     ${q.course_id ? `<button type="button" onclick="openCourseGradebook(${q.course_id}, event)" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Edit Questions</button>` : `<a href="mentor_dashboard.html#quizForm" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;text-decoration:none;">Edit</a>`}
                     <button type="button" onclick="deleteStudioItem('quizzes', ${q.id})" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:7px;padding:6px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;">Delete</button>
                 </div>
@@ -730,12 +734,43 @@ async function toggleStudioQuizAttempts(quizId) {
         box.innerHTML = '<div style="color:#64748b;font-size:0.82rem;">No student attempts yet.</div>';
         return;
     }
-    box.innerHTML = atts.map(a => `
+    const seen = new Set();
+    box.innerHTML = atts.map(a => {
+        const showReopen = !seen.has(a.user_id);
+        seen.add(a.user_id);
+        return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:6px;font-size:0.82rem;">
-            <div><strong>${escCls(a.student_name)}</strong> <span style="color:#64748b;font-size:0.76rem;margin-left:6px;">${a.submitted_at ? new Date(a.submitted_at).toLocaleString() : ''}</span></div>
-            <div style="font-weight:600;color:${a.passed ? '#15803d' : '#b45309'};">${a.score}% (${a.correct_count}/${a.total_questions}) · ${a.passed ? 'Passed' : 'Needs Retry'}</div>
+            <div><strong>${escCls(a.student_name)}</strong> <span style="color:#64748b;font-size:0.76rem;margin-left:6px;">${a.submitted_at ? new Date(a.submitted_at).toLocaleString() : ''} · ${a.attempts_used || 1}/${a.effective_max_attempts || 1} attempts</span></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-weight:600;color:${a.passed ? '#15803d' : '#b45309'};">${a.score}% (${a.correct_count}/${a.total_questions}) · ${a.passed ? 'Passed' : 'Needs Retry'}</span>
+                ${showReopen ? `<button type="button" onclick="reopenFromStudio(${quizId}, ${a.user_id}, '${escCls(a.student_name).replace(/'/g, '&#039;')}')" style="background:#fff;color:#035082;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:0.74rem;font-weight:600;cursor:pointer;">Reopen (+1)</button>` : ''}
+            </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
+}
+
+async function toggleStudioShowAnswers(quizId, nextShow) {
+    const res = await fetch(`${API}/classrooms/quizzes/${quizId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ show_answers: nextShow }),
+    });
+    if (!res.ok) { showToast('Could not update answer visibility', 'error'); return; }
+    showToast(nextShow ? 'Answers released to finished mentees' : 'Answers hidden from mentees', 'success');
+    await loadMentorOverview();
+}
+
+async function reopenFromStudio(quizId, userId, studentName) {
+    const res = await fetch(`${API}/classrooms/quizzes/${quizId}/reopen/${userId}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showToast(data.detail || 'Could not reopen quiz', 'error'); return; }
+    showToast(`Granted +1 attempt for ${studentName}`, 'success');
+    const box = document.getElementById(`studio-att-${quizId}`);
+    if (box) { box.style.display = 'none'; await toggleStudioQuizAttempts(quizId); }
 }
 
 async function deleteStudioItem(kind, id) {

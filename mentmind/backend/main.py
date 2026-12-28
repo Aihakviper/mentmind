@@ -170,6 +170,12 @@ async def lifespan(app: FastAPI):
                     ADD COLUMN IF NOT EXISTS meeting_link VARCHAR(500),
                     ADD COLUMN IF NOT EXISTS max_seats INTEGER;
             """))
+            conn.execute(text("""
+                ALTER TABLE quizzes
+                    ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 1,
+                    ADD COLUMN IF NOT EXISTS show_answers BOOLEAN NOT NULL DEFAULT FALSE,
+                    ADD COLUMN IF NOT EXISTS extra_attempts_by_user JSON NOT NULL DEFAULT '{}'::json;
+            """))
     if config('SEED_SAMPLE_DATA', default=False, cast=bool):
         seed_sample_profiles()
     print(" Database tables ready")

@@ -328,16 +328,22 @@
                 <h3><span id="quizFormTitle">Create Objective Quiz</span><button type="button" id="cancelQuizEditBtn" class="mini-edit" style="display:none" onclick="resetQuizForm()">Cancel Edit</button></h3>
                 <label class="field-label" for="quizTitle">Quiz Title *</label>
                 <input id="quizTitle" placeholder="e.g. Week 2 Knowledge Check" required>
+                <label class="field-label" for="quizCourse">Assign to Class</label>
+                <select id="quizCourse"></select>
                 <div class="two-col-row">
-                    <div>
-                        <label class="field-label" for="quizCourse">Assign to Class</label>
-                        <select id="quizCourse"></select>
-                    </div>
                     <div>
                         <label class="field-label" for="quizTimeLimit">Time Limit (minutes)</label>
                         <input id="quizTimeLimit" type="number" min="1" max="300" value="10" placeholder="10">
                     </div>
+                    <div>
+                        <label class="field-label" for="quizMaxAttempts">Max Attempts</label>
+                        <input id="quizMaxAttempts" type="number" min="1" max="20" value="1" placeholder="1">
+                    </div>
                 </div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;cursor:pointer;">
+                    <input type="checkbox" id="quizShowAnswers" style="width:15px;height:15px;margin:0;accent-color:#035082;">
+                    Release correct answers after attempts are exhausted (off by default)
+                </label>
                 <label class="field-label" for="quizDescription">Description (optional)</label>
                 <textarea id="quizDescription" rows="2" style="min-height:54px" placeholder="Short overview of what this quiz covers"></textarea>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin:.2rem 0 .45rem;">
@@ -1094,6 +1100,8 @@
         document.getElementById('quizCourse').value = quiz.course_id ? String(quiz.course_id) : '';
         document.getElementById('quizDescription').value = quiz.description || '';
         document.getElementById('quizTimeLimit').value = quiz.time_limit_minutes || 10;
+        document.getElementById('quizMaxAttempts').value = quiz.max_attempts || 1;
+        document.getElementById('quizShowAnswers').checked = Boolean(quiz.show_answers);
 
         const container = document.getElementById('quizQuestionsBuilder');
         container.innerHTML = '';
@@ -1110,6 +1118,8 @@
         editingQuizId = null;
         document.getElementById('quizForm')?.reset();
         document.getElementById('quizTimeLimit').value = 10;
+        document.getElementById('quizMaxAttempts').value = 1;
+        document.getElementById('quizShowAnswers').checked = false;
         if (mentorCourses.length) {
             document.getElementById('quizCourse').value = String(mentorCourses[0].id);
         }
@@ -1272,6 +1282,8 @@
             course_id: courseId ? Number(courseId) : null,
             questions,
             time_limit_minutes: Number(document.getElementById('quizTimeLimit').value || 10),
+            max_attempts: Number(document.getElementById('quizMaxAttempts').value || 1),
+            show_answers: Boolean(document.getElementById('quizShowAnswers').checked),
             is_published: true
         };
         try {

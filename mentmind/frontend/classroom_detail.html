@@ -757,38 +757,53 @@ async function loadClasswork() {
     const quizHtml = quizzes.map(q => {
         const latest = attemptMap[q.id];
         const questions = Array.isArray(q.questions) ? q.questions : [];
-        const statusLine = `${questions.length} question${questions.length === 1 ? '' : 's'} · ${q.time_limit_minutes || 10} min`;
+        const effMax = q.effective_max_attempts || q.max_attempts || 1;
+        const used = q.attempts_used || 0;
+        const remaining = typeof q.attempts_remaining === 'number' ? q.attempts_remaining : Math.max(0, effMax - used);
+        const exhausted = !isStaffRole && remaining <= 0;
+        const statusLine = isStaffRole
+            ? `${questions.length} question${questions.length === 1 ? '' : 's'} · ${q.time_limit_minutes || 10} min · Max ${q.max_attempts || 1} attempt${(q.max_attempts || 1) === 1 ? '' : 's'} · Answers ${q.show_answers ? 'Released' : 'Hidden'}`
+            : `${questions.length} question${questions.length === 1 ? '' : 's'} · ${q.time_limit_minutes || 10} min · Attempts: ${used}/${effMax}`;
         const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-        const resultHtml = latest ? renderQuizResultBox(q.id, latest) : `<div id="quiz-result-${q.id}"></div>`;
+        const resultHtml = latest ? renderQuizResultBox(q.id, latest, q) : `<div id="quiz-result-${q.id}"></div>`;
 
-        const quizForm = (!isStaffRole && questions.length) ? `
-            <div class="quiz-form-wrap" id="quiz-box-${q.id}">
-                ${questions.map((item, idx) => {
-                    const qText = item.question || item.prompt || `Question ${idx + 1}`;
-                    const opts = Array.isArray(item.options) ? item.options : [];
-                    if (opts.length) {
-                        return `<div class="quiz-q-block">
-                            <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
-                            <div class="quiz-opt-list">
-                                ${opts.map((opt, oi) => `
-                                    <label class="quiz-opt-label">
-                                        <input type="radio" name="quiz-${q.id}-q-${idx}" value="${oi}">
-                                        <span class="quiz-opt-letter">${letters[oi] || (oi + 1)}.</span>
-                                        <span>${escapeHtml(opt)}</span>
-                                    </label>
-                                `).join('')}
-                            </div>
-                        </div>`;
-                    }
-                    return `<div class="quiz-q-block">
-                        <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
-                        <input id="quiz-${q.id}-q-${idx}" class="cw-input" placeholder="Your answer">
-                    </div>`;
-                }).join('')}
-                <button type="button" class="cw-btn" id="quiz-submit-btn-${q.id}" onclick="submitQuizAttempt(${q.id})">${latest ? 'Submit New Attempt' : 'Submit Quiz'}</button>
-            </div>
-        ` : (isStaffRole ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.8rem;color:#64748b;"><span>${questions.length} objective question${questions.length === 1 ? '' : 's'} configured.</span><button type="button" class="cw-btn-outline" onclick="openGradebookTab()">View Scores &amp; Edit Quiz</button></div>` : '');
+        let quizForm = '';
+        if (!isStaffRole && questions.length) {
+            if (exhausted) {
+                quizForm = `<div style="font-size:0.8rem;color:#64748b;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">You have completed all allowed attempts (${used}/${effMax}). Contact your mentor if you need this quiz reopened.</div>`;
+            } else {
+                quizForm = `
+                    <div class="quiz-form-wrap" id="quiz-box-${q.id}">
+                        ${questions.map((item, idx) => {
+                            const qText = item.question || item.prompt || `Question ${idx + 1}`;
+                            const opts = Array.isArray(item.options) ? item.options : [];
+                            if (opts.length) {
+                                return `<div class="quiz-q-block">
+                                    <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
+                                    <div class="quiz-opt-list">
+                                        ${opts.map((opt, oi) => `
+                                            <label class="quiz-opt-label">
+                                                <input type="radio" name="quiz-${q.id}-q-${idx}" value="${oi}">
+                                                <span class="quiz-opt-letter">${letters[oi] || (oi + 1)}.</span>
+                                                <span>${escapeHtml(opt)}</span>
+                                            </label>
+                                        `).join('')}
+                                    </div>
+                                </div>`;
+                            }
+                            return `<div class="quiz-q-block">
+                                <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
+                                <input id="quiz-${q.id}-q-${idx}" class="cw-input" placeholder="Your answer">
+                            </div>`;
+                        }).join('')}
+                        <button type="button" class="cw-btn" id="quiz-submit-btn-${q.id}" onclick="submitQuizAttempt(${q.id})">${latest ? `Retake Quiz (${remaining} left)` : `Submit Quiz (${remaining} attempt${remaining === 1 ? '' : 's'})`}</button>
+                    </div>
+                `;
+            }
+        } else if (isStaffRole) {
+            quizForm = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.8rem;color:#64748b;"><span>${questions.length} objective question${questions.length === 1 ? '' : 's'} configured.</span><button type="button" class="cw-btn-outline" onclick="openGradebookTab()">View Scores &amp; Edit Quiz</button></div>`;
+        }
 
         return `
             <div class="action-card">
@@ -824,21 +839,24 @@ function toggleAssignmentForm(assignmentId) {
     box.style.display = box.style.display === 'none' ? 'flex' : 'none';
 }
 
-function renderQuizResultBox(quizId, attempt) {
-    const breakdown = Array.isArray(attempt.breakdown) ? attempt.breakdown : [];
-    const breakdownHtml = breakdown.length ? breakdown.map(item => `
-        <div class="quiz-breakdown-item ${item.is_correct ? 'ok' : 'bad'}">
-            <strong>Q${item.index + 1}:</strong> ${item.is_correct ? 'Correct' : 'Incorrect'}
-            ${item.selected_text ? ` · Your answer: ${escapeHtml(item.selected_text)}` : ''}
-            ${!item.is_correct && item.correct_text ? ` · <strong>Correct: ${escapeHtml(item.correct_text)}</strong>` : ''}
-        </div>
-    `).join('') : '';
+function renderQuizResultBox(quizId, attempt, quizObj = null) {
+    const unlocked = Boolean(attempt.answers_unlocked || quizObj?.answers_unlocked);
+    const breakdown = unlocked && Array.isArray(attempt.breakdown) ? attempt.breakdown : [];
+    const breakdownHtml = unlocked && breakdown.length
+        ? breakdown.map(item => `
+            <div class="quiz-breakdown-item ${item.is_correct ? 'ok' : 'bad'}">
+                <strong>Q${item.index + 1}:</strong> ${item.is_correct ? 'Correct' : 'Incorrect'}
+                ${item.selected_text ? ` · Your answer: ${escapeHtml(item.selected_text)}` : ''}
+                ${!item.is_correct && item.correct_text ? ` · <strong>Correct: ${escapeHtml(item.correct_text)}</strong>` : ''}
+            </div>
+        `).join('')
+        : `<div style="font-size:.78rem;margin-top:4px;opacity:.9;">Answer review is currently hidden until all attempts are finished and your mentor releases the answers.</div>`;
 
     return `
         <div class="quiz-result-box ${attempt.passed ? 'passed' : 'failed'}" id="quiz-result-${quizId}">
             <div class="quiz-result-score">
                 <span>Score: ${attempt.score}% (${attempt.correct_count}/${attempt.total_questions} correct)</span>
-                <span>${attempt.passed ? 'Passed' : 'Below 60% — Try Again'}</span>
+                <span>${attempt.passed ? 'Passed' : 'Below 60% pass mark'}</span>
             </div>
             ${breakdownHtml}
         </div>
@@ -916,14 +934,15 @@ async function submitQuizAttempt(quizId) {
         body: JSON.stringify({ answers }),
     });
     const data = await r.json().catch(() => null);
-    if (btn) { btn.disabled = false; btn.textContent = 'Submit New Attempt'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit Quiz'; }
     if (!r.ok) {
         showClassworkFeedback('error', formatApiError(data, 'Could not submit quiz.'));
         return;
     }
+    const attemptsInfo = `Attempt ${data.attempts_used || 1}/${data.effective_max_attempts || 1}`;
     showClassworkFeedback(
         data.passed ? 'success' : 'error',
-        `Quiz graded immediately: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed! Points added to your profile.' : 'Below 60% pass mark — review your answers below and try again.'}`
+        `Quiz graded (${attemptsInfo}): ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed! Points added to your profile.' : 'Below 60% pass mark.'}`
     );
     await loadClasswork();
     const resultEl = document.getElementById(`quiz-result-${quizId}`);
@@ -1049,29 +1068,39 @@ function renderMentorGradebook(gb) {
 
     const quizzesHtml = (gb.quizzes || []).length
         ? gb.quizzes.map(q => {
+            const seenReopenUids = new Set();
             const attsHtml = (q.attempts || []).length
-                ? q.attempts.map(att => `
+                ? q.attempts.map(att => {
+                    const showReopen = !seenReopenUids.has(att.user_id);
+                    seenReopenUids.add(att.user_id);
+                    return `
                     <div class="gb-sub-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                         <div>
                             <strong>${escapeHtml(att.student_name)}</strong>
-                            <span style="color:#64748b;font-size:.76rem;margin-left:6px;">${att.submitted_at ? new Date(att.submitted_at).toLocaleString() : ''}</span>
+                            <span style="color:#64748b;font-size:.76rem;margin-left:6px;">${att.submitted_at ? new Date(att.submitted_at).toLocaleString() : ''} · ${att.attempts_used || 1}/${att.effective_max_attempts || q.max_attempts || 1} attempts</span>
                         </div>
-                        <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <span style="font-weight:700;">${att.score}% (${att.correct_count}/${att.total_questions})</span>
                             <span class="cw-pill ${att.passed ? 'graded' : 'revision'}">${att.passed ? 'Passed' : 'Needs Retry'}</span>
+                            ${showReopen ? `<button type="button" class="cw-btn-outline" style="padding:3px 9px;font-size:.74rem;" onclick="reopenGbQuizForMentee(${q.id}, ${att.user_id}, '${escapeHtml(att.student_name).replace(/'/g, '&#039;')}')">Reopen (+1)</button>` : ''}
                         </div>
                     </div>
-                `).join('')
+                `;
+                }).join('')
                 : '<div style="font-size:.8rem;color:#64748b;margin-top:.5rem;">No student quiz attempts yet.</div>';
 
             return `
                 <div class="gb-item-card">
                     <div class="gb-item-head">
                         <div>
-                            <div style="font-weight:700;font-size:.92rem;color:#0f172a;">${escapeHtml(q.title)}</div>
-                            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">${(q.questions || []).length} questions · ${q.time_limit_minutes} min · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted · ${q.attempt_count} total attempts${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span style="font-weight:700;font-size:.92rem;color:#0f172a;">${escapeHtml(q.title)}</span>
+                                <span class="cw-pill ${q.show_answers ? 'graded' : 'submitted'}">${q.show_answers ? 'Answers Released' : 'Answers Hidden'}</span>
+                            </div>
+                            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">${(q.questions || []).length} questions · ${q.time_limit_minutes} min · Max ${q.max_attempts || 1} attempt${(q.max_attempts || 1) === 1 ? '' : 's'} · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="cw-btn-outline" onclick="toggleGbShowAnswers(${q.id}, ${!q.show_answers})">${q.show_answers ? 'Hide Answers' : 'Release Answers'}</button>
                             <button type="button" class="cw-btn-outline" onclick="toggleGbQuizEditor(${q.id})">Edit Questions</button>
                             <button type="button" class="cw-btn-danger" onclick="deleteGbQuiz(${q.id})">Delete</button>
                         </div>
@@ -1259,10 +1288,15 @@ function toggleGbQuizEditor(quizId) {
     box.innerHTML = `
         <div class="gb-editor">
             <div style="font-size:.78rem;font-weight:700;color:#035082;">Edit Objective Quiz</div>
-            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
                 <input id="gb-ed-q-title-${q.id}" class="cw-input" value="${escapeHtml(q.title)}" placeholder="Quiz title">
-                <input id="gb-ed-q-time-${q.id}" type="number" min="1" max="300" class="cw-input" value="${q.time_limit_minutes || 10}" placeholder="Minutes">
+                <input id="gb-ed-q-time-${q.id}" type="number" min="1" max="300" class="cw-input" value="${q.time_limit_minutes || 10}" placeholder="Minutes" title="Time limit (minutes)">
+                <input id="gb-ed-q-max-${q.id}" type="number" min="1" max="20" class="cw-input" value="${q.max_attempts || 1}" placeholder="Max attempts" title="Max attempts per mentee">
             </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:#334155;cursor:pointer;">
+                <input id="gb-ed-q-show-${q.id}" type="checkbox" ${q.show_answers ? 'checked' : ''}>
+                Release correct answers to mentees after their attempts are exhausted
+            </label>
             <textarea id="gb-ed-q-desc-${q.id}" class="cw-textarea" rows="2" placeholder="Description">${escapeHtml(q.description || '')}</textarea>
             <div id="gb-ed-q-list-${q.id}" style="display:flex;flex-direction:column;gap:8px;">
                 ${existingQs.map(item => renderGbQuizQuestionBlock(item)).join('')}
@@ -1282,10 +1316,35 @@ function addGbQuizQuestion(quizId) {
     list.insertAdjacentHTML('beforeend', renderGbQuizQuestionBlock({}));
 }
 
+async function toggleGbShowAnswers(quizId, nextShow) {
+    const r = await fetch(`${API}/classrooms/quizzes/${quizId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ show_answers: nextShow }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not update answer visibility.')); return; }
+    showGradebookFeedback('success', nextShow ? 'Answers released to mentees who finished their attempts.' : 'Answers hidden from mentees.');
+    await Promise.all([loadMentorGradebook(), loadClasswork()]);
+}
+
+async function reopenGbQuizForMentee(quizId, userId, studentName) {
+    const r = await fetch(`${API}/classrooms/quizzes/${quizId}/reopen/${userId}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not grant extra attempt.')); return; }
+    showGradebookFeedback('success', `Granted +1 attempt for ${studentName} (now ${data.effective_max_attempts} allowed).`);
+    await loadMentorGradebook();
+}
+
 async function saveGbQuiz(quizId) {
     const title = document.getElementById(`gb-ed-q-title-${quizId}`)?.value.trim();
     const description = document.getElementById(`gb-ed-q-desc-${quizId}`)?.value.trim() || null;
     const timeLimit = Number(document.getElementById(`gb-ed-q-time-${quizId}`)?.value || 10);
+    const maxAttempts = Number(document.getElementById(`gb-ed-q-max-${quizId}`)?.value || 1);
+    const showAnswers = Boolean(document.getElementById(`gb-ed-q-show-${quizId}`)?.checked);
     if (!title) { showGradebookFeedback('error', 'Quiz title is required.'); return; }
 
     const blocks = [...document.querySelectorAll(`#gb-ed-q-list-${quizId} .gb-q-block`)];
@@ -1319,7 +1378,14 @@ async function saveGbQuiz(quizId) {
     const r = await fetch(`${API}/classrooms/quizzes/${quizId}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, time_limit_minutes: timeLimit, questions }),
+        body: JSON.stringify({
+            title,
+            description,
+            time_limit_minutes: timeLimit,
+            max_attempts: maxAttempts,
+            show_answers: showAnswers,
+            questions,
+        }),
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not update quiz.')); return; }

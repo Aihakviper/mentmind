@@ -100,7 +100,7 @@ def test_resource_upload_local_and_supabase(client, monkeypatch, tmp_path):
 
 
 def test_assignments_and_quizzes_end_to_end(client):
-    _, mentee_token = _register_and_login(client, "p3_student@mentminds.com", "Chinedu Eze", "mentee")
+    mentee_user, mentee_token = _register_and_login(client, "p3_student@mentminds.com", "Chinedu Eze", "mentee")
     _, mentor_token = _register_and_login(client, "p3_teacher@mentminds.com", "Bola Adeyemi", "mentor")
     _, other_mentor_token = _register_and_login(client, "p3_other_m@mentminds.com", "Other Mentor", "mentor")
 
@@ -172,7 +172,7 @@ def test_assignments_and_quizzes_end_to_end(client):
     assert me_after_assign["total_points"] == 85
     assert me_after_assign["completed_tasks"] == 1
 
-    # Quiz attempt #1: fails (1/2 = 50%) -> no XP awarded; breakdown returned immediately
+    # Quiz attempt #1: fails (1/2 = 50%) -> no XP awarded; answers STAY HIDDEN by default
     att1 = client.post(
         f"/api/classrooms/quizzes/{quiz['id']}/attempt",
         headers=_auth(mentee_token),
@@ -182,19 +182,42 @@ def test_assignments_and_quizzes_end_to_end(client):
     att1_data = att1.json()
     assert att1_data["score"] == 50
     assert att1_data["passed"] is False
-    assert len(att1_data["breakdown"]) == 2
-    assert att1_data["breakdown"][0]["is_correct"] is False
-    assert att1_data["breakdown"][0]["correct_text"] == "B. 201"
-    assert att1_data["breakdown"][1]["is_correct"] is True
+    assert att1_data["answers_unlocked"] is False
+    assert att1_data["breakdown"] == []
+    assert att1_data["attempts_used"] == 1
+    assert att1_data["effective_max_attempts"] == 1
 
-    # Mentee listing strips answer keys; mentor listing preserves correct_index for editing
+    # Mentee cannot retake once default max_attempts=1 is exhausted
+    blocked_retake = client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/attempt",
+        headers=_auth(mentee_token),
+        json={"answers": [1, "POST"]},
+    )
+    assert blocked_retake.status_code == 400
+
+    # Mentee listing strips answer keys & shows 0 attempts remaining; mentor sees correct_index
     mentee_quizzes = client.get(f"/api/classrooms/quizzes?course_id={course['id']}", headers=_auth(mentee_token)).json()
     assert "correct_index" not in mentee_quizzes[0]["questions"][0]
     assert "answer" not in mentee_quizzes[0]["questions"][1]
+    assert mentee_quizzes[0]["attempts_used"] == 1
+    assert mentee_quizzes[0]["attempts_remaining"] == 0
+    assert mentee_quizzes[0]["answers_unlocked"] is False
     mentor_quizzes = client.get(f"/api/classrooms/quizzes?course_id={course['id']}", headers=_auth(mentor_token)).json()
     assert mentor_quizzes[0]["questions"][0]["correct_index"] == 1
 
-    # Quiz attempt #2: passes (2/2 = 100%) -> +30 pts, +1 task
+    # Non-owner cannot reopen; owner mentor grants +1 attempt for this mentee
+    assert client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/reopen/{mentee_user['id']}",
+        headers=_auth(other_mentor_token),
+    ).status_code == 404
+    reopen1 = client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/reopen/{mentee_user['id']}",
+        headers=_auth(mentor_token),
+    )
+    assert reopen1.status_code == 200
+    assert reopen1.json()["effective_max_attempts"] == 2
+
+    # Quiz attempt #2: now allowed, passes (2/2 = 100%) -> +30 pts, +1 task; answers still hidden until mentor releases
     att2 = client.post(
         f"/api/classrooms/quizzes/{quiz['id']}/attempt",
         headers=_auth(mentee_token),
@@ -203,14 +226,38 @@ def test_assignments_and_quizzes_end_to_end(client):
     assert att2.status_code == 201
     assert att2.json()["score"] == 100
     assert att2.json()["passed"] is True
+    assert att2.json()["answers_unlocked"] is False
+    assert att2.json()["breakdown"] == []
 
-    # Quiz attempt #3: passing again does NOT double-award XP
+    # Mentor releases answers -> mentee with exhausted attempts now sees full breakdown
+    rel = client.patch(
+        f"/api/classrooms/quizzes/{quiz['id']}",
+        headers=_auth(mentor_token),
+        json={"show_answers": True},
+    )
+    assert rel.status_code == 200
+    mentee_atts = client.get(f"/api/classrooms/quizzes/{quiz['id']}/attempts", headers=_auth(mentee_token)).json()
+    assert mentee_atts[0]["answers_unlocked"] is True
+    assert len(mentee_atts[0]["breakdown"]) == 2
+    assert mentee_atts[0]["breakdown"][0]["correct_text"] == "B. 201"
+
+    # Mentor grants one more attempt -> answers lock again while attempt remains; passing again does NOT double-award XP
+    assert client.post(
+        f"/api/classrooms/quizzes/{quiz['id']}/reopen/{mentee_user['id']}",
+        headers=_auth(mentor_token),
+    ).status_code == 200
+    mentee_atts_reopened = client.get(f"/api/classrooms/quizzes/{quiz['id']}/attempts", headers=_auth(mentee_token)).json()
+    assert mentee_atts_reopened[0]["answers_unlocked"] is False
+    assert mentee_atts_reopened[0]["breakdown"] == []
+
     att3 = client.post(
         f"/api/classrooms/quizzes/{quiz['id']}/attempt",
         headers=_auth(mentee_token),
         json={"answers": [1, "POST"]},
     )
     assert att3.status_code == 201
+    assert att3.json()["answers_unlocked"] is True
+    assert len(att3.json()["breakdown"]) == 2
 
     me_after_quiz = client.get("/api/auth/me", headers=_auth(mentee_token)).json()["mentee_profile"]
     assert me_after_quiz["total_points"] == 115  # 85 + 30

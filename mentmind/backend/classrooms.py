@@ -133,6 +133,9 @@ class Quiz(Base):
     description = Column(Text, nullable=True)
     questions   = Column(JSON, default=list)
     time_limit_minutes = Column(Integer, default=10)
+    max_attempts = Column(Integer, nullable=False, default=1)
+    show_answers = Column(Boolean, nullable=False, default=False)
+    extra_attempts_by_user = Column(JSON, nullable=False, default=dict)
     is_published = Column(Boolean, default=True)
     created_at  = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -324,6 +327,8 @@ class QuizCreate(BaseModel):
     course_id: Optional[int] = None
     questions: list[dict] = Field(default_factory=list)
     time_limit_minutes: int = Field(default=10, ge=1, le=300)
+    max_attempts: int = Field(default=1, ge=1, le=20)
+    show_answers: bool = False
     is_published: bool = True
 
 
@@ -333,6 +338,8 @@ class QuizUpdate(BaseModel):
     course_id: Optional[int] = None
     questions: Optional[list[dict]] = None
     time_limit_minutes: Optional[int] = Field(default=None, ge=1, le=300)
+    max_attempts: Optional[int] = Field(default=None, ge=1, le=20)
+    show_answers: Optional[bool] = None
     is_published: Optional[bool] = None
 
 
@@ -343,6 +350,12 @@ class QuizOut(BaseModel):
     course_id: Optional[int]
     questions: list[dict]
     time_limit_minutes: int
+    max_attempts: int = 1
+    show_answers: bool = False
+    attempts_used: int = 0
+    effective_max_attempts: int = 1
+    attempts_remaining: Optional[int] = None
+    answers_unlocked: bool = False
     is_published: bool
     created_at: datetime
 
@@ -392,6 +405,9 @@ class QuizAttemptOut(BaseModel):
     passed: bool
     submitted_at: Optional[datetime]
     breakdown: list[dict] = Field(default_factory=list)
+    answers_unlocked: bool = False
+    attempts_used: int = 0
+    effective_max_attempts: int = 1
 
 
 def require_mentor_or_admin(current_user: User):
@@ -876,6 +892,39 @@ def _sanitize_questions_for_mentee(questions: list[dict]) -> list[dict]:
     return cleaned
 
 
+def _effective_max_attempts(quiz: Quiz, user_id: int) -> int:
+    base = max(1, int(quiz.max_attempts or 1))
+    extra_map = quiz.extra_attempts_by_user if isinstance(quiz.extra_attempts_by_user, dict) else {}
+    try:
+        extra = max(0, int(extra_map.get(str(user_id), 0) or 0))
+    except (TypeError, ValueError):
+        extra = 0
+    return base + extra
+
+
+def _serialize_quiz(quiz: Quiz, role: str, user_id: int, attempts_used: int = 0) -> QuizOut:
+    is_staff = role in ("mentor", "admin")
+    eff_max = max(1, int(quiz.max_attempts or 1)) if is_staff else _effective_max_attempts(quiz, user_id)
+    remaining = None if is_staff else max(0, eff_max - attempts_used)
+    answers_unlocked = True if is_staff else (bool(quiz.show_answers) and attempts_used >= eff_max)
+    return QuizOut(
+        id=quiz.id,
+        title=quiz.title,
+        description=quiz.description,
+        course_id=quiz.course_id,
+        questions=(quiz.questions or []) if is_staff else _sanitize_questions_for_mentee(quiz.questions or []),
+        time_limit_minutes=quiz.time_limit_minutes or 10,
+        max_attempts=max(1, int(quiz.max_attempts or 1)),
+        show_answers=bool(quiz.show_answers),
+        attempts_used=0 if is_staff else attempts_used,
+        effective_max_attempts=eff_max,
+        attempts_remaining=remaining,
+        answers_unlocked=answers_unlocked,
+        is_published=bool(quiz.is_published),
+        created_at=quiz.created_at,
+    )
+
+
 @router.get("/quizzes", response_model=list[QuizOut])
 def list_quizzes(
     course_id: Optional[int] = Query(None),
@@ -894,19 +943,24 @@ def list_quizzes(
     quizzes = q.order_by(Quiz.created_at.desc()).all()
 
     if role in ("mentor", "admin"):
-        return quizzes
+        return [_serialize_quiz(item, role, current_user.id) for item in quizzes]
+
+    quiz_ids = [item.id for item in quizzes]
+    attempt_counts: dict[int, int] = {}
+    if quiz_ids:
+        rows = (
+            db.query(QuizAttempt.quiz_id, func.count(QuizAttempt.id))
+            .filter(
+                QuizAttempt.quiz_id.in_(quiz_ids),
+                QuizAttempt.user_id == current_user.id,
+            )
+            .group_by(QuizAttempt.quiz_id)
+            .all()
+        )
+        attempt_counts = {qid: int(cnt) for qid, cnt in rows}
 
     return [
-        QuizOut(
-            id=item.id,
-            title=item.title,
-            description=item.description,
-            course_id=item.course_id,
-            questions=_sanitize_questions_for_mentee(item.questions or []),
-            time_limit_minutes=item.time_limit_minutes,
-            is_published=item.is_published,
-            created_at=item.created_at,
-        )
+        _serialize_quiz(item, role, current_user.id, attempts_used=attempt_counts.get(item.id, 0))
         for item in quizzes
     ]
 
@@ -929,12 +983,15 @@ def create_quiz(
         course_id=payload.course_id,
         questions=payload.questions,
         time_limit_minutes=payload.time_limit_minutes,
+        max_attempts=payload.max_attempts,
+        show_answers=payload.show_answers,
+        extra_attempts_by_user={},
         is_published=payload.is_published,
     )
     db.add(quiz)
     db.commit()
     db.refresh(quiz)
-    return quiz
+    return _serialize_quiz(quiz, (current_user.role or "").lower(), current_user.id)
 
 
 @router.patch("/quizzes/{quiz_id}", response_model=QuizOut)
@@ -944,7 +1001,7 @@ def update_quiz(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Update a quiz owned by the current mentor."""
+    """Update a quiz owned by the current mentor (including max_attempts & show_answers)."""
     require_mentor_or_admin(current_user)
     quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
     changes = payload.model_dump(exclude_unset=True)
@@ -954,7 +1011,31 @@ def update_quiz(
         setattr(quiz, field, value.strip() if field == "title" else value)
     db.commit()
     db.refresh(quiz)
-    return quiz
+    return _serialize_quiz(quiz, (current_user.role or "").lower(), current_user.id)
+
+
+@router.post("/quizzes/{quiz_id}/reopen/{user_id}", status_code=status.HTTP_200_OK)
+def reopen_quiz_for_mentee(
+    quiz_id: int,
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Grant one additional retake attempt to a specific mentee without altering other students."""
+    require_mentor_or_admin(current_user)
+    quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
+    extra_map = dict(quiz.extra_attempts_by_user) if isinstance(quiz.extra_attempts_by_user, dict) else {}
+    current_extra = int(extra_map.get(str(user_id), 0) or 0)
+    extra_map[str(user_id)] = current_extra + 1
+    quiz.extra_attempts_by_user = extra_map
+    db.commit()
+    db.refresh(quiz)
+    return {
+        "message": "Granted 1 extra attempt for this mentee",
+        "quiz_id": quiz.id,
+        "user_id": user_id,
+        "effective_max_attempts": _effective_max_attempts(quiz, user_id),
+    }
 
 
 @router.delete("/quizzes/{quiz_id}", status_code=status.HTTP_200_OK)
@@ -992,6 +1073,9 @@ def _serialize_submission(sub: AssignmentSubmission) -> AssignmentSubmissionOut:
 def _serialize_attempt(
     att: QuizAttempt,
     breakdown: Optional[list[dict]] = None,
+    answers_unlocked: bool = False,
+    attempts_used: int = 0,
+    effective_max_attempts: int = 1,
 ) -> QuizAttemptOut:
     return QuizAttemptOut(
         id=att.id,
@@ -1005,6 +1089,9 @@ def _serialize_attempt(
         passed=bool(att.passed),
         submitted_at=att.submitted_at,
         breakdown=breakdown or [],
+        answers_unlocked=answers_unlocked,
+        attempts_used=attempts_used,
+        effective_max_attempts=effective_max_attempts,
     )
 
 
@@ -1208,11 +1295,27 @@ def attempt_quiz(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Mentee submits answers for a published quiz and receives instant auto-grading."""
+    """Mentee submits answers for a published quiz within their allowed attempt limit."""
     require_mentee(current_user)
     quiz = db.query(Quiz).filter(Quiz.id == quiz_id, Quiz.is_published == True).first()
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
+
+    existing_count = (
+        db.query(func.count(QuizAttempt.id))
+        .filter(
+            QuizAttempt.quiz_id == quiz_id,
+            QuizAttempt.user_id == current_user.id,
+        )
+        .scalar()
+        or 0
+    )
+    allowed = _effective_max_attempts(quiz, current_user.id)
+    if existing_count >= allowed:
+        raise HTTPException(
+            status_code=400,
+            detail=f"You have used all {allowed} attempt(s) for this quiz. Ask your mentor if you need another attempt.",
+        )
 
     correct, total, pct, breakdown = _grade_quiz_answers(quiz.questions or [], payload.answers)
     passed = pct >= 60
@@ -1242,7 +1345,16 @@ def attempt_quiz(
 
     db.commit()
     db.refresh(attempt)
-    return _serialize_attempt(attempt, breakdown=breakdown)
+
+    attempts_used = existing_count + 1
+    unlocked = bool(quiz.show_answers) and (attempts_used >= allowed)
+    return _serialize_attempt(
+        attempt,
+        breakdown=breakdown if unlocked else [],
+        answers_unlocked=unlocked,
+        attempts_used=attempts_used,
+        effective_max_attempts=allowed,
+    )
 
 
 @router.get("/quizzes/{quiz_id}/attempts", response_model=list[QuizAttemptOut])
@@ -1251,7 +1363,7 @@ def list_quiz_attempts(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Mentee lists their attempts; mentor/admin lists all student attempts for owned quiz."""
+    """Mentee lists their attempts (breakdown only when mentor releases answers & attempts are exhausted)."""
     role = (current_user.role or "").lower()
     if role in ("mentor", "admin"):
         quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
@@ -1261,8 +1373,17 @@ def list_quiz_attempts(
             .order_by(QuizAttempt.submitted_at.desc())
             .all()
         )
+        counts_by_uid: dict[int, int] = {}
+        for r in rows:
+            counts_by_uid[r.user_id] = counts_by_uid.get(r.user_id, 0) + 1
         return [
-            _serialize_attempt(r, breakdown=_grade_quiz_answers(quiz.questions or [], r.answers or [])[3])
+            _serialize_attempt(
+                r,
+                breakdown=_grade_quiz_answers(quiz.questions or [], r.answers or [])[3],
+                answers_unlocked=True,
+                attempts_used=counts_by_uid.get(r.user_id, 1),
+                effective_max_attempts=_effective_max_attempts(quiz, r.user_id),
+            )
             for r in rows
         ]
 
@@ -1273,10 +1394,19 @@ def list_quiz_attempts(
         .order_by(QuizAttempt.submitted_at.desc())
         .all()
     )
+    attempts_used = len(rows)
+    allowed = _effective_max_attempts(quiz, current_user.id) if quiz else 1
+    unlocked = bool(quiz and quiz.show_answers) and (attempts_used >= allowed)
     return [
         _serialize_attempt(
             r,
-            breakdown=_grade_quiz_answers((quiz.questions if quiz else []) or [], r.answers or [])[3],
+            breakdown=(
+                _grade_quiz_answers((quiz.questions if quiz else []) or [], r.answers or [])[3]
+                if unlocked else []
+            ),
+            answers_unlocked=unlocked,
+            attempts_used=attempts_used,
+            effective_max_attempts=allowed,
         )
         for r in rows
     ]
@@ -1373,6 +1503,8 @@ def mentor_gradebook_overview(
             "question_count": len(q.questions or []),
             "questions": q.questions or [],
             "time_limit_minutes": q.time_limit_minutes or 10,
+            "max_attempts": max(1, int(q.max_attempts or 1)),
+            "show_answers": bool(q.show_answers),
             "is_published": bool(q.is_published),
             "attempt_count": len(atts),
             "unique_students": unique_students,
@@ -1572,19 +1704,31 @@ def get_course_gradebook(
         unique_cnt = len({a.user_id for a in atts})
         pass_cnt = sum(1 for a in atts if a.passed)
         avg_sc = round(sum(a.score for a in atts) / len(atts), 1) if atts else None
+        counts_by_uid: dict[int, int] = {}
+        for a in atts:
+            counts_by_uid[a.user_id] = counts_by_uid.get(a.user_id, 0) + 1
         quizzes_out.append({
             "id": q.id,
             "title": q.title,
             "description": q.description,
             "course_id": q.course_id,
             "time_limit_minutes": q.time_limit_minutes or 10,
+            "max_attempts": max(1, int(q.max_attempts or 1)),
+            "show_answers": bool(q.show_answers),
             "is_published": bool(q.is_published),
             "questions": q.questions or [],
             "attempt_count": len(atts),
             "unique_students": unique_cnt,
             "pass_count": pass_cnt,
             "avg_score": avg_sc,
-            "attempts": [_serialize_attempt(a).model_dump() for a in atts],
+            "attempts": [
+                _serialize_attempt(
+                    a,
+                    attempts_used=counts_by_uid.get(a.user_id, 1),
+                    effective_max_attempts=_effective_max_attempts(q, a.user_id),
+                ).model_dump()
+                for a in atts
+            ],
         })
 
     all_quiz_scores = [a.score for a in all_attempts]
