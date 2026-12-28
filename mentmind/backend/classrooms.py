@@ -391,6 +391,7 @@ class QuizAttemptOut(BaseModel):
     total_questions: int
     passed: bool
     submitted_at: Optional[datetime]
+    breakdown: list[dict] = Field(default_factory=list)
 
 
 def require_mentor_or_admin(current_user: User):
@@ -844,21 +845,70 @@ def update_assignment(
     return assignment
 
 
+@router.delete("/assignments/{assignment_id}", status_code=status.HTTP_200_OK)
+def delete_assignment(
+    assignment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete an assignment (and its submissions). Owner mentor or admin only."""
+    require_mentor_or_admin(current_user)
+    assignment = owned_record_or_404(db, Assignment, assignment_id, current_user)
+    db.query(AssignmentSubmission).filter(
+        AssignmentSubmission.assignment_id == assignment_id
+    ).delete(synchronize_session=False)
+    db.delete(assignment)
+    db.commit()
+    return {"message": "Assignment deleted"}
+
+
+def _sanitize_questions_for_mentee(questions: list[dict]) -> list[dict]:
+    """Remove answer keys before returning quiz questions to mentees."""
+    cleaned = []
+    for item in (questions or []):
+        if isinstance(item, dict):
+            cleaned.append({
+                k: v for k, v in item.items()
+                if k not in ("correct_index", "answer", "correct")
+            })
+        else:
+            cleaned.append(item)
+    return cleaned
+
+
 @router.get("/quizzes", response_model=list[QuizOut])
 def list_quizzes(
     course_id: Optional[int] = Query(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """List published quizzes for mentees; mentors can see all."""
+    """List published quizzes for mentees (without answer keys); mentors see their own."""
+    role = (current_user.role or "").lower()
     q = db.query(Quiz)
-    if current_user.role.lower() == "mentor":
+    if role == "mentor":
         q = q.filter(Quiz.created_by == current_user.id)
-    elif current_user.role.lower() != "admin":
+    elif role != "admin":
         q = q.filter(Quiz.is_published == True)
     if course_id:
         q = q.filter(Quiz.course_id == course_id)
-    return q.order_by(Quiz.created_at.desc()).all()
+    quizzes = q.order_by(Quiz.created_at.desc()).all()
+
+    if role in ("mentor", "admin"):
+        return quizzes
+
+    return [
+        QuizOut(
+            id=item.id,
+            title=item.title,
+            description=item.description,
+            course_id=item.course_id,
+            questions=_sanitize_questions_for_mentee(item.questions or []),
+            time_limit_minutes=item.time_limit_minutes,
+            is_published=item.is_published,
+            created_at=item.created_at,
+        )
+        for item in quizzes
+    ]
 
 
 @router.post("/quizzes", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
@@ -907,6 +957,21 @@ def update_quiz(
     return quiz
 
 
+@router.delete("/quizzes/{quiz_id}", status_code=status.HTTP_200_OK)
+def delete_quiz(
+    quiz_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete a quiz (and its attempts). Owner mentor or admin only."""
+    require_mentor_or_admin(current_user)
+    quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
+    db.query(QuizAttempt).filter(QuizAttempt.quiz_id == quiz_id).delete(synchronize_session=False)
+    db.delete(quiz)
+    db.commit()
+    return {"message": "Quiz deleted"}
+
+
 def _serialize_submission(sub: AssignmentSubmission) -> AssignmentSubmissionOut:
     return AssignmentSubmissionOut(
         id=sub.id,
@@ -924,7 +989,10 @@ def _serialize_submission(sub: AssignmentSubmission) -> AssignmentSubmissionOut:
     )
 
 
-def _serialize_attempt(att: QuizAttempt) -> QuizAttemptOut:
+def _serialize_attempt(
+    att: QuizAttempt,
+    breakdown: Optional[list[dict]] = None,
+) -> QuizAttemptOut:
     return QuizAttemptOut(
         id=att.id,
         quiz_id=att.quiz_id,
@@ -936,6 +1004,7 @@ def _serialize_attempt(att: QuizAttempt) -> QuizAttemptOut:
         total_questions=att.total_questions,
         passed=bool(att.passed),
         submitted_at=att.submitted_at,
+        breakdown=breakdown or [],
     )
 
 
@@ -1052,34 +1121,84 @@ def grade_assignment_submission(
     return _serialize_submission(sub)
 
 
-def _grade_quiz_answers(questions: list[dict], submitted: list[Any]) -> tuple[int, int, int]:
-    """Auto-grade MCQ/short-answer quiz questions; returns (correct_count, total, pct)."""
+def _grade_quiz_answers(
+    questions: list[dict],
+    submitted: list[Any],
+) -> tuple[int, int, int, list[dict]]:
+    """Auto-grade MCQ/short-answer quiz questions; returns (correct_count, total, pct, breakdown)."""
     total = len(questions or [])
     if total == 0:
-        return 0, 0, 100
+        return 0, 0, 100, []
 
     correct = 0
+    breakdown: list[dict] = []
     for idx, q in enumerate(questions):
-        if idx >= len(submitted):
-            continue
-        ans = submitted[idx]
+        ans = submitted[idx] if idx < len(submitted) else None
         if not isinstance(q, dict):
+            breakdown.append({
+                "index": idx,
+                "question": f"Question {idx + 1}",
+                "selected_text": str(ans) if ans is not None else "",
+                "correct_text": "",
+                "is_correct": False,
+            })
             continue
+
+        q_text = q.get("question") or q.get("prompt") or f"Question {idx + 1}"
+        opts = q.get("options") if isinstance(q.get("options"), list) else []
+        is_right = False
+        selected_text = ""
+        correct_text = ""
+
         if "correct_index" in q and q["correct_index"] is not None:
             try:
-                if int(ans) == int(q["correct_index"]):
-                    correct += 1
+                c_idx = int(q["correct_index"])
+                if 0 <= c_idx < len(opts):
+                    letter = chr(65 + c_idx) if c_idx < 26 else str(c_idx + 1)
+                    correct_text = f"{letter}. {opts[c_idx]}"
+                else:
+                    correct_text = str(c_idx)
             except (TypeError, ValueError):
-                pass
+                c_idx = None
+
+            if ans is not None and ans != "":
+                try:
+                    s_idx = int(ans)
+                    if 0 <= s_idx < len(opts):
+                        s_letter = chr(65 + s_idx) if s_idx < 26 else str(s_idx + 1)
+                        selected_text = f"{s_letter}. {opts[s_idx]}"
+                    else:
+                        selected_text = str(ans)
+                    if c_idx is not None and s_idx == c_idx:
+                        is_right = True
+                except (TypeError, ValueError):
+                    selected_text = str(ans)
         elif "answer" in q and q["answer"] is not None:
-            if str(ans).strip().lower() == str(q["answer"]).strip().lower():
-                correct += 1
+            correct_text = str(q["answer"])
+            selected_text = str(ans) if ans is not None else ""
+            if ans is not None and str(ans).strip().lower() == str(q["answer"]).strip().lower():
+                is_right = True
         elif "correct" in q and q["correct"] is not None:
-            if str(ans).strip().lower() == str(q["correct"]).strip().lower():
-                correct += 1
+            correct_text = str(q["correct"])
+            selected_text = str(ans) if ans is not None else ""
+            if ans is not None and str(ans).strip().lower() == str(q["correct"]).strip().lower():
+                is_right = True
+        else:
+            selected_text = str(ans) if ans is not None else ""
+
+        if is_right:
+            correct += 1
+
+        breakdown.append({
+            "index": idx,
+            "question": q_text,
+            "selected_text": selected_text,
+            "correct_text": correct_text,
+            "is_correct": is_right,
+        })
 
     pct = round((correct / total) * 100)
-    return correct, total, int(pct)
+    return correct, total, int(pct), breakdown
 
 
 @router.post("/quizzes/{quiz_id}/attempt", response_model=QuizAttemptOut, status_code=status.HTTP_201_CREATED)
@@ -1095,7 +1214,7 @@ def attempt_quiz(
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
 
-    correct, total, pct = _grade_quiz_answers(quiz.questions or [], payload.answers)
+    correct, total, pct, breakdown = _grade_quiz_answers(quiz.questions or [], payload.answers)
     passed = pct >= 60
 
     already_passed = db.query(QuizAttempt).filter(
@@ -1123,7 +1242,7 @@ def attempt_quiz(
 
     db.commit()
     db.refresh(attempt)
-    return _serialize_attempt(attempt)
+    return _serialize_attempt(attempt, breakdown=breakdown)
 
 
 @router.get("/quizzes/{quiz_id}/attempts", response_model=list[QuizAttemptOut])
@@ -1135,22 +1254,32 @@ def list_quiz_attempts(
     """Mentee lists their attempts; mentor/admin lists all student attempts for owned quiz."""
     role = (current_user.role or "").lower()
     if role in ("mentor", "admin"):
-        owned_record_or_404(db, Quiz, quiz_id, current_user)
+        quiz = owned_record_or_404(db, Quiz, quiz_id, current_user)
         rows = (
             db.query(QuizAttempt)
             .filter(QuizAttempt.quiz_id == quiz_id)
             .order_by(QuizAttempt.submitted_at.desc())
             .all()
         )
-        return [_serialize_attempt(r) for r in rows]
+        return [
+            _serialize_attempt(r, breakdown=_grade_quiz_answers(quiz.questions or [], r.answers or [])[3])
+            for r in rows
+        ]
 
+    quiz = db.query(Quiz).filter(Quiz.id == quiz_id).first()
     rows = (
         db.query(QuizAttempt)
         .filter(QuizAttempt.quiz_id == quiz_id, QuizAttempt.user_id == current_user.id)
         .order_by(QuizAttempt.submitted_at.desc())
         .all()
     )
-    return [_serialize_attempt(r) for r in rows]
+    return [
+        _serialize_attempt(
+            r,
+            breakdown=_grade_quiz_answers((quiz.questions if quiz else []) or [], r.answers or [])[3],
+        )
+        for r in rows
+    ]
 
 
 @router.get("/{course_id}", response_model=CourseDetail)

@@ -117,19 +117,47 @@
                       font-weight:500;transition:all .2s}
         .btn-generate:hover{border-color:var(--primary);color:var(--primary)}
 
-        .mentor-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.5rem}
+        .mentor-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.5rem;align-items:start}
         .tool-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1rem}
-        .tool-card h3{font-size:.95rem;margin-bottom:.75rem}
-        .tool-card input,.tool-card select,.tool-card textarea{
-            width:100%;margin-bottom:.65rem;padding:.65rem .75rem;border-radius:8px;
+        .tool-card h3{font-size:.95rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+        .tool-card input:not([type="radio"]):not([type="checkbox"]),.tool-card select,.tool-card textarea{
+            width:100%;margin-bottom:.65rem;padding:.6rem .75rem;border-radius:8px;
             border:1px solid var(--border);background:var(--bg-card2);color:var(--text);
             font:inherit;font-size:.85rem
         }
-        .tool-card textarea{min-height:78px;resize:vertical}
-        .tool-card input[type="file"]{padding:.55rem .75rem}
-        .tool-hint{color:var(--text-muted);font-size:.76rem;line-height:1.45;margin:-.25rem 0 .65rem}
+        .tool-card textarea{min-height:74px;resize:vertical}
+        .tool-card input[type="file"]{padding:.5rem .75rem}
+        .field-label{display:block;font-size:.74rem;font-weight:600;color:var(--text-muted);margin:0 0 .25rem}
+        .two-col-row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+        .tool-hint{color:var(--text-muted);font-size:.76rem;line-height:1.45;margin:-.2rem 0 .65rem}
         .module-video-row{display:grid;grid-template-columns:1fr 90px;gap:.5rem}
         .tool-card .btn{width:100%;justify-content:center}
+        .btn-row{display:flex;gap:.5rem;align-items:center}
+        .btn-row .btn{flex:1}
+
+        /* Objective Quiz Builder */
+        .qb-list{display:flex;flex-direction:column;gap:.65rem;margin-bottom:.75rem;max-height:420px;overflow-y:auto;padding-right:2px}
+        .qb-card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:.75rem}
+        .qb-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.45rem}
+        .qb-num{font-size:.78rem;font-weight:700;color:#035082}
+        .qb-remove{background:transparent;border:1px solid #fecaca;color:#b91c1c;border-radius:6px;
+                   padding:2px 8px;font-size:.72rem;font-weight:600;cursor:pointer}
+        .qb-remove:hover{background:#fef2f2}
+        .qb-opt-row{display:flex;align-items:center;gap:.45rem;margin-bottom:.4rem;padding:.3rem .45rem;
+                    border-radius:7px;border:1px solid transparent;transition:background .15s,border-color .15s}
+        .qb-opt-row.is-correct{background:#f0fdf4;border-color:#86efac}
+        .qb-opt-radio{width:16px !important;height:16px !important;margin:0 !important;accent-color:#15803d;cursor:pointer;flex-shrink:0}
+        .qb-opt-letter{font-size:.75rem;font-weight:700;color:#475569;width:16px;text-align:center;flex-shrink:0}
+        .qb-opt-input{margin-bottom:0 !important;padding:.42rem .6rem !important;font-size:.82rem !important}
+        .qb-correct-tag{font-size:.68rem;font-weight:700;color:#15803d;white-space:nowrap;display:none}
+        .qb-opt-row.is-correct .qb-correct-tag{display:inline}
+        .task-tabs{display:flex;gap:.4rem;margin-top:.25rem}
+        .task-tab{padding:.28rem .65rem;border-radius:999px;border:1px solid var(--border);background:transparent;
+                  color:var(--text-muted);font-size:.74rem;font-weight:600;cursor:pointer}
+        .task-tab.active{background:#eff6ff;border-color:#bfdbfe;color:#035082}
+        .mini-del{padding:.35rem .55rem;border:1px solid #fecaca;border-radius:7px;background:#fef2f2;
+                  color:#b91c1c;cursor:pointer;font-size:.75rem}
+        .mini-del:hover{background:#fee2e2}
         .mini-list{display:grid;gap:.65rem;margin-top:.75rem}
         .mini-item{background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:.75rem}
         .mini-title{font-weight:600;font-size:.85rem}
@@ -275,17 +303,52 @@
                 <input id="resourceCategory" placeholder="Category" value="General"><input id="resourceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm"><button class="btn btn-outline" type="button" id="uploadResourceFileBtn" onclick="uploadResourceFile()">Upload File</button><input id="resourceUrl" placeholder="File URL or share link"><button class="btn btn-primary" type="submit">Publish Resource</button>
             </form>
 
-            <form class="tool-card" id="assignmentForm"><h3>Give Assignment</h3>
-                <input id="assignmentTitle" placeholder="Title" required><select id="assignmentCourse"></select>
-                <textarea id="assignmentInstructions" placeholder="Instructions"></textarea>
-                <input id="assignmentDue" type="datetime-local"><input id="assignmentPoints" type="number" min="1" value="100" placeholder="Points"><button class="btn btn-primary" type="submit">Assign to Mentees</button>
+            <form class="tool-card" id="assignmentForm">
+                <h3><span id="assignmentFormTitle">Give Assignment</span><button type="button" id="cancelAssignmentEditBtn" class="mini-edit" style="display:none" onclick="resetAssignmentForm()">Cancel Edit</button></h3>
+                <label class="field-label" for="assignmentTitle">Assignment Title *</label>
+                <input id="assignmentTitle" placeholder="e.g. Build a REST API endpoint" required>
+                <label class="field-label" for="assignmentCourse">Assign to Class</label>
+                <select id="assignmentCourse"></select>
+                <label class="field-label" for="assignmentInstructions">Instructions</label>
+                <textarea id="assignmentInstructions" placeholder="Describe deliverables, links, or criteria..."></textarea>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="assignmentDue">Due Date &amp; Time (optional)</label>
+                        <input id="assignmentDue" type="datetime-local">
+                    </div>
+                    <div>
+                        <label class="field-label" for="assignmentPoints">Max Points</label>
+                        <input id="assignmentPoints" type="number" min="1" max="1000" value="100" placeholder="100">
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit" id="assignmentSubmitBtn">Assign to Mentees</button>
             </form>
 
-            <form class="tool-card" id="quizForm"><h3>Create Quiz</h3>
-                <input id="quizTitle" placeholder="Title" required><select id="quizCourse"></select>
-                <textarea id="quizDescription" placeholder="Description"></textarea>
-                <textarea id="quizQuestions" placeholder="Questions, one per line"></textarea>
-                <input id="quizTimeLimit" type="number" min="1" value="10" placeholder="Time limit"><button class="btn btn-primary" type="submit">Publish Quiz</button>
+            <form class="tool-card" id="quizForm">
+                <h3><span id="quizFormTitle">Create Objective Quiz</span><button type="button" id="cancelQuizEditBtn" class="mini-edit" style="display:none" onclick="resetQuizForm()">Cancel Edit</button></h3>
+                <label class="field-label" for="quizTitle">Quiz Title *</label>
+                <input id="quizTitle" placeholder="e.g. Week 2 Knowledge Check" required>
+                <div class="two-col-row">
+                    <div>
+                        <label class="field-label" for="quizCourse">Assign to Class</label>
+                        <select id="quizCourse"></select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="quizTimeLimit">Time Limit (minutes)</label>
+                        <input id="quizTimeLimit" type="number" min="1" max="300" value="10" placeholder="10">
+                    </div>
+                </div>
+                <label class="field-label" for="quizDescription">Description (optional)</label>
+                <textarea id="quizDescription" rows="2" style="min-height:54px" placeholder="Short overview of what this quiz covers"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:.2rem 0 .45rem;">
+                    <span class="field-label" style="margin:0;">Objective Questions (select the correct answer)</span>
+                    <button type="button" class="mini-edit" onclick="addQuizQuestion()">+ Add Question</button>
+                </div>
+                <div class="qb-list" id="quizQuestionsBuilder"></div>
+                <div class="btn-row">
+                    <button class="btn btn-outline" type="button" onclick="addQuizQuestion()">+ Add Question</button>
+                    <button class="btn btn-primary" type="submit" id="quizSubmitBtn">Publish Quiz</button>
+                </div>
             </form>
         </div>
 
@@ -355,9 +418,14 @@
                     <div class="mini-list" id="mentorCourses"></div>
                 </div>
 
-                <div class="card" style="margin-top:1.25rem"><div class="card-header"><span class="card-title">Assignments & Quizzes</span>
+                <div class="card" style="margin-top:1.25rem"><div class="card-header" style="flex-wrap:wrap;gap:8px;"><span class="card-title">Assignments &amp; Quizzes</span>
+                        <div class="task-tabs" id="mentorTaskTabs">
+                            <button type="button" class="task-tab active" onclick="setTaskFilter('all', this)">All</button>
+                            <button type="button" class="task-tab" onclick="setTaskFilter('assignment', this)">Assignments</button>
+                            <button type="button" class="task-tab" onclick="setTaskFilter('quiz', this)">Quizzes</button>
+                        </div>
                     </div>
-                    <div class="mini-list" id="mentorTasks"></div>
+                    <div class="mini-list" id="mentorTasks" style="max-height:480px;overflow-y:auto;"></div>
                 </div>
             </div>
 
@@ -548,6 +616,20 @@
         document.getElementById('resourceForm').addEventListener('submit', createResource);
         document.getElementById('assignmentForm').addEventListener('submit', createAssignment);
         document.getElementById('quizForm').addEventListener('submit', createQuiz);
+        resetQuizBuilderToDefault();
+    }
+
+    let editingAssignmentId = null;
+    let editingQuizId = null;
+    let activeTaskFilter = 'all';
+    let qbCounter = 0;
+
+    function formatApiError(data, fallback) {
+        if (typeof data?.detail === 'string' && data.detail.trim()) return data.detail;
+        if (Array.isArray(data?.detail) && data.detail.length) {
+            return data.detail.map(item => item.msg || JSON.stringify(item)).join('. ');
+        }
+        return fallback;
     }
 
     function authHeaders(extra = {}) {
@@ -564,11 +646,26 @@
         const courses = await res.json();
         mentorCourses = courses;
         renderMentorCourses();
-        const options = ['<option value="">All mentees / no course</option>']
-            .concat(courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`))
+        const courseOpts = courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`);
+        const options = courseOpts
+            .concat(['<option value="">General (all mentees / no specific class)</option>'])
             .join('');
-        document.getElementById('assignmentCourse').innerHTML = options;
-        document.getElementById('quizCourse').innerHTML = options;
+        const assignSel = document.getElementById('assignmentCourse');
+        const quizSel = document.getElementById('quizCourse');
+        if (assignSel) {
+            const prev = assignSel.value;
+            assignSel.innerHTML = options;
+            if (prev && [...assignSel.options].some(o => o.value === prev)) assignSel.value = prev;
+        }
+        if (quizSel) {
+            const prev = quizSel.value;
+            quizSel.innerHTML = options;
+            if (prev && [...quizSel.options].some(o => o.value === prev)) quizSel.value = prev;
+        }
+        // Re-render tasks so course names appear accurately
+        if (mentorAssignments.length || mentorQuizzes.length) {
+            renderMentorTasks(mentorAssignments, mentorQuizzes);
+        }
     }
 
     function parseModules(value) {
@@ -649,42 +746,72 @@
             resources.filter(r => r.uploader?.id === JSON.parse(localStorage.getItem('user') || '{}').id).length;
     }
 
+    function setTaskFilter(filter, btnEl) {
+        activeTaskFilter = filter;
+        document.querySelectorAll('#mentorTaskTabs .task-tab').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        renderMentorTasks(mentorAssignments, mentorQuizzes);
+    }
+
+    function courseTitleById(courseId) {
+        if (!courseId) return 'General';
+        const match = mentorCourses.find(c => Number(c.id) === Number(courseId));
+        return match ? match.title : `Class #${courseId}`;
+    }
+
     function renderMentorTasks(assignments, quizzes) {
-        const items = [
-            ...assignments.slice(0, 3).map(a => ({
+        const tabs = document.querySelectorAll('#mentorTaskTabs .task-tab');
+        if (tabs.length === 3) {
+            tabs[0].textContent = `All (${assignments.length + quizzes.length})`;
+            tabs[1].textContent = `Assignments (${assignments.length})`;
+            tabs[2].textContent = `Quizzes (${quizzes.length})`;
+        }
+
+        const allItems = [
+            ...assignments.map(a => ({
                 id: a.id,
                 type: 'assignment',
                 kind: 'Assignment',
                 title: a.title,
-                meta: `${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`
+                points: a.points || 100,
+                courseName: courseTitleById(a.course_id),
+                createdAt: new Date(a.created_at || 0).getTime(),
+                meta: `${courseTitleById(a.course_id)} · ${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`
             })),
-            ...quizzes.slice(0, 3).map(q => ({
+            ...quizzes.map(q => ({
                 id: q.id,
                 type: 'quiz',
                 kind: 'Quiz',
                 title: q.title,
-                meta: `${q.questions?.length || 0} questions · ${q.time_limit_minutes || 0} min`
+                courseName: courseTitleById(q.course_id),
+                createdAt: new Date(q.created_at || 0).getTime(),
+                meta: `${courseTitleById(q.course_id)} · ${q.questions?.length || 0} questions · ${q.time_limit_minutes || 0} min`
             }))
-        ].slice(0, 5);
+        ].sort((a, b) => b.createdAt - a.createdAt);
+
+        const items = activeTaskFilter === 'all'
+            ? allItems
+            : allItems.filter(item => item.type === activeTaskFilter);
 
         document.getElementById('mentorTasks').innerHTML = items.length
             ? items.map(item => `
-                <div class="mini-item"><div class="mini-row"><div><div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
+                <div class="mini-item"><div class="mini-row" style="flex-wrap:wrap;"><div><div class="mini-title">${item.kind}: ${escapeHtml(item.title)}</div>
                             <div class="mini-meta">${escapeHtml(item.meta)}</div>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                             ${item.type === 'assignment'
-                                ? `<button class="mini-edit" type="button" onclick="openAssignmentSubmissions(${item.id}, '${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Submissions</button>`
+                                ? `<button class="mini-edit" type="button" onclick="openAssignmentSubmissions(${item.id}, '${escapeHtml(item.title).replace(/'/g, '&#039;')}', ${item.points})">Submissions</button>`
                                 : `<button class="mini-edit" type="button" onclick="openQuizAttempts(${item.id}, '${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Attempts</button>`}
                             <button class="mini-edit" type="button" onclick="${item.type === 'assignment' ? 'editAssignment' : 'editQuiz'}(${item.id})">Edit</button>
+                            <button class="mini-del" type="button" onclick="${item.type === 'assignment' ? 'deleteAssignment' : 'deleteQuiz'}(${item.id})">Delete</button>
                         </div>
                     </div>
                     <div id="task-review-${item.type}-${item.id}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
                 </div>`).join('')
-            : '<div class="mini-item"><div class="mini-meta">No assignments or quizzes yet.</div></div>';
+            : '<div class="mini-item"><div class="mini-meta">No matching assignments or quizzes yet.</div></div>';
     }
 
-    async function openAssignmentSubmissions(assignmentId, title) {
+    async function openAssignmentSubmissions(assignmentId, title, maxPoints = 100) {
         const box = document.getElementById(`task-review-assignment-${assignmentId}`);
         if (!box) return;
         if (box.style.display === 'block') { box.style.display = 'none'; return; }
@@ -702,14 +829,18 @@
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:8px;font-size:0.84rem;">
                     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                         <strong>${escapeHtml(s.student_name)}</strong>
-                        <span style="color:#0369a1;font-weight:600;text-transform:capitalize;">${escapeHtml(s.status)}${s.score !== null && s.score !== undefined ? ' (' + s.score + ' pts)' : ''}</span>
+                        <span style="color:#0369a1;font-weight:600;text-transform:capitalize;">${escapeHtml(s.status.replace('_', ' '))}${s.score !== null && s.score !== undefined ? ' (' + s.score + '/' + maxPoints + ' pts)' : ''}</span>
                     </div>
                     ${s.submission_url ? `<div style="margin-top:4px;"><a href="${escapeHtml(s.submission_url)}" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;">Open Submission Link</a></div>` : ''}
-                    ${s.submission_text ? `<div style="margin-top:4px;color:#334155;">${escapeHtml(s.submission_text)}</div>` : ''}
+                    ${s.submission_text ? `<div style="margin-top:4px;color:#334155;white-space:pre-wrap;">${escapeHtml(s.submission_text)}</div>` : ''}
                     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
-                        <input id="grade-score-${s.id}" type="number" min="0" max="1000" placeholder="Score" value="${s.score ?? ''}" style="width:84px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
-                        <input id="grade-fb-${s.id}" placeholder="Feedback for mentee" value="${escapeHtml(s.feedback || '')}" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
-                        <button type="button" class="mini-edit" style="background:#0284c7;color:#fff;border-color:#0284c7;" onclick="submitAssignmentGrade(${s.id}, ${assignmentId}, '${escapeHtml(title).replace(/'/g, '&#039;')}')">Save Grade</button>
+                        <input id="grade-score-${s.id}" type="number" min="0" max="${maxPoints}" placeholder="0-${maxPoints}" value="${s.score ?? ''}" style="width:86px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                        <select id="grade-status-${s.id}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                            <option value="graded" ${s.status !== 'needs_revision' ? 'selected' : ''}>Graded</option>
+                            <option value="needs_revision" ${s.status === 'needs_revision' ? 'selected' : ''}>Needs Revision</option>
+                        </select>
+                        <input id="grade-fb-${s.id}" placeholder="Feedback for mentee" value="${escapeHtml(s.feedback || '')}" style="flex:1;min-width:150px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                        <button type="button" class="mini-edit" style="background:#0284c7;color:#fff;border-color:#0284c7;" onclick="submitAssignmentGrade(${s.id}, ${assignmentId}, '${escapeHtml(title).replace(/'/g, '&#039;')}', ${maxPoints})">Save Grade</button>
                     </div>
                 </div>
             `).join('');
@@ -718,22 +849,24 @@
         }
     }
 
-    async function submitAssignmentGrade(submissionId, assignmentId, title) {
-        const scoreVal = Number(document.getElementById(`grade-score-${submissionId}`)?.value);
+    async function submitAssignmentGrade(submissionId, assignmentId, title, maxPoints = 100) {
+        const scoreRaw = document.getElementById(`grade-score-${submissionId}`)?.value;
+        const scoreVal = Number(scoreRaw);
+        const gradeStatus = document.getElementById(`grade-status-${submissionId}`)?.value || 'graded';
         const feedback = document.getElementById(`grade-fb-${submissionId}`)?.value.trim() || null;
-        if (Number.isNaN(scoreVal) || scoreVal < 0) {
-            showToast('Enter a valid score', 'error');
+        if (scoreRaw === '' || Number.isNaN(scoreVal) || scoreVal < 0 || scoreVal > maxPoints) {
+            showToast(`Enter a score between 0 and ${maxPoints}`, 'error');
             return;
         }
         try {
             await patchTool(
                 `${API_URL}/classrooms/assignments/submissions/${submissionId}/grade`,
-                { score: scoreVal, feedback, status: 'graded' },
-                'Submission graded'
+                { score: scoreVal, feedback, status: gradeStatus },
+                gradeStatus === 'needs_revision' ? 'Revision requested' : 'Submission graded'
             );
             const box = document.getElementById(`task-review-assignment-${assignmentId}`);
             if (box) box.style.display = 'none';
-            await openAssignmentSubmissions(assignmentId, title);
+            await openAssignmentSubmissions(assignmentId, title, maxPoints);
         } catch (err) {
             showToast(err.message, 'error');
         }
@@ -794,42 +927,203 @@
         }
     }
 
-    async function editAssignment(assignmentId) {
+    function toDatetimeLocalValue(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '';
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function editAssignment(assignmentId) {
         const assignment = mentorAssignments.find(item => item.id === assignmentId);
         if (!assignment) return;
-        const title = prompt('Assignment title', assignment.title);
-        if (title === null) return;
-        const instructions = prompt('Instructions', assignment.instructions || '');
-        if (instructions === null) return;
-        const points = prompt('Points', assignment.points || 100);
-        if (points === null) return;
+        editingAssignmentId = assignment.id;
+        document.getElementById('assignmentTitle').value = assignment.title || '';
+        document.getElementById('assignmentCourse').value = assignment.course_id ? String(assignment.course_id) : '';
+        document.getElementById('assignmentInstructions').value = assignment.instructions || '';
+        document.getElementById('assignmentDue').value = toDatetimeLocalValue(assignment.due_at);
+        document.getElementById('assignmentPoints').value = assignment.points || 100;
+        document.getElementById('assignmentFormTitle').textContent = 'Edit Assignment';
+        document.getElementById('assignmentSubmitBtn').textContent = 'Update Assignment';
+        document.getElementById('cancelAssignmentEditBtn').style.display = 'inline-block';
+        focusTool('assignmentTitle');
+    }
+
+    function resetAssignmentForm() {
+        editingAssignmentId = null;
+        document.getElementById('assignmentForm')?.reset();
+        document.getElementById('assignmentPoints').value = 100;
+        if (mentorCourses.length) {
+            document.getElementById('assignmentCourse').value = String(mentorCourses[0].id);
+        }
+        document.getElementById('assignmentFormTitle').textContent = 'Give Assignment';
+        document.getElementById('assignmentSubmitBtn').textContent = 'Assign to Mentees';
+        document.getElementById('cancelAssignmentEditBtn').style.display = 'none';
+    }
+
+    async function deleteAssignment(assignmentId) {
+        if (!confirm('Delete this assignment and all its submissions?')) return;
         try {
-            await patchTool(`${API_URL}/classrooms/assignments/${assignmentId}`, {
-                title: title.trim(),
-                instructions: instructions.trim(),
-                points: Number(points)
-            }, 'Assignment updated');
+            await deleteTool(`${API_URL}/classrooms/assignments/${assignmentId}`, 'Assignment deleted');
+            if (editingAssignmentId === assignmentId) resetAssignmentForm();
             await loadMentorTasks();
         } catch (err) {
             showToast(err.message, 'error');
         }
     }
 
-    async function editQuiz(quizId) {
+    // ── Objective Quiz Builder ───────────────────────────────────────────────
+
+    function createQuizQuestionCard(initial = {}) {
+        qbCounter += 1;
+        const qUid = qbCounter;
+        const qText = initial.question || initial.prompt || '';
+        const opts = Array.isArray(initial.options) ? initial.options : [];
+        const paddedOpts = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || ''];
+        const correctIdx = typeof initial.correct_index === 'number' ? initial.correct_index : 0;
+        const letters = ['A', 'B', 'C', 'D'];
+
+        const card = document.createElement('div');
+        card.className = 'qb-card';
+        card.dataset.qid = String(qUid);
+        card.innerHTML = `
+            <div class="qb-card-head">
+                <span class="qb-num">Question</span>
+                <button type="button" class="qb-remove" onclick="removeQuizQuestion(this)">Remove</button>
+            </div>
+            <input type="text" class="qb-question-input" placeholder="Enter objective question..." value="${escapeHtml(qText)}" required>
+            ${letters.map((letter, idx) => `
+                <div class="qb-opt-row ${idx === correctIdx ? 'is-correct' : ''}">
+                    <input type="radio" class="qb-opt-radio" name="qb-correct-${qUid}" value="${idx}" ${idx === correctIdx ? 'checked' : ''} onchange="syncCorrectOptionHighlight(this)" title="Mark Option ${letter} as correct">
+                    <span class="qb-opt-letter">${letter}.</span>
+                    <input type="text" class="qb-opt-input" placeholder="Option ${letter}${idx < 2 ? ' (required)' : ' (optional)'}" value="${escapeHtml(paddedOpts[idx])}">
+                    <span class="qb-correct-tag">Correct</span>
+                </div>
+            `).join('')}
+        `;
+        return card;
+    }
+
+    function syncQuizQuestionNumbers() {
+        const cards = document.querySelectorAll('#quizQuestionsBuilder .qb-card');
+        cards.forEach((card, i) => {
+            const num = card.querySelector('.qb-num');
+            if (num) num.textContent = `Question ${i + 1}`;
+            const rm = card.querySelector('.qb-remove');
+            if (rm) rm.style.display = cards.length > 1 ? 'inline-block' : 'none';
+        });
+    }
+
+    function syncCorrectOptionHighlight(radioEl) {
+        const card = radioEl.closest('.qb-card');
+        if (!card) return;
+        card.querySelectorAll('.qb-opt-row').forEach(row => {
+            const r = row.querySelector('.qb-opt-radio');
+            row.classList.toggle('is-correct', Boolean(r && r.checked));
+        });
+    }
+
+    function addQuizQuestion(initial = {}) {
+        const container = document.getElementById('quizQuestionsBuilder');
+        if (!container) return;
+        const card = createQuizQuestionCard(initial);
+        container.appendChild(card);
+        syncQuizQuestionNumbers();
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function removeQuizQuestion(btnEl) {
+        const container = document.getElementById('quizQuestionsBuilder');
+        if (!container || container.querySelectorAll('.qb-card').length <= 1) return;
+        btnEl.closest('.qb-card')?.remove();
+        syncQuizQuestionNumbers();
+    }
+
+    function resetQuizBuilderToDefault() {
+        const container = document.getElementById('quizQuestionsBuilder');
+        if (!container) return;
+        container.innerHTML = '';
+        addQuizQuestion();
+    }
+
+    function collectQuizQuestions() {
+        const cards = [...document.querySelectorAll('#quizQuestionsBuilder .qb-card')];
+        if (!cards.length) {
+            throw new Error('Add at least one objective question.');
+        }
+        const results = [];
+        cards.forEach((card, qIdx) => {
+            const question = card.querySelector('.qb-question-input')?.value.trim() || '';
+            if (!question) {
+                throw new Error(`Enter the question text for Question ${qIdx + 1}.`);
+            }
+            const rows = [...card.querySelectorAll('.qb-opt-row')];
+            const options = [];
+            let correctIndex = null;
+            rows.forEach((row) => {
+                const text = row.querySelector('.qb-opt-input')?.value.trim() || '';
+                const isChecked = Boolean(row.querySelector('.qb-opt-radio')?.checked);
+                if (text) {
+                    if (isChecked) correctIndex = options.length;
+                    options.push(text);
+                } else if (isChecked) {
+                    throw new Error(`Question ${qIdx + 1}: the selected correct option cannot be empty.`);
+                }
+            });
+            if (options.length < 2) {
+                throw new Error(`Question ${qIdx + 1}: add at least 2 options (A and B).`);
+            }
+            if (correctIndex === null) {
+                throw new Error(`Question ${qIdx + 1}: select which option is the correct answer.`);
+            }
+            results.push({
+                question,
+                options,
+                correct_index: correctIndex,
+            });
+        });
+        return results;
+    }
+
+    function editQuiz(quizId) {
         const quiz = mentorQuizzes.find(item => item.id === quizId);
         if (!quiz) return;
-        const title = prompt('Quiz title', quiz.title);
-        if (title === null) return;
-        const description = prompt('Quiz description', quiz.description || '');
-        if (description === null) return;
-        const timeLimit = prompt('Time limit in minutes', quiz.time_limit_minutes || 10);
-        if (timeLimit === null) return;
+        editingQuizId = quiz.id;
+        document.getElementById('quizTitle').value = quiz.title || '';
+        document.getElementById('quizCourse').value = quiz.course_id ? String(quiz.course_id) : '';
+        document.getElementById('quizDescription').value = quiz.description || '';
+        document.getElementById('quizTimeLimit').value = quiz.time_limit_minutes || 10;
+
+        const container = document.getElementById('quizQuestionsBuilder');
+        container.innerHTML = '';
+        const existing = Array.isArray(quiz.questions) && quiz.questions.length ? quiz.questions : [{}];
+        existing.forEach(item => addQuizQuestion(item));
+
+        document.getElementById('quizFormTitle').textContent = 'Edit Objective Quiz';
+        document.getElementById('quizSubmitBtn').textContent = 'Update Quiz';
+        document.getElementById('cancelQuizEditBtn').style.display = 'inline-block';
+        focusTool('quizTitle');
+    }
+
+    function resetQuizForm() {
+        editingQuizId = null;
+        document.getElementById('quizForm')?.reset();
+        document.getElementById('quizTimeLimit').value = 10;
+        if (mentorCourses.length) {
+            document.getElementById('quizCourse').value = String(mentorCourses[0].id);
+        }
+        resetQuizBuilderToDefault();
+        document.getElementById('quizFormTitle').textContent = 'Create Objective Quiz';
+        document.getElementById('quizSubmitBtn').textContent = 'Publish Quiz';
+        document.getElementById('cancelQuizEditBtn').style.display = 'none';
+    }
+
+    async function deleteQuiz(quizId) {
+        if (!confirm('Delete this quiz and all student attempts?')) return;
         try {
-            await patchTool(`${API_URL}/classrooms/quizzes/${quizId}`, {
-                title: title.trim(),
-                description: description.trim(),
-                time_limit_minutes: Number(timeLimit)
-            }, 'Quiz updated');
+            await deleteTool(`${API_URL}/classrooms/quizzes/${quizId}`, 'Quiz deleted');
+            if (editingQuizId === quizId) resetQuizForm();
             await loadMentorTasks();
         } catch (err) {
             showToast(err.message, 'error');
@@ -950,9 +1244,12 @@
             is_published: true
         };
         try {
-            await postTool(`${API_URL}/classrooms/assignments`, payload, 'Assignment published');
-            e.target.reset();
-            document.getElementById('assignmentPoints').value = 100;
+            if (editingAssignmentId) {
+                await patchTool(`${API_URL}/classrooms/assignments/${editingAssignmentId}`, payload, 'Assignment updated');
+            } else {
+                await postTool(`${API_URL}/classrooms/assignments`, payload, 'Assignment published');
+            }
+            resetAssignmentForm();
             await loadMentorTasks();
         } catch (err) {
             showToast(err.message, 'error');
@@ -961,24 +1258,29 @@
 
     async function createQuiz(e) {
         e.preventDefault();
+        let questions;
+        try {
+            questions = collectQuizQuestions();
+        } catch (valErr) {
+            showToast(valErr.message, 'error');
+            return;
+        }
         const courseId = document.getElementById('quizCourse').value;
-        const questions = document.getElementById('quizQuestions').value
-            .split('\n')
-            .map(q => q.trim())
-            .filter(Boolean)
-            .map(q => ({ prompt: q, options: [], answer: null }));
         const payload = {
             title: document.getElementById('quizTitle').value.trim(),
-            description: document.getElementById('quizDescription').value.trim(),
+            description: document.getElementById('quizDescription').value.trim() || null,
             course_id: courseId ? Number(courseId) : null,
             questions,
             time_limit_minutes: Number(document.getElementById('quizTimeLimit').value || 10),
             is_published: true
         };
         try {
-            await postTool(`${API_URL}/classrooms/quizzes`, payload, 'Quiz published');
-            e.target.reset();
-            document.getElementById('quizTimeLimit').value = 10;
+            if (editingQuizId) {
+                await patchTool(`${API_URL}/classrooms/quizzes/${editingQuizId}`, payload, 'Quiz updated');
+            } else {
+                await postTool(`${API_URL}/classrooms/quizzes`, payload, 'Objective quiz published');
+            }
+            resetQuizForm();
             await loadMentorTasks();
         } catch (err) {
             showToast(err.message, 'error');
@@ -992,7 +1294,7 @@
             body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || 'Could not save');
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not save'));
         showToast(successMessage, 'success');
     }
 
@@ -1003,7 +1305,18 @@
             body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || 'Could not update');
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not update'));
+        showToast(successMessage, 'success');
+        return data;
+    }
+
+    async function deleteTool(url, successMessage) {
+        const res = await fetch(url, {
+            method: 'DELETE',
+            headers: authHeaders(),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(formatApiError(data, 'Could not delete'));
         showToast(successMessage, 'success');
         return data;
     }

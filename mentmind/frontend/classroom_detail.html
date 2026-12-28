@@ -125,6 +125,29 @@
         .cw-btn{align-self:flex-start;background:var(--primary);color:#fff;border:none;border-radius:7px;
                 padding:7px 14px;font-size:.8rem;font-weight:600;cursor:pointer}
         .cw-btn:hover{background:#023e66}
+        .cw-btn-outline{align-self:flex-start;background:#fff;color:var(--primary);border:1px solid #cbd5e1;
+                        border-radius:7px;padding:6px 12px;font-size:.78rem;font-weight:600;cursor:pointer}
+        .cw-btn-outline:hover{border-color:var(--primary);background:#eff6ff}
+        .cw-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700}
+        .cw-pill.graded{background:#dcfce7;color:#166534}
+        .cw-pill.submitted{background:#eff6ff;color:#035082}
+        .cw-pill.revision{background:#fef3c7;color:#92400e}
+        .cw-feedback-box{padding:8px 10px;border-radius:8px;font-size:.81rem;line-height:1.45;
+                         background:#f8fafc;border:1px solid #e2e8f0;color:#334155}
+        .quiz-opt-list{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+        .quiz-opt-label{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid #cbd5e1;
+                        border-radius:8px;background:#fff;cursor:pointer;font-size:.82rem;line-height:1.35;
+                        transition:border-color .15s,background .15s}
+        .quiz-opt-label:hover{border-color:var(--primary);background:#f8fafc}
+        .quiz-opt-label input[type="radio"]{margin-top:2px;accent-color:var(--primary);flex-shrink:0}
+        .quiz-opt-letter{font-weight:700;color:#035082;flex-shrink:0}
+        .quiz-result-box{margin-top:6px;padding:10px 12px;border-radius:9px;font-size:.82rem;border:1px solid #cbd5e1}
+        .quiz-result-box.passed{background:#f0fdf4;border-color:#86efac;color:#14532d}
+        .quiz-result-box.failed{background:#fffbeb;border-color:#fde68a;color:#78350f}
+        .quiz-result-score{font-size:.95rem;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+        .quiz-breakdown-item{padding:5px 0;border-top:1px solid rgba(15,23,42,.08);font-size:.79rem;line-height:1.4}
+        .quiz-breakdown-item.ok{color:#166534}
+        .quiz-breakdown-item.bad{color:#991b1b}
 
         /* Notes */
         .notes-area textarea{width:100%;min-height:190px;background:var(--bg-card);
@@ -636,18 +659,36 @@ async function loadClasswork() {
 
     window._courseAssignments = assignments;
     window._courseQuizzes = quizzes;
+    window._quizAttemptsMap = attemptMap;
 
     const assignmentHtml = assignments.map(a => {
         const sub = subMap[a.id];
-        const statusLine = sub
-            ? (sub.status === 'graded'
-                ? `Graded: ${sub.score}/${a.points || 100}${sub.feedback ? ' — ' + sub.feedback : ''}`
-                : `Submitted (${sub.status})`)
-            : `${a.points || 0} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`;
+        const maxPts = a.points || 100;
+        const metaLine = `${maxPts} pts${a.due_at ? ' · due ' + new Date(a.due_at).toLocaleDateString() : ''}`;
+        let pillHtml = '';
+        if (sub) {
+            if (sub.status === 'graded') {
+                pillHtml = `<span class="cw-pill graded">Graded: ${sub.score}/${maxPts}</span>`;
+            } else if (sub.status === 'needs_revision') {
+                pillHtml = `<span class="cw-pill revision">Needs Revision${sub.score !== null && sub.score !== undefined ? ` (${sub.score}/${maxPts})` : ''}</span>`;
+            } else {
+                pillHtml = `<span class="cw-pill submitted">Submitted · Pending Review</span>`;
+            }
+        }
 
+        const feedbackHtml = sub && (sub.feedback || sub.submission_url || sub.submission_text) ? `
+            <div class="cw-feedback-box">
+                ${sub.submission_url ? `<div><strong>Your link:</strong> <a href="${escapeHtml(sub.submission_url)}" target="_blank" rel="noopener" style="color:#035082;font-weight:600;">Open submission</a></div>` : ''}
+                ${sub.submission_text ? `<div style="margin-top:3px;"><strong>Your notes:</strong> ${escapeHtml(sub.submission_text)}</div>` : ''}
+                ${sub.feedback ? `<div style="margin-top:5px;padding-top:5px;border-top:1px solid #e2e8f0;color:#0f172a;"><strong>Mentor feedback:</strong> ${escapeHtml(sub.feedback)}</div>` : ''}
+            </div>
+        ` : '';
+
+        const formInitiallyHidden = Boolean(sub && sub.status === 'graded');
         const submitUi = !isStaffRole ? `
-            <div class="quiz-form-wrap">
-                <input id="assign-url-${a.id}" class="cw-input" placeholder="Submission link (GitHub / Figma / Drive)" value="${escapeHtml(sub?.submission_url || '')}">
+            ${formInitiallyHidden ? `<button type="button" class="cw-btn-outline" onclick="toggleAssignmentForm(${a.id})">Update Submission</button>` : ''}
+            <div class="quiz-form-wrap" id="assign-form-${a.id}" style="${formInitiallyHidden ? 'display:none;' : ''}">
+                <input id="assign-url-${a.id}" class="cw-input" placeholder="Submission link (GitHub / Figma / Google Drive)" value="${escapeHtml(sub?.submission_url || '')}">
                 <textarea id="assign-txt-${a.id}" class="cw-textarea" rows="2" placeholder="Or write your answer/notes...">${escapeHtml(sub?.submission_text || '')}</textarea>
                 <button type="button" class="cw-btn" onclick="submitAssignmentWork(${a.id})">${sub ? 'Update Submission' : 'Submit Assignment'}</button>
             </div>
@@ -655,14 +696,18 @@ async function loadClasswork() {
 
         return `
             <div class="action-card">
-                <div style="display:flex;gap:10px;align-items:center;">
-                    <div class="action-card-icon icon-blue">ASG</div>
-                    <div style="min-width:0;">
-                        <div class="action-card-label">${escapeHtml(a.title)}</div>
-                        <div class="action-card-sub">${escapeHtml(statusLine)}</div>
+                <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                    <div style="display:flex;gap:10px;align-items:center;min-width:0;">
+                        <div class="action-card-icon icon-blue">ASG</div>
+                        <div style="min-width:0;">
+                            <div class="action-card-label">${escapeHtml(a.title)}</div>
+                            <div class="action-card-sub">${escapeHtml(metaLine)}</div>
+                        </div>
                     </div>
+                    ${pillHtml}
                 </div>
-                ${a.instructions ? `<div style="font-size:0.82rem;color:#475569;">${escapeHtml(a.instructions)}</div>` : ''}
+                ${a.instructions ? `<div style="font-size:0.82rem;color:#475569;white-space:pre-wrap;">${escapeHtml(a.instructions)}</div>` : ''}
+                ${feedbackHtml}
                 ${submitUi}
             </div>
         `;
@@ -671,9 +716,10 @@ async function loadClasswork() {
     const quizHtml = quizzes.map(q => {
         const latest = attemptMap[q.id];
         const questions = Array.isArray(q.questions) ? q.questions : [];
-        const statusLine = latest
-            ? `Latest score: ${latest.score}% (${latest.correct_count}/${latest.total_questions}) · ${latest.passed ? 'Passed' : 'Try again'}`
-            : `${questions.length} questions · ${q.time_limit_minutes || 10} min`;
+        const statusLine = `${questions.length} question${questions.length === 1 ? '' : 's'} · ${q.time_limit_minutes || 10} min`;
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+        const resultHtml = latest ? renderQuizResultBox(q.id, latest) : `<div id="quiz-result-${q.id}"></div>`;
 
         const quizForm = (!isStaffRole && questions.length) ? `
             <div class="quiz-form-wrap" id="quiz-box-${q.id}">
@@ -683,9 +729,15 @@ async function loadClasswork() {
                     if (opts.length) {
                         return `<div class="quiz-q-block">
                             <div class="quiz-q-title">${idx + 1}. ${escapeHtml(qText)}</div>
-                            <select id="quiz-${q.id}-q-${idx}" class="cw-select">
-                                ${opts.map((opt, oi) => `<option value="${oi}">${escapeHtml(opt)}</option>`).join('')}
-                            </select>
+                            <div class="quiz-opt-list">
+                                ${opts.map((opt, oi) => `
+                                    <label class="quiz-opt-label">
+                                        <input type="radio" name="quiz-${q.id}-q-${idx}" value="${oi}">
+                                        <span class="quiz-opt-letter">${letters[oi] || (oi + 1)}.</span>
+                                        <span>${escapeHtml(opt)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
                         </div>`;
                     }
                     return `<div class="quiz-q-block">
@@ -693,19 +745,24 @@ async function loadClasswork() {
                         <input id="quiz-${q.id}-q-${idx}" class="cw-input" placeholder="Your answer">
                     </div>`;
                 }).join('')}
-                <button type="button" class="cw-btn" onclick="submitQuizAttempt(${q.id})">Submit Quiz</button>
+                <button type="button" class="cw-btn" id="quiz-submit-btn-${q.id}" onclick="submitQuizAttempt(${q.id})">${latest ? 'Submit New Attempt' : 'Submit Quiz'}</button>
             </div>
-        ` : '';
+        ` : (isStaffRole && questions.length ? `<div style="font-size:0.8rem;color:#64748b;">Instructor preview: ${questions.length} objective question${questions.length === 1 ? '' : 's'} configured. Edit questions from Mentor Dashboard.</div>` : '');
 
         return `
             <div class="action-card">
-                <div style="display:flex;gap:10px;align-items:center;">
-                    <div class="action-card-icon icon-green">QZ</div>
-                    <div style="min-width:0;">
-                        <div class="action-card-label">${escapeHtml(q.title)}</div>
-                        <div class="action-card-sub">${escapeHtml(statusLine)}</div>
+                <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                    <div style="display:flex;gap:10px;align-items:center;min-width:0;">
+                        <div class="action-card-icon icon-green">QZ</div>
+                        <div style="min-width:0;">
+                            <div class="action-card-label">${escapeHtml(q.title)}</div>
+                            <div class="action-card-sub">${escapeHtml(statusLine)}</div>
+                        </div>
                     </div>
+                    ${latest ? `<span class="cw-pill ${latest.passed ? 'graded' : 'revision'}">${latest.score}% · ${latest.passed ? 'Passed' : 'Retry'}</span>` : ''}
                 </div>
+                ${q.description ? `<div style="font-size:0.82rem;color:#475569;">${escapeHtml(q.description)}</div>` : ''}
+                ${resultHtml}
                 ${quizForm}
             </div>
         `;
@@ -715,9 +772,44 @@ async function loadClasswork() {
     document.getElementById('classworkCards').innerHTML = combined || `
         <div class="action-card"><div class="action-card-icon icon-blue" style="font-size:11px;font-weight:700;">CW</div>
             <div><div class="action-card-label">No classwork yet</div>
-                <div class="action-card-sub">Your mentor has not added assignments or quizzes.</div>
+                <div class="action-card-sub">Your mentor has not added assignments or quizzes to this class yet.</div>
             </div>
         </div>`;
+}
+
+function toggleAssignmentForm(assignmentId) {
+    const box = document.getElementById(`assign-form-${assignmentId}`);
+    if (!box) return;
+    box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+}
+
+function renderQuizResultBox(quizId, attempt) {
+    const breakdown = Array.isArray(attempt.breakdown) ? attempt.breakdown : [];
+    const breakdownHtml = breakdown.length ? breakdown.map(item => `
+        <div class="quiz-breakdown-item ${item.is_correct ? 'ok' : 'bad'}">
+            <strong>Q${item.index + 1}:</strong> ${item.is_correct ? 'Correct' : 'Incorrect'}
+            ${item.selected_text ? ` · Your answer: ${escapeHtml(item.selected_text)}` : ''}
+            ${!item.is_correct && item.correct_text ? ` · <strong>Correct: ${escapeHtml(item.correct_text)}</strong>` : ''}
+        </div>
+    `).join('') : '';
+
+    return `
+        <div class="quiz-result-box ${attempt.passed ? 'passed' : 'failed'}" id="quiz-result-${quizId}">
+            <div class="quiz-result-score">
+                <span>Score: ${attempt.score}% (${attempt.correct_count}/${attempt.total_questions} correct)</span>
+                <span>${attempt.passed ? 'Passed' : 'Below 60% — Try Again'}</span>
+            </div>
+            ${breakdownHtml}
+        </div>
+    `;
+}
+
+function formatApiError(data, fallback) {
+    if (typeof data?.detail === 'string' && data.detail.trim()) return data.detail;
+    if (Array.isArray(data?.detail) && data.detail.length) {
+        return data.detail.map(item => item.msg || JSON.stringify(item)).join('. ');
+    }
+    return fallback;
 }
 
 function showClassworkFeedback(type, msg) {
@@ -743,7 +835,7 @@ async function submitAssignmentWork(assignmentId) {
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-        showClassworkFeedback('error', typeof data?.detail === 'string' ? data.detail : 'Could not submit assignment.');
+        showClassworkFeedback('error', formatApiError(data, 'Could not submit assignment.'));
         return;
     }
     showClassworkFeedback('success', 'Assignment submitted! Your mentor can now review and grade it.');
@@ -753,25 +845,48 @@ async function submitAssignmentWork(assignmentId) {
 async function submitQuizAttempt(quizId) {
     const quiz = (window._courseQuizzes || []).find(q => q.id === quizId);
     const questions = Array.isArray(quiz?.questions) ? quiz.questions : [];
-    const answers = questions.map((_, idx) => {
-        const el = document.getElementById(`quiz-${quizId}-q-${idx}`);
-        return el ? el.value : '';
-    });
+    const answers = [];
+    for (let idx = 0; idx < questions.length; idx++) {
+        const opts = Array.isArray(questions[idx]?.options) ? questions[idx].options : [];
+        if (opts.length) {
+            const checked = document.querySelector(`input[name="quiz-${quizId}-q-${idx}"]:checked`);
+            if (!checked) {
+                showClassworkFeedback('error', `Please select an answer for Question ${idx + 1} before submitting.`);
+                return;
+            }
+            answers.push(Number(checked.value));
+        } else {
+            const el = document.getElementById(`quiz-${quizId}-q-${idx}`);
+            const val = el ? el.value.trim() : '';
+            if (!val) {
+                showClassworkFeedback('error', `Please enter an answer for Question ${idx + 1} before submitting.`);
+                return;
+            }
+            answers.push(val);
+        }
+    }
+
+    const btn = document.getElementById(`quiz-submit-btn-${quizId}`);
+    if (btn) { btn.disabled = true; btn.textContent = 'Grading...'; }
+
     const r = await fetch(`${API}/classrooms/quizzes/${quizId}/attempt`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers }),
     });
     const data = await r.json().catch(() => null);
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit New Attempt'; }
     if (!r.ok) {
-        showClassworkFeedback('error', typeof data?.detail === 'string' ? data.detail : 'Could not submit quiz.');
+        showClassworkFeedback('error', formatApiError(data, 'Could not submit quiz.'));
         return;
     }
     showClassworkFeedback(
         data.passed ? 'success' : 'error',
-        `Quiz graded: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed! Points added to your profile.' : 'Below 60% pass mark — try again.'}`
+        `Quiz graded immediately: ${data.score}% (${data.correct_count}/${data.total_questions}) — ${data.passed ? 'Passed! Points added to your profile.' : 'Below 60% pass mark — review your answers below and try again.'}`
     );
     await loadClasswork();
+    const resultEl = document.getElementById(`quiz-result-${quizId}`);
+    if (resultEl) resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function escapeHtml(value) {

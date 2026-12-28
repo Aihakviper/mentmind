@@ -172,15 +172,27 @@ def test_assignments_and_quizzes_end_to_end(client):
     assert me_after_assign["total_points"] == 85
     assert me_after_assign["completed_tasks"] == 1
 
-    # Quiz attempt #1: fails (1/2 = 50%) -> no XP awarded
+    # Quiz attempt #1: fails (1/2 = 50%) -> no XP awarded; breakdown returned immediately
     att1 = client.post(
         f"/api/classrooms/quizzes/{quiz['id']}/attempt",
         headers=_auth(mentee_token),
         json={"answers": [0, "post"]},
     )
     assert att1.status_code == 201
-    assert att1.json()["score"] == 50
-    assert att1.json()["passed"] is False
+    att1_data = att1.json()
+    assert att1_data["score"] == 50
+    assert att1_data["passed"] is False
+    assert len(att1_data["breakdown"]) == 2
+    assert att1_data["breakdown"][0]["is_correct"] is False
+    assert att1_data["breakdown"][0]["correct_text"] == "B. 201"
+    assert att1_data["breakdown"][1]["is_correct"] is True
+
+    # Mentee listing strips answer keys; mentor listing preserves correct_index for editing
+    mentee_quizzes = client.get(f"/api/classrooms/quizzes?course_id={course['id']}", headers=_auth(mentee_token)).json()
+    assert "correct_index" not in mentee_quizzes[0]["questions"][0]
+    assert "answer" not in mentee_quizzes[0]["questions"][1]
+    mentor_quizzes = client.get(f"/api/classrooms/quizzes?course_id={course['id']}", headers=_auth(mentor_token)).json()
+    assert mentor_quizzes[0]["questions"][0]["correct_index"] == 1
 
     # Quiz attempt #2: passes (2/2 = 100%) -> +30 pts, +1 task
     att2 = client.post(
@@ -208,6 +220,12 @@ def test_assignments_and_quizzes_end_to_end(client):
     all_attempts = client.get(f"/api/classrooms/quizzes/{quiz['id']}/attempts", headers=_auth(mentor_token))
     assert all_attempts.status_code == 200
     assert len(all_attempts.json()) == 3
+
+    # Ownership-checked deletes for quiz & assignment
+    assert client.delete(f"/api/classrooms/quizzes/{quiz['id']}", headers=_auth(other_mentor_token)).status_code == 404
+    assert client.delete(f"/api/classrooms/assignments/{assign['id']}", headers=_auth(other_mentor_token)).status_code == 404
+    assert client.delete(f"/api/classrooms/quizzes/{quiz['id']}", headers=_auth(mentor_token)).status_code == 200
+    assert client.delete(f"/api/classrooms/assignments/{assign['id']}", headers=_auth(mentor_token)).status_code == 200
 
 
 def test_partner_ats_workflow_and_ownership(client):
