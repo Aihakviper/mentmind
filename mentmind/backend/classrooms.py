@@ -1843,6 +1843,23 @@ def enroll(
         if current_count >= course.max_seats:
             raise HTTPException(status_code=400, detail="This class has reached its maximum seat capacity")
 
+    # Enforce verified Paystack payment for paid classes whenever Paystack is configured
+    if course.is_paid and (course.price_ngn or 0) > 0:
+        from payments import Payment, is_paystack_configured
+
+        if is_paystack_configured():
+            paid_row = db.query(Payment).filter(
+                Payment.user_id == current_user.id,
+                Payment.item_type == "course",
+                Payment.item_id == course_id,
+                Payment.status == "paid",
+            ).first()
+            if not paid_row:
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail=f"This is a paid class (₦{int(course.price_ngn):,}). Complete Paystack checkout to enroll.",
+                )
+
     enrollment = Enrollment(user_id=current_user.id, course_id=course_id)
     db.add(enrollment)
     db.commit()

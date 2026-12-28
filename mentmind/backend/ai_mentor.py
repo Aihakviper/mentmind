@@ -246,13 +246,45 @@ def ai_mentor_status():
     }
 
 
+def _daily_limit_for_role(role: str) -> int:
+    r = (role or "mentee").lower()
+    if r == "admin":
+        return config("AI_DAILY_LIMIT_ADMIN", default=200, cast=int)
+    if r == "mentor":
+        return config("AI_DAILY_LIMIT_MENTOR", default=60, cast=int)
+    return config("AI_DAILY_LIMIT_MENTEE", default=30, cast=int)
+
+
+def get_user_ai_quota(user: User, db: Session) -> dict:
+    """Count user's AI messages sent in the rolling 24h window."""
+    from datetime import timedelta
+
+    limit = max(1, _daily_limit_for_role(user.role))
+    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    used = (
+        db.query(ChatMessage)
+        .filter(
+            ChatMessage.user_id == user.id,
+            ChatMessage.role == "user",
+            ChatMessage.created_at >= since,
+        )
+        .count()
+    )
+    return {
+        "daily_limit": limit,
+        "used_today": int(used),
+        "remaining_today": max(0, limit - int(used)),
+    }
+
+
 @router.get("/context-summary")
 def ai_context_summary(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Return compact counts of live workspace data currently available to the AI."""
+    """Return compact counts of live workspace data & daily AI message quota."""
     _, summary = build_user_ai_context(current_user, db, query="")
+    summary["quota"] = get_user_ai_quota(current_user, db)
     return summary
 
 
@@ -347,6 +379,17 @@ async def chat(
     """
     if not payload.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    # Enforce per-user rolling 24h AI message quota to protect LLM API credits
+    quota = get_user_ai_quota(current_user, db)
+    if quota["remaining_today"] <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"Daily AI Mentor limit reached ({quota['used_today']}/{quota['daily_limit']} messages in 24h). "
+                "Please try again later."
+            ),
+        )
 
     # 1. Save the user message
     user_msg = ChatMessage(

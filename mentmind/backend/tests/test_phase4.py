@@ -1,0 +1,270 @@
+"""
+Phase 4 Tests:
+- Paystack NGN checkout initialize, server-side verify, 402 enrollment gate,
+  HMAC-SHA512 webhook fulfillment, and 90%/10% mentor earnings split
+- Private mentor resources with Supabase Storage signed access URLs
+- AI Mentor rolling 24h per-user rate limiting (HTTP 429) & quota reporting
+"""
+import hashlib
+import hmac
+import json
+
+import payments
+import storage
+
+
+def _register_and_login(client, email: str, full_name: str, role: str) -> tuple[dict, str]:
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "email": email,
+            "full_name": full_name,
+            "password": "Password123",
+            "confirm_password": "Password123",
+            "role": role,
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    login = client.post("/api/auth/login", json={"email": email, "password": "Password123"})
+    assert login.status_code == 200, login.text
+    data = login.json()
+    return data["user"], data["tokens"]["access_token"]
+
+
+def _auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_paystack_checkout_webhook_and_mentor_earnings(client, monkeypatch):
+    secret = "sk_test_mentminds_phase4_secret"
+    monkeypatch.setenv("PAYSTACK_SECRET_KEY", secret)
+    monkeypatch.setenv("FRONTEND_URL", "https://mentminds.vercel.app")
+
+    _, mentor_token = _register_and_login(client, "p4_mentor@mentminds.com", "Tunde Balogun", "mentor")
+    _, m1_token = _register_and_login(client, "p4_m1@mentminds.com", "Amina Yusuf", "mentee")
+    _, m2_token = _register_and_login(client, "p4_m2@mentminds.com", "Kola Ade", "mentee")
+
+    cfg = client.get("/api/payments/config").json()
+    assert cfg["provider_ready"] is True
+    assert cfg["currency"] == "NGN"
+    assert cfg["platform_fee_pct"] == 10
+
+    # Mentor publishes a paid NGN live class
+    from datetime import datetime, timedelta, timezone
+
+    course_res = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Applied Machine Learning Cohort",
+            "category": "Engineering",
+            "level": "intermediate",
+            "class_format": "live",
+            "scheduled_at": (datetime.now(timezone.utc) + timedelta(days=5)).isoformat(),
+            "is_paid": True,
+            "price_ngn": 10000,
+            "meeting_link": "https://meet.google.com/ml-cohort-live",
+        },
+    )
+    assert course_res.status_code == 201, course_res.text
+    course = course_res.json()
+
+    # Unpaid direct enroll blocked with HTTP 402 Payment Required
+    blocked = client.post(f"/api/classrooms/{course['id']}/enroll", headers=_auth(m1_token))
+    assert blocked.status_code == 402
+
+    # Mock Paystack HTTP initialize & verify
+    captured_init = {}
+
+    class _FakeResp:
+        def __init__(self, payload: dict):
+            self._payload = payload
+            self.status = 200
+
+        def read(self):
+            return json.dumps(self._payload).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def _fake_urlopen(req, timeout=30):
+        if req.full_url.endswith("/transaction/initialize"):
+            body = json.loads(req.data.decode("utf-8"))
+            captured_init.update(body)
+            return _FakeResp({
+                "status": True,
+                "message": "Authorization URL created",
+                "data": {
+                    "authorization_url": f"https://checkout.paystack.com/{body['reference']}",
+                    "reference": body["reference"],
+                },
+            })
+        if "/transaction/verify/" in req.full_url:
+            return _FakeResp({
+                "status": True,
+                "message": "Verification successful",
+                "data": {
+                    "status": "success",
+                    "amount": 10000 * 100,
+                    "currency": "NGN",
+                },
+            })
+        raise AssertionError(f"Unexpected Paystack URL: {req.full_url}")
+
+    monkeypatch.setattr(payments.urllib.request, "urlopen", _fake_urlopen)
+
+    # Mentee 1 initializes Paystack checkout (amount sent in kobo)
+    init1 = client.post(
+        "/api/payments/initialize",
+        headers=_auth(m1_token),
+        json={"item_type": "course", "item_id": course["id"]},
+    )
+    assert init1.status_code == 201, init1.text
+    ref1 = init1.json()["reference"]
+    assert captured_init["amount"] == 1000000
+    assert captured_init["currency"] == "NGN"
+    assert init1.json()["authorization_url"].startswith("https://checkout.paystack.com/")
+
+    # Server-side verify marks paid & auto-enrolls Mentee 1
+    ver1 = client.post(f"/api/payments/verify/{ref1}", headers=_auth(m1_token))
+    assert ver1.status_code == 200, ver1.text
+    assert ver1.json()["status"] == "paid"
+    assert ver1.json()["enrolled"] is True
+
+    detail1 = client.get(f"/api/classrooms/{course['id']}", headers=_auth(m1_token)).json()
+    assert detail1["is_enrolled"] is True
+    assert detail1["meeting_link"] == "https://meet.google.com/ml-cohort-live"
+
+    # Mentee 2 initializes checkout and pays via Paystack webhook (HMAC-SHA512)
+    init2 = client.post(
+        "/api/payments/initialize",
+        headers=_auth(m2_token),
+        json={"item_type": "course", "item_id": course["id"]},
+    )
+    assert init2.status_code == 201
+    ref2 = init2.json()["reference"]
+
+    webhook_payload = json.dumps({
+        "event": "charge.success",
+        "data": {"reference": ref2, "amount": 10000 * 100, "currency": "NGN"},
+    }).encode("utf-8")
+
+    # Tampered signature rejected
+    bad_wh = client.post(
+        "/api/payments/webhook",
+        content=webhook_payload,
+        headers={"x-paystack-signature": "invalid-sig", "Content-Type": "application/json"},
+    )
+    assert bad_wh.status_code == 401
+
+    # Valid HMAC-SHA512 signature fulfills payment & enrolls Mentee 2
+    valid_sig = hmac.new(secret.encode("utf-8"), webhook_payload, hashlib.sha512).hexdigest()
+    ok_wh = client.post(
+        "/api/payments/webhook",
+        content=webhook_payload,
+        headers={"x-paystack-signature": valid_sig, "Content-Type": "application/json"},
+    )
+    assert ok_wh.status_code == 200
+    assert client.get(f"/api/classrooms/{course['id']}", headers=_auth(m2_token)).json()["is_enrolled"] is True
+
+    # Mentor earnings summary reflects both NGN transactions with 10% platform fee / 90% payout
+    earnings = client.get("/api/payments/me", headers=_auth(mentor_token)).json()
+    assert earnings["gross_ngn"] == 20000
+    assert earnings["platform_fee_ngn"] == 2000
+    assert earnings["net_earnings_ngn"] == 18000
+    assert earnings["paid_transactions"] == 2
+
+    receipts = client.get("/api/payments/me", headers=_auth(m1_token)).json()
+    assert receipts["total_spent_ngn"] == 10000
+
+
+def test_private_resource_signed_url_access_control(client, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb-service-key-test")
+    monkeypatch.setenv("SUPABASE_STORAGE_BUCKET", "mentminds-media")
+
+    _, mentor_token = _register_and_login(client, "p4_res_m@mentminds.com", "Resource Mentor", "mentor")
+    _, enrolled_token = _register_and_login(client, "p4_res_s1@mentminds.com", "Enrolled Student", "mentee")
+    _, outsider_token = _register_and_login(client, "p4_res_s2@mentminds.com", "Outsider Student", "mentee")
+
+    course = client.post(
+        "/api/classrooms",
+        headers=_auth(mentor_token),
+        json={"title": "Private Study Track", "category": "Engineering", "level": "beginner"},
+    ).json()
+
+    # Enroll Student 1 only
+    assert client.post(f"/api/classrooms/{course['id']}/enroll", headers=_auth(enrolled_token)).status_code == 200
+
+    # Mentor creates a private resource tied to that course
+    res_item = client.post(
+        "/api/resources",
+        headers=_auth(mentor_token),
+        json={
+            "title": "Exclusive Lecture Slides",
+            "file_type": "pdf",
+            "category": "Engineering",
+            "course_id": course["id"],
+            "is_public": False,
+            "file_url": "https://demo.supabase.co/storage/v1/object/public/mentminds-media/resources/slides.pdf",
+        },
+    )
+    assert res_item.status_code == 201, res_item.text
+    rid = res_item.json()["id"]
+
+    # Outsider mentee blocked with 403
+    assert client.get(f"/api/resources/{rid}/access", headers=_auth(outsider_token)).status_code == 403
+
+    # Mock Supabase sign endpoint
+    class _FakeSignResp:
+        def read(self):
+            return json.dumps({
+                "signedURL": "/object/sign/mentminds-media/resources/slides.pdf?token=signed-abc123"
+            }).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(storage.urllib.request, "urlopen", lambda req, timeout=20: _FakeSignResp())
+
+    # Enrolled mentee receives a short-lived signed URL
+    access_res = client.get(f"/api/resources/{rid}/access", headers=_auth(enrolled_token))
+    assert access_res.status_code == 200, access_res.text
+    body = access_res.json()
+    assert body["is_signed"] is True
+    assert "token=signed-abc123" in body["access_url"]
+    assert body["expires_in_seconds"] == 300
+
+
+def test_ai_mentor_daily_rate_limit(client, monkeypatch):
+    monkeypatch.setenv("AI_DAILY_LIMIT_MENTEE", "2")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    _, mentee_token = _register_and_login(client, "p4_rl@mentminds.com", "Rate Limit Tester", "mentee")
+
+    q0 = client.get("/api/ai-mentor/context-summary", headers=_auth(mentee_token)).json()["quota"]
+    assert q0["daily_limit"] == 2
+    assert q0["used_today"] == 0
+    assert q0["remaining_today"] == 2
+
+    # First two messages succeed
+    assert client.post("/api/ai-mentor/chat", headers=_auth(mentee_token), json={"message": "Tip 1"}).status_code == 201
+    assert client.post("/api/ai-mentor/chat", headers=_auth(mentee_token), json={"message": "Tip 2"}).status_code == 201
+
+    q2 = client.get("/api/ai-mentor/context-summary", headers=_auth(mentee_token)).json()["quota"]
+    assert q2["used_today"] == 2
+    assert q2["remaining_today"] == 0
+
+    # Third message within 24h rejected with HTTP 429
+    r3 = client.post("/api/ai-mentor/chat", headers=_auth(mentee_token), json={"message": "Tip 3"})
+    assert r3.status_code == 429
+    assert "Daily AI Mentor limit reached" in r3.json()["detail"]

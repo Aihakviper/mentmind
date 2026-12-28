@@ -340,6 +340,87 @@ def list_resources(
     return [to_out(r) for r in resources[offset: offset + limit]]
 
 
+def _can_access_private_resource(r: Resource, current_user: User, db: Session) -> bool:
+    """Check if user is allowed to access a private (is_public=False) mentor resource."""
+    role = (current_user.role or "").lower()
+    if role == "admin" or r.uploaded_by == current_user.id:
+        return True
+
+    from classrooms import Course, Enrollment
+    from mentors import MentorshipRequest
+    from models import MentorProfile
+
+    # 1. Enrolled in the linked course (or any course by this mentor if unlinked)
+    if r.course_id:
+        enrolled = db.query(Enrollment).filter(
+            Enrollment.user_id == current_user.id,
+            Enrollment.course_id == r.course_id,
+        ).first()
+        if enrolled:
+            return True
+    else:
+        mentor_course_ids = [
+            c.id for c in db.query(Course.id).filter(Course.created_by == r.uploaded_by).all()
+        ]
+        if mentor_course_ids:
+            enrolled_any = db.query(Enrollment).filter(
+                Enrollment.user_id == current_user.id,
+                Enrollment.course_id.in_(mentor_course_ids),
+            ).first()
+            if enrolled_any:
+                return True
+
+    # 2. Accepted mentorship connection with the uploading mentor
+    mentor_prof = db.query(MentorProfile).filter(MentorProfile.user_id == r.uploaded_by).first()
+    if mentor_prof:
+        conn = db.query(MentorshipRequest).filter(
+            MentorshipRequest.mentee_user_id == current_user.id,
+            MentorshipRequest.mentor_id == mentor_prof.id,
+            MentorshipRequest.status == "accepted",
+        ).first()
+        if conn:
+            return True
+
+    return False
+
+
+@router.get("/{resource_id}/access")
+async def get_resource_access_url(
+    resource_id: int,
+    expires_in: int = Query(300, ge=60, le=3600),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Authorize access to a resource and return a short-lived signed URL for private/Supabase files.
+    """
+    r = db.query(Resource).filter(Resource.id == resource_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Resource not found")
+
+    if not r.is_public and not _can_access_private_resource(r, current_user, db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This resource is restricted to enrolled or connected mentees of this mentor.",
+        )
+
+    if not r.file_url:
+        raise HTTPException(status_code=404, detail="No file attached to this resource")
+
+    from storage import create_signed_access_url
+
+    access = await create_signed_access_url(r.file_url, expires_in=expires_in)
+    r.download_count = (r.download_count or 0) + 1
+    db.commit()
+
+    return {
+        "resource_id": r.id,
+        "title": r.title,
+        "is_public": bool(r.is_public),
+        **access,
+    }
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  GET /resources/{id}
 # ─────────────────────────────────────────────────────────────────────────────

@@ -312,6 +312,15 @@
 <!-- Main layout -->
 <div class="layout" id="mainLayout" style="display:none"><!-- ── Left: video + content ── -->
     <div class="content-area">
+        <!-- Paid Class Checkout Gate Banner (shown when Paystack payment is required) -->
+        <div class="live-banner" id="paywallBanner" style="background:#fffbeb;border-color:#fde68a;">
+            <div class="live-banner-meta" style="color:#78350f;">
+                <strong id="paywallTitle">Paid Classroom</strong>
+                <span id="paywallDetails">Complete checkout with Paystack to unlock full access and live links.</span>
+            </div>
+            <button type="button" class="live-join-btn" id="paywallBtn" onclick="payForCurrentClass()">Pay with Paystack</button>
+        </div>
+
         <!-- Live class schedule banner (shown for live classes) -->
         <div class="live-banner" id="liveClassBanner">
             <div class="live-banner-meta">
@@ -443,9 +452,57 @@ if (!token) { window.location.href = 'login.html'; }
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (!courseId) { window.location.href = 'classrooms.html'; return; }
+    await verifyPendingPaymentFromUrl();
     await loadCourse();
     loadNotes();
 });
+
+async function verifyPendingPaymentFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('payment_ref') || params.get('reference') || params.get('trxref');
+    if (!ref || isStaffRole) return;
+    try {
+        const res = await fetch(`${API}/payments/verify/${encodeURIComponent(ref)}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.status === 'paid') {
+            window._paymentVerifiedMsg = 'Payment verified! You are now enrolled in this class.';
+            // Clean payment query params from URL without reloading
+            const cleanUrl = `${window.location.pathname}?id=${encodeURIComponent(courseId)}`;
+            window.history.replaceState({}, '', cleanUrl);
+        }
+    } catch {}
+}
+
+async function payForCurrentClass() {
+    const btn = document.getElementById('paywallBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Redirecting to Paystack...'; }
+    try {
+        const res = await fetch(`${API}/payments/initialize`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                item_type: 'course',
+                item_id: Number(courseId),
+                callback_url: `${window.location.origin}/classroom_detail.html?id=${courseId}`,
+            }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            showClassworkFeedback('error', formatApiError(data, 'Could not initialize Paystack checkout.'));
+            if (btn) { btn.disabled = false; btn.textContent = 'Pay with Paystack'; }
+            return;
+        }
+        if (data?.authorization_url) {
+            window.location.href = data.authorization_url;
+        }
+    } catch {
+        showClassworkFeedback('error', 'Network error starting checkout.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Pay with Paystack'; }
+    }
+}
 
 async function loadCourse() {
     try {
@@ -497,12 +554,26 @@ async function loadCourse() {
             badge.textContent = `${course.progress}% Complete`;
         }
 
-        // Auto-enroll mentees if not enrolled
+        // Auto-enroll mentees in free classes; show Paystack banner if paid checkout required
         if (!isStaffRole && !course.is_enrolled) {
-            await fetch(`${API}/classrooms/${courseId}/enroll`, {
+            const enrollRes = await fetch(`${API}/classrooms/${courseId}/enroll`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}` }
             });
+            if (enrollRes.status === 402) {
+                const pw = document.getElementById('paywallBanner');
+                const priceTxt = `₦${Number(course.price_ngn || 0).toLocaleString()}`;
+                document.getElementById('paywallTitle').textContent = `Paid Class · ${priceTxt}`;
+                document.getElementById('paywallDetails').textContent = 'Complete secure Paystack NGN checkout to enroll and unlock all live links & classwork.';
+                document.getElementById('paywallBtn').textContent = `Pay ${priceTxt} via Paystack`;
+                if (pw) pw.classList.add('visible');
+                badge.textContent = `Paid (${priceTxt})`;
+            } else if (enrollRes.ok) {
+                course.is_enrolled = true;
+            }
+        }
+        if (window._paymentVerifiedMsg) {
+            showClassworkFeedback('success', window._paymentVerifiedMsg);
         }
         if (isStaffRole) {
             const completeBtn = document.getElementById('completeBtn');

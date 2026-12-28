@@ -163,6 +163,7 @@
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">My Classes</div><div id="kpiClasses" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Enrolled Mentees</div><div id="kpiEnrolled" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Pending Grades</div><div id="kpiPendingGrades" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Net Earnings (90%)</div><div id="kpiEarningsNgn" style="font-size:1.45rem;font-weight:700;color:#15803d;">₦0</div></div>
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Live / Paid</div><div id="kpiLive" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div><span id="kpiPaid" style="display:none;">0</span></div>
         </div>
 
@@ -288,7 +289,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncStudioFields();
     }
 
-    await Promise.all(isMentorNav ? [loadAllCourses(), loadMentorOverview()] : [loadMyCourses(), loadAllCourses()]);
+    await Promise.all(isMentorNav ? [loadAllCourses(), loadMentorOverview(), loadMentorEarnings()] : [loadMyCourses(), loadAllCourses()]);
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('allCoursesGrid').style.display = 'grid';
 
@@ -528,6 +529,37 @@ function courseCard(c, isMyCourse) {
     </div>`;
 }
 
+async function startPaystackCheckout(courseId) {
+    const token = localStorage.getItem('accessToken');
+    showToast('Initializing Paystack checkout...', 'success');
+    const callbackUrl = `${window.location.origin}/classroom_detail.html?id=${courseId}`;
+    const res = await fetch(`${API}/payments/initialize`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            item_type: 'course',
+            item_id: courseId,
+            callback_url: callbackUrl,
+        }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const msg = typeof data.detail === 'string'
+            ? data.detail
+            : (Array.isArray(data.detail) ? data.detail.map(i => i.msg).join('. ') : 'Could not start Paystack checkout');
+        showToast(msg, 'error');
+        return;
+    }
+    if (data.authorization_url) {
+        window.location.href = data.authorization_url;
+    } else {
+        showToast('Checkout URL missing from Paystack response', 'error');
+    }
+}
+
 async function enrollAndOpen(courseId, e) {
     e.stopPropagation();
     const token = localStorage.getItem('accessToken');
@@ -536,16 +568,36 @@ async function enrollAndOpen(courseId, e) {
             method: 'POST',
             headers: { Authorization: `Bearer ${token}` }
         });
-        const data = await r.json();
+        const data = await r.json().catch(() => ({}));
         if (r.ok) {
-            showToast('Enrolled successfully! ', 'success');
-            setTimeout(() => openCourse(courseId, e), 800);
+            showToast('Enrolled successfully!', 'success');
+            setTimeout(() => openCourse(courseId, e), 700);
+        } else if (r.status === 402) {
+            await startPaystackCheckout(courseId);
         } else {
             // Already enrolled → just open
-            if (r.status === 400) openCourse(courseId, e);
-            else showToast(data.detail || 'Failed to enroll', 'error');
+            if (r.status === 400 && String(data.detail || '').toLowerCase().includes('already enrolled')) {
+                openCourse(courseId, e);
+            } else {
+                showToast(data.detail || 'Failed to enroll', 'error');
+            }
         }
     } catch { showToast('Network error', 'error'); }
+}
+
+async function loadMentorEarnings() {
+    try {
+        const res = await fetch(`${API}/payments/me`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const el = document.getElementById('kpiEarningsNgn');
+        if (el) {
+            el.textContent = `₦${Number(data.net_earnings_ngn || 0).toLocaleString()}`;
+            el.title = `Gross: ₦${Number(data.gross_ngn || 0).toLocaleString()} · Platform fee (10%): ₦${Number(data.platform_fee_ngn || 0).toLocaleString()} · ${data.paid_transactions || 0} paid enrollments`;
+        }
+    } catch {}
 }
 
 function openCourse(courseId, e) {

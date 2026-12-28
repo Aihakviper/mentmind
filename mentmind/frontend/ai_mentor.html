@@ -251,6 +251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const isMentorRole = (user.role || '').toLowerCase() === 'mentor';
+    window._isMentorAI = isMentorRole;
     if (isMentorRole) {
         document.getElementById('aiTitle').textContent = 'AI Teaching Co-Pilot';
         document.getElementById('aiSubtitle').textContent = 'Lesson plans, agendas, quizzes & mentee feedback';
@@ -292,6 +293,7 @@ async function loadHistory() {
 
         if (messages.length === 0) {
             const isMentorRole = (user.role || '').toLowerCase() === 'mentor';
+    window._isMentorAI = isMentorRole;
             appendMessage({
                 role:     'assistant',
                 content:  isMentorRole
@@ -321,11 +323,13 @@ async function loadContextPanel(isMentorRole) {
         const ctx = ctxRes.ok ? await ctxRes.json() : null;
         if (ctx) {
             const subEl = document.getElementById('aiSubtitle');
+            const q = ctx.quota;
+            const quotaTag = q ? ` · ${q.remaining_today}/${q.daily_limit} msgs left today` : '';
             if (subEl) {
                 if (isMentorRole) {
-                    subEl.textContent = `Live context: ${ctx.connected_mentees || 0} mentees · ${ctx.courses || 0} classes · ${ctx.resources || 0} resources`;
+                    subEl.textContent = `Live context: ${ctx.connected_mentees || 0} mentees · ${ctx.courses || 0} classes · ${ctx.resources || 0} resources${quotaTag}`;
                 } else {
-                    subEl.textContent = `Live context: ${ctx.connected_mentors || 0} mentors · ${ctx.mentor_resources || 0} mentor resources · ${ctx.enrolled_courses || 0} classes`;
+                    subEl.textContent = `Live context: ${ctx.connected_mentors || 0} mentors · ${ctx.mentor_resources || 0} mentor resources · ${ctx.enrolled_courses || 0} classes${quotaTag}`;
                 }
             }
         }
@@ -443,10 +447,15 @@ async function sendMessage() {
         if (r.ok) {
             const data = await r.json();
             appendMessage(data.reply);
+            loadContextPanel(window._isMentorAI);
         } else {
+            const errData = await r.json().catch(() => null);
+            const errMsg = typeof errData?.detail === 'string'
+                ? errData.detail
+                : "I'm having trouble connecting right now. Please try again in a moment.";
             appendMessage({
                 role:     'assistant',
-                content:  "I'm having trouble connecting right now. Please try again in a moment.",
+                content:  errMsg,
                 time_ago: 'just now',
             });
         }

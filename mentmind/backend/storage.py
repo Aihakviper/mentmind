@@ -5,11 +5,13 @@ SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are configured, and falls back to
 local backend/uploads/<folder>/ in local development.
 """
 import asyncio
+import json
 import logging
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Optional
 from uuid import uuid4
 
 from decouple import config
@@ -174,4 +176,77 @@ async def save_upload(
         "size_bytes": total,
         "file_size": format_file_size(total),
         "storage": storage_backend,
+    }
+
+
+def _extract_supabase_object(cfg: dict, file_url: str) -> Optional[tuple[str, str]]:
+    """Extract (bucket, object_path) from a Supabase Storage URL if it belongs to our project."""
+    origin = cfg["supabase_url"]
+    if not origin or not file_url or not file_url.startswith(origin):
+        return None
+    parsed = urllib.parse.urlparse(file_url)
+    path = parsed.path or ""
+    for prefix in ("/storage/v1/object/public/", "/storage/v1/object/authenticated/", "/storage/v1/object/"):
+        if path.startswith(prefix):
+            remainder = path[len(prefix):].lstrip("/")
+            parts = remainder.split("/", 1)
+            if len(parts) == 2 and parts[0] and parts[1]:
+                return parts[0], parts[1]
+    return None
+
+
+def _sign_supabase_object(cfg: dict, bucket: str, object_path: str, expires_in: int) -> Optional[str]:
+    sign_url = f"{cfg['supabase_url']}/storage/v1/object/sign/{bucket}/{object_path}"
+    body = json.dumps({"expiresIn": int(expires_in)}).encode("utf-8")
+    req = urllib.request.Request(
+        sign_url,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {cfg['service_key']}",
+            "apikey": cfg["service_key"],
+            "Content-Type": "application/json",
+            "User-Agent": "MentMinds-API/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        signed_path = data.get("signedURL") or data.get("signedUrl") or ""
+        if not signed_path:
+            return None
+        if signed_path.startswith("http://") or signed_path.startswith("https://"):
+            return signed_path
+        if signed_path.startswith("/storage/v1"):
+            return f"{cfg['supabase_url']}{signed_path}"
+        return f"{cfg['supabase_url']}/storage/v1{signed_path if signed_path.startswith('/') else '/' + signed_path}"
+    except Exception as e:
+        logger.warning("Supabase signed URL generation failed for %s/%s: %s", bucket, object_path, e)
+        return None
+
+
+async def create_signed_access_url(file_url: str, expires_in: int = 300) -> dict:
+    """
+    Generate a short-lived signed Supabase Storage URL when applicable;
+    falls back cleanly to the direct file_url for local/external URLs.
+    """
+    if not file_url:
+        return {"access_url": "", "is_signed": False, "expires_in_seconds": 0}
+
+    cfg = _storage_config()
+    extracted = _extract_supabase_object(cfg, file_url)
+    if extracted and cfg["service_key"]:
+        bucket, obj_path = extracted
+        signed = await asyncio.to_thread(_sign_supabase_object, cfg, bucket, obj_path, expires_in)
+        if signed:
+            return {
+                "access_url": signed,
+                "is_signed": True,
+                "expires_in_seconds": int(expires_in),
+            }
+
+    return {
+        "access_url": file_url,
+        "is_signed": False,
+        "expires_in_seconds": 0,
     }

@@ -13,7 +13,7 @@ from database import engine, Base, SessionLocal
 from models import User, MentorProfile, MenteeProfile
 from dependencies import get_current_user
 from security import hash_password
-import admin, auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor, sessions, messages
+import admin, auth, dashboard, mentors, classrooms, forum, opportunities, resources, ai_matching, ai_mentor, sessions, messages, payments
 
 
 def seed_sample_profiles():
@@ -155,6 +155,7 @@ async def lifespan(app: FastAPI):
     from mentors       import MentorshipRequest
     from sessions      import MentorshipSession, MentorReview
     from messages      import DirectMessage
+    from payments      import Payment
     from ai_matching   import MLMatchResult
     from ai_mentor     import ChatMessage
     Base.metadata.create_all(bind=engine)
@@ -232,6 +233,7 @@ app.include_router(ai_matching.router,     prefix="/api")
 app.include_router(ai_mentor.router,      prefix="/api")
 app.include_router(sessions.router,       prefix="/api")
 app.include_router(messages.router,       prefix="/api")
+app.include_router(payments.router,       prefix="/api")
 
 
 @app.get("/", tags=["Health"])
@@ -252,6 +254,7 @@ def root():
             "ai_mentor":     "/api/ai-mentor",
             "sessions":      "/api/sessions",
             "messages":      "/api/messages",
+            "payments":      "/api/payments",
         }
     }
 
