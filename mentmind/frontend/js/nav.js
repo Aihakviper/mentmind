@@ -109,7 +109,6 @@
             : [
                 { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard', match: ['dashboard.html'] },
                 { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
-                { label: 'AI Matching', href: 'mentor_matching.html', icon: 'matching', match: ['mentor_matching.html'] },
                 { label: 'Sessions', href: 'sessions.html', icon: 'sessions', match: ['sessions.html'] },
                 { label: 'Messages', href: 'messages.html', icon: 'messages', match: ['messages.html'] },
                 { label: 'AI Mentor', href: 'ai_mentor.html', icon: 'ai', match: ['ai_mentor.html'] },
