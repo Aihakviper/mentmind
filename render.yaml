@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mentminds-api
+    name: mentmind
     env: python
     runtime: python
     rootDir: mentmind/backend
@@ -9,9 +9,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: mentminds-db
-          property: connectionString
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: ALGORITHM
@@ -20,23 +18,21 @@ services:
         value: 3.11.8
       - key: ML_MODELS_PATH
         value: ai_services/model
+      - key: DEBUG
+        value: 'false'
       - key: SEED_SAMPLE_DATA
         value: 'false'
       - key: CORS_ORIGINS
-        value: https://mentmind.vercel.app
+        value: https://mentminds.vercel.app
+      - key: FRONTEND_URL
+        value: https://mentminds.vercel.app
       - key: PUBLIC_API_URL
-        sync: false
+        value: https://mentmind.onrender.com
       - key: AI_PROVIDER
-        value: groq
-      - key: GROQ_API_KEY
+        value: custom
+      - key: AI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+      - key: AI_API_KEY
         sync: false
-      - key: GROQ_MODEL
-        value: openai/gpt-oss-20b
-      - key: XAI_API_KEY
-        sync: false
-
-databases:
-  - name: mentminds-db
-    databaseName: mentminds
-    user: mentminds_user
-    plan: free
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite

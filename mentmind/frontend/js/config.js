@@ -9,6 +9,6 @@
     window.MENTMINDS_API_URL = (
         metaUrl ||
         storedUrl ||
-        (isLocal ? 'http://127.0.0.1:8002/api' : 'https://mentminds-api.onrender.com/api')
+        (isLocal ? 'http://127.0.0.1:8002/api' : 'https://mentmind.onrender.com/api')
     ).replace(/\/+$/, '');
 })();

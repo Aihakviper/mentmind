@@ -87,9 +87,24 @@ V2_DEFAULT_FEATURES = [
 ]
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-ML_MODELS_DIR = Path(os.environ.get("ML_MODELS_PATH", "ai_services/model"))
-if not ML_MODELS_DIR.is_absolute():
-    ML_MODELS_DIR = BASE_DIR / ML_MODELS_DIR
+
+
+def _resolve_models_dir() -> Path:
+    configured = Path(os.environ.get("ML_MODELS_PATH", "ai_services/model"))
+    if not configured.is_absolute():
+        configured = (BASE_DIR / configured).resolve()
+    candidates = [
+        configured,
+        (BASE_DIR / "ai_services" / "model").resolve(),
+        (BASE_DIR / "model").resolve(),
+    ]
+    for path in candidates:
+        if (path / "mentor_matching_modelv2.pkl").exists() or (path / "mentor_matching_model.pkl").exists():
+            return path
+    return configured
+
+
+ML_MODELS_DIR = _resolve_models_dir()
 
 
 def load_model(force: bool = False) -> bool:

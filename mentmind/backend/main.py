@@ -175,16 +175,20 @@ app = FastAPI(
 )
 
 CORS_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in config(
         "CORS_ORIGINS",
         default=(
             "http://localhost:5500,http://127.0.0.1:5500,"
-            "http://localhost:3000,http://localhost:8000"
+            "http://localhost:5501,http://127.0.0.1:5501,"
+            "http://localhost:3000,http://localhost:8000,"
+            "https://mentminds.vercel.app"
         ),
     ).split(",")
     if origin.strip()
 ]
+if "https://mentminds.vercel.app" not in CORS_ORIGINS:
+    CORS_ORIGINS.append("https://mentminds.vercel.app")
 
 app.add_middleware(
     CORSMiddleware,
