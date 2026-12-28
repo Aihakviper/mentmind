@@ -216,6 +216,11 @@
             </div>
         </div>
 
+        <div id="verificationNotice" style="display:none; padding: 14px 18px; border-radius: 10px; margin-bottom: 18px; font-size: 0.92rem; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <span id="verificationNoticeText"></span>
+            <a href="profile.html" class="btn btn-outline" style="text-decoration:none;">Complete Profile</a>
+        </div>
+
         <!-- Stats -->
         <div class="stats-grid"><div class="stat-card"><div class="stat-badge" id="menteeBadge">+2</div>
                 <div class="stat-icon-wrap icon-blue"></div>
@@ -223,9 +228,9 @@
                 <div class="stat-label">Active Mentees</div>
             </div>
             <div class="stat-card"><div class="stat-badge" id="hoursBadge">+12%</div>
-                <div class="stat-icon-wrap icon-orange">⏱</div>
+                <div class="stat-icon-wrap icon-orange"></div>
                 <div class="stat-value" id="totalSessions">0</div>
-                <div class="stat-label">Hours Mentored</div>
+                <div class="stat-label">Sessions Completed</div>
             </div>
             <div class="stat-card"><div class="stat-badge" id="ratingBadge" style="color:var(--warning)">+0.2</div>
                 <div class="stat-icon-wrap icon-yellow"></div>
@@ -913,6 +918,28 @@
         const first = user.full_name.split(' ')[0];
         document.getElementById('pageSubtitle').textContent =
             `Welcome back, ${first}. ${stats.total_sessions || 0} mentoring sessions completed.`;
+
+        // Verification banner
+        const vNotice = document.getElementById('verificationNotice');
+        const vText = document.getElementById('verificationNoticeText');
+        const vStatus = (stats.verification_status || 'pending').toLowerCase();
+        if (vNotice && vText) {
+            if (vStatus === 'pending') {
+                vNotice.style.display = 'flex';
+                vNotice.style.background = '#fef3c7';
+                vNotice.style.color = '#92400e';
+                vNotice.style.borderLeft = '4px solid #d97706';
+                vText.textContent = 'Your mentor profile is pending Admin approval. Complete your bio, expertise, and availability while you wait—once approved, mentees will discover you in AI Matching.';
+            } else if (vStatus === 'rejected') {
+                vNotice.style.display = 'flex';
+                vNotice.style.background = '#fee2e2';
+                vNotice.style.color = '#991b1b';
+                vNotice.style.borderLeft = '4px solid #dc2626';
+                vText.textContent = 'Your mentor verification was not approved. Please update your profile details and contact the MentMinds admin team.';
+            } else {
+                vNotice.style.display = 'none';
+            }
+        }
 
         // Stats
         document.getElementById('totalMentees').textContent  = stats.total_mentees  || 0;

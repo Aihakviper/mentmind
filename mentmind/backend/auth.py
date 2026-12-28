@@ -111,8 +111,16 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     # 4. Send verification email
     send_verification_email(user.email, user.full_name, verification_token)
 
+    if payload.role in ("mentor", "partner"):
+        msg = (
+            f"Registration successful! Please verify your email. "
+            f"Your {payload.role} profile is also pending admin approval before appearing publicly."
+        )
+    else:
+        msg = "Registration successful! Please check your email to verify your account."
+
     return RegisterResponse(
-        message="Registration successful! Please check your email to verify your account.",
+        message=msg,
         user=UserResponse.model_validate(user),
     )
 

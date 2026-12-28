@@ -765,23 +765,27 @@
             </div>
 
             <!-- Step 3: Verification -->
-            <div class="form-section" id="step3"><h2 class="section-title">Check Your Email</h2>
+            <div class="form-section" id="step3"><h2 class="section-title" id="step3Title">Check Your Email</h2>
                 <p class="section-description">We've sent a verification link to <strong id="verificationEmail"></strong></p>
 
-                <div style="text-align: center; margin: 3rem 0;"><div style="width: 100px; height: 100px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin: 0 auto 1.5rem;"></div>
-                    <h3 style="margin-bottom: 1rem;">Verification Email Sent!</h3>
-                    <p style="color: var(--text-light); max-width: 500px; margin: 0 auto;">Click the link in your email to verify your account and start your journey with MentMinds.
+                <div style="text-align: center; margin: 2.2rem 0;"><div style="width: 84px; height: 84px; background: var(--mm-primary, #0284c7); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffffff; margin: 0 auto 1.25rem;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                    <h3 id="step3Heading" style="margin-bottom: 0.75rem;">Verification Email Sent</h3>
+                    <p id="step3Body" style="color: var(--text-light); max-width: 520px; margin: 0 auto;">Click the link in your email to verify your account and start your journey with MentMinds.</p>
+                </div>
+
+                <div id="adminApprovalNotice" style="display: none; background: #fef3c7; color: #92400e; padding: 1.1rem 1.25rem; border-radius: 10px; border-left: 4px solid #d97706; margin-bottom: 1rem;">
+                    <p style="margin: 0 0 0.35rem; font-weight: 700;">Pending Admin Approval</p>
+                    <p id="adminApprovalText" style="margin: 0; font-size: 0.9rem;">After verifying your email, an admin will review and approve your profile before it appears publicly to mentees. You can sign in now to finish filling out your profile.</p>
+                </div>
+
+                <div style="background: var(--bg-card); padding: 1.25rem 1.5rem; border-radius: 10px; border-left: 4px solid var(--primary);"><p style="margin-bottom: 0.5rem;"><strong>Didn't receive the email?</strong></p>
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Check your spam folder or <a href="#" id="resendLink" style="color: var(--primary);">resend verification email</a>.
                     </p>
                 </div>
 
-                <div style="background: var(--bg-card); padding: 1.5rem; border-radius: 10px; border-left: 4px solid var(--primary);"><p style="margin-bottom: 0.5rem;"><strong>Didn't receive the email?</strong></p>
-                    <p style="color: var(--text-light); font-size: 0.9rem;">Check your spam folder or <a href="#" id="resendLink" style="color: var(--primary);">resend verification email</a>
-                    </p>
-                </div>
-
-                <div class="button-group"><button class="btn btn-back" id="backToStep2">← Back</button>
+                <div class="button-group"><button class="btn btn-back" id="backToStep2">Back</button>
                     <button class="btn btn-primary" onclick="window.location.href='login.html'"><span class="btn-text">Go to Login</span>
-                        <span>→</span>
+                        <span>-&gt;</span>
                     </button>
                 </div>
             </div>
@@ -1135,12 +1139,36 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.detail || 'Registration failed');
+                    let msg = 'Registration failed';
+                    if (typeof data.detail === 'string') {
+                        msg = data.detail;
+                    } else if (Array.isArray(data.detail) && data.detail.length) {
+                        msg = data.detail.map(item => item.msg || JSON.stringify(item)).join('. ');
+                    }
+                    throw new Error(msg);
                 }
 
                 document.getElementById('verificationEmail').textContent = email;
+                const roleLower = (registrationData.role || 'mentee').toLowerCase();
+                const approvalBox = document.getElementById('adminApprovalNotice');
+                if (roleLower === 'mentor' || roleLower === 'partner') {
+                    document.getElementById('step3Title').textContent = 'Verify Email & Await Approval';
+                    document.getElementById('step3Heading').textContent = 'Account Created';
+                    document.getElementById('step3Body').textContent =
+                        'First, click the link in your inbox to verify your email address.';
+                    document.getElementById('adminApprovalText').textContent = roleLower === 'mentor'
+                        ? 'Your mentor profile is pending Admin approval before it appears in Mentor Discovery and AI Matching. You can sign in now to complete your profile and create draft classrooms.'
+                        : 'Your partner organization is pending Admin approval. You can sign in now to complete your organization profile.';
+                    approvalBox.style.display = 'block';
+                } else {
+                    document.getElementById('step3Title').textContent = 'Check Your Email';
+                    document.getElementById('step3Heading').textContent = 'Verification Email Sent';
+                    document.getElementById('step3Body').textContent =
+                        'Click the link in your email to verify your account and start learning with MentMinds.';
+                    approvalBox.style.display = 'none';
+                }
                 goToStep(3);
-                showSuccess('Registration successful! Please check your email.');
+                showSuccess(data.message || 'Registration successful! Please check your email.');
 
             } catch (error) {
                 console.error('Registration error:', error);
