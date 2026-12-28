@@ -221,6 +221,30 @@ def test_assignments_and_quizzes_end_to_end(client):
     assert all_attempts.status_code == 200
     assert len(all_attempts.json()) == 3
 
+    # Mentor gradebook & attendance endpoints (plus RBAC & ownership guards)
+    assert client.get(f"/api/classrooms/{course['id']}/gradebook", headers=_auth(mentee_token)).status_code == 403
+    assert client.get(f"/api/classrooms/{course['id']}/gradebook", headers=_auth(other_mentor_token)).status_code == 404
+
+    gb_res = client.get(f"/api/classrooms/{course['id']}/gradebook", headers=_auth(mentor_token))
+    assert gb_res.status_code == 200, gb_res.text
+    gb = gb_res.json()
+    assert gb["course_id"] == course["id"]
+    assert len(gb["students"]) == 1
+    assert gb["students"][0]["attendance_status"] == "Active"
+    assert gb["students"][0]["avg_assignment_score"] == 85.0
+    assert gb["students"][0]["avg_quiz_score"] == 100.0
+    assert len(gb["assignments"]) == 1
+    assert gb["assignments"][0]["graded_count"] == 1
+    assert len(gb["quizzes"]) == 1
+    assert gb["quizzes"][0]["unique_students"] == 1
+
+    ov_res = client.get("/api/classrooms/mentor/overview", headers=_auth(mentor_token))
+    assert ov_res.status_code == 200, ov_res.text
+    ov = ov_res.json()
+    assert ov["summary"]["total_assignments"] == 1
+    assert ov["summary"]["total_quizzes"] == 1
+    assert ov["summary"]["pending_grades"] == 0
+
     # Ownership-checked deletes for quiz & assignment
     assert client.delete(f"/api/classrooms/quizzes/{quiz['id']}", headers=_auth(other_mentor_token)).status_code == 404
     assert client.delete(f"/api/classrooms/assignments/{assign['id']}", headers=_auth(other_mentor_token)).status_code == 404

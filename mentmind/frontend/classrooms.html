@@ -162,8 +162,20 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;">
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">My Classes</div><div id="kpiClasses" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Enrolled Mentees</div><div id="kpiEnrolled" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
-            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Live Scheduled</div><div id="kpiLive" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
-            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Paid Classes</div><div id="kpiPaid" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Pending Grades</div><div id="kpiPendingGrades" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div></div>
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;"><div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;">Live / Paid</div><div id="kpiLive" style="font-size:1.45rem;font-weight:700;color:#0f172a;">0</div><span id="kpiPaid" style="display:none;">0</span></div>
+        </div>
+
+        <!-- Studio Switcher Tabs: Classes vs Gradebook & Assessments -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+            <button type="button" id="studioTabClasses" onclick="switchStudioView('classes')" style="background:#035082;color:#ffffff;border:1px solid #035082;border-radius:8px;padding:7px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">My Classes</button>
+            <button type="button" id="studioTabGradebook" onclick="switchStudioView('gradebook')" style="background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:7px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;">Gradebook, Quizzes &amp; Assignments</button>
+            <a href="mentor_dashboard.html#quizForm" style="margin-left:auto;background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:8px;padding:7px 12px;font-size:0.82rem;font-weight:600;text-decoration:none;">+ New Quiz / Assignment</a>
+        </div>
+
+        <!-- Studio Gradebook View (hidden by default) -->
+        <div id="studioGradebookPanel" style="display:none;margin-bottom:18px;">
+            <div id="studioGradebookBody" style="color:#64748b;font-size:0.88rem;">Loading assignments, quizzes, and attendance...</div>
         </div>
 
         <form id="studioClassForm" style="display:none;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px;">
@@ -276,7 +288,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncStudioFields();
     }
 
-    await Promise.all(isMentorNav ? [loadAllCourses()] : [loadMyCourses(), loadAllCourses()]);
+    await Promise.all(isMentorNav ? [loadAllCourses(), loadMentorOverview()] : [loadMyCourses(), loadAllCourses()]);
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('allCoursesGrid').style.display = 'grid';
 
@@ -324,8 +336,10 @@ async function loadAllCourses() {
             if (window._isMentorClassrooms) {
                 document.getElementById('kpiClasses').textContent = allCourses.length;
                 document.getElementById('kpiEnrolled').textContent = allCourses.reduce((s, c) => s + (c.enrolled_count || 0), 0);
-                document.getElementById('kpiLive').textContent = allCourses.filter(c => c.class_format === 'live').length;
-                document.getElementById('kpiPaid').textContent = allCourses.filter(c => c.is_paid).length;
+                const liveCount = allCourses.filter(c => c.class_format === 'live').length;
+                const paidCount = allCourses.filter(c => c.is_paid).length;
+                document.getElementById('kpiLive').textContent = `${liveCount} / ${paidCount}`;
+                document.getElementById('kpiPaid').textContent = paidCount;
             }
             renderAll();
         }
@@ -478,7 +492,8 @@ function courseCard(c, isMyCourse) {
     if (isMentor) {
         btnHtml = `
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn-enroll primary" onclick="openCourse(${c.id},event)">Preview</button>
+                <button class="btn-enroll primary" onclick="openCourseGradebook(${c.id},event)">Gradebook</button>
+                <button class="btn-enroll continue" onclick="openCourse(${c.id},event)">Open</button>
                 <button class="btn-enroll continue" onclick="togglePublishCourse(${c.id}, ${!c.is_published}, event)">${c.is_published ? 'Unpublish' : 'Publish'}</button>
             </div>
         `;
@@ -536,6 +551,202 @@ async function enrollAndOpen(courseId, e) {
 function openCourse(courseId, e) {
     if (e) e.stopPropagation();
     window.location.href = `classroom_detail.html?id=${courseId}`;
+}
+
+function openCourseGradebook(courseId, e) {
+    if (e) e.stopPropagation();
+    window.location.href = `classroom_detail.html?id=${courseId}&tab=gradebook`;
+}
+
+let studioOverview = null;
+
+function switchStudioView(view) {
+    const isGb = view === 'gradebook';
+    const tabC = document.getElementById('studioTabClasses');
+    const tabG = document.getElementById('studioTabGradebook');
+    const gbPanel = document.getElementById('studioGradebookPanel');
+    const filtersEl = document.querySelector('.filters');
+    const allLabel = document.getElementById('allLabel');
+    const grid = document.getElementById('allCoursesGrid');
+    const empty = document.getElementById('emptyState');
+
+    if (tabC) {
+        tabC.style.background = isGb ? '#ffffff' : '#035082';
+        tabC.style.color = isGb ? '#334155' : '#ffffff';
+        tabC.style.borderColor = isGb ? '#cbd5e1' : '#035082';
+    }
+    if (tabG) {
+        tabG.style.background = isGb ? '#035082' : '#ffffff';
+        tabG.style.color = isGb ? '#ffffff' : '#334155';
+        tabG.style.borderColor = isGb ? '#035082' : '#cbd5e1';
+    }
+    if (gbPanel) gbPanel.style.display = isGb ? 'block' : 'none';
+    if (filtersEl) filtersEl.style.display = isGb ? 'none' : '';
+    if (allLabel) allLabel.style.display = isGb ? 'none' : '';
+    if (grid) grid.style.display = isGb ? 'none' : (allCourses.length ? 'grid' : 'none');
+    if (empty && isGb) empty.style.display = 'none';
+
+    if (isGb) loadMentorOverview();
+}
+
+async function loadMentorOverview() {
+    try {
+        const res = await fetch(`${API}/classrooms/mentor/overview`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+        });
+        if (!res.ok) return;
+        studioOverview = await res.json();
+        const s = studioOverview.summary || {};
+        const pendEl = document.getElementById('kpiPendingGrades');
+        if (pendEl) pendEl.textContent = s.pending_grades || 0;
+        const tabG = document.getElementById('studioTabGradebook');
+        if (tabG) {
+            const totalItems = (s.total_assignments || 0) + (s.total_quizzes || 0);
+            tabG.textContent = `Gradebook, Quizzes & Assignments (${totalItems})`;
+        }
+        renderStudioGradebook(studioOverview);
+    } catch {}
+}
+
+function renderStudioGradebook(data) {
+    const body = document.getElementById('studioGradebookBody');
+    if (!body) return;
+    const s = data.summary || {};
+    const assignments = data.assignments || [];
+    const quizzes = data.quizzes || [];
+
+    const assignCards = assignments.length ? assignments.map(a => `
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div>
+                    <div style="font-weight:700;color:#0f172a;font-size:0.94rem;">${escCls(a.title)}</div>
+                    <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">Class: <strong>${escCls(a.course_title)}</strong> · ${a.points} pts · ${a.submission_count} submitted · ${a.graded_count} graded${a.pending_count ? ` · <span style="color:#b45309;font-weight:600;">${a.pending_count} pending</span>` : ''}${a.avg_score !== null ? ` · Avg ${a.avg_score}/${a.points}` : ''}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" onclick="toggleStudioSubmissions(${a.id}, ${a.points})" style="background:#035082;color:#fff;border:none;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Submissions &amp; Grade</button>
+                    ${a.course_id ? `<button type="button" onclick="openCourseGradebook(${a.course_id}, event)" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Edit in Class</button>` : `<a href="mentor_dashboard.html#assignmentForm" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;text-decoration:none;">Edit</a>`}
+                    <button type="button" onclick="deleteStudioItem('assignments', ${a.id})" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:7px;padding:6px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;">Delete</button>
+                </div>
+            </div>
+            <div id="studio-sub-${a.id}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
+        </div>
+    `).join('') : '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;color:#64748b;font-size:0.86rem;">No assignments created yet.</div>';
+
+    const quizCards = quizzes.length ? quizzes.map(q => `
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div>
+                    <div style="font-weight:700;color:#0f172a;font-size:0.94rem;">${escCls(q.title)}</div>
+                    <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">Class: <strong>${escCls(q.course_title)}</strong> · ${q.question_count} questions · ${q.time_limit_minutes} min · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted (${q.attempt_count} total)${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" onclick="toggleStudioQuizAttempts(${q.id})" style="background:#035082;color:#fff;border:none;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Student Scores</button>
+                    ${q.course_id ? `<button type="button" onclick="openCourseGradebook(${q.course_id}, event)" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;cursor:pointer;">Edit Questions</button>` : `<a href="mentor_dashboard.html#quizForm" style="background:#eff6ff;color:#035082;border:1px solid #bfdbfe;border-radius:7px;padding:6px 11px;font-size:0.78rem;font-weight:600;text-decoration:none;">Edit</a>`}
+                    <button type="button" onclick="deleteStudioItem('quizzes', ${q.id})" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:7px;padding:6px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;">Delete</button>
+                </div>
+            </div>
+            <div id="studio-att-${q.id}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
+        </div>
+    `).join('') : '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;color:#64748b;font-size:0.86rem;">No objective quizzes created yet.</div>';
+
+    body.innerHTML = `
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:0.84rem;color:#1e3a8a;">
+            <strong>Attendance snapshot:</strong> ${s.unique_students || 0} enrolled mentee${(s.unique_students || 0) === 1 ? '' : 's'} across ${s.total_classes || 0} class${(s.total_classes || 0) === 1 ? '' : 'es'} · ${s.active_enrollments || 0} active · ${s.completed_enrollments || 0} completed. Click <strong>Gradebook</strong> on any class card for its full mentee attendance roster.
+        </div>
+        <h3 style="font-size:0.98rem;color:#0f172a;margin:0 0 10px;">Assignments (${assignments.length})</h3>
+        ${assignCards}
+        <h3 style="font-size:0.98rem;color:#0f172a;margin:18px 0 10px;">Objective Quizzes (${quizzes.length})</h3>
+        ${quizCards}
+    `;
+}
+
+async function toggleStudioSubmissions(assignmentId, maxPoints) {
+    const box = document.getElementById(`studio-sub-${assignmentId}`);
+    if (!box) return;
+    if (box.style.display === 'block') { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    box.innerHTML = '<div style="color:#64748b;font-size:0.82rem;">Loading submissions...</div>';
+    const res = await fetch(`${API}/classrooms/assignments/${assignmentId}/submissions`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+    });
+    const subs = res.ok ? await res.json() : [];
+    if (!subs.length) {
+        box.innerHTML = '<div style="color:#64748b;font-size:0.82rem;">No mentee submissions yet.</div>';
+        return;
+    }
+    box.innerHTML = subs.map(s => `
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:8px;font-size:0.83rem;">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong>${escCls(s.student_name)} (${escCls(s.student_email)})</strong>
+                <span style="font-weight:600;color:#035082;text-transform:capitalize;">${escCls(s.status.replace('_', ' '))}${s.score !== null && s.score !== undefined ? ` · ${s.score}/${maxPoints}` : ''}</span>
+            </div>
+            ${s.submission_url ? `<div style="margin-bottom:4px;"><a href="${escCls(s.submission_url)}" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;">Open Submission Link</a></div>` : ''}
+            ${s.submission_text ? `<div style="margin-bottom:6px;color:#334155;">${escCls(s.submission_text)}</div>` : ''}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="st-score-${s.id}" type="number" min="0" max="${maxPoints}" value="${s.score ?? ''}" placeholder="0-${maxPoints}" style="width:86px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                <select id="st-status-${s.id}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                    <option value="graded" ${s.status !== 'needs_revision' ? 'selected' : ''}>Graded</option>
+                    <option value="needs_revision" ${s.status === 'needs_revision' ? 'selected' : ''}>Needs Revision</option>
+                </select>
+                <input id="st-fb-${s.id}" value="${escCls(s.feedback || '')}" placeholder="Feedback..." style="flex:1;min-width:150px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                <button type="button" onclick="gradeFromStudio(${s.id}, ${assignmentId}, ${maxPoints})" style="background:#035082;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;">Save Grade</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function gradeFromStudio(submissionId, assignmentId, maxPoints) {
+    const raw = document.getElementById(`st-score-${submissionId}`)?.value;
+    const score = Number(raw);
+    const status = document.getElementById(`st-status-${submissionId}`)?.value || 'graded';
+    const feedback = document.getElementById(`st-fb-${submissionId}`)?.value.trim() || null;
+    if (raw === '' || Number.isNaN(score) || score < 0 || score > maxPoints) {
+        showToast(`Enter a score between 0 and ${maxPoints}`, 'error');
+        return;
+    }
+    const res = await fetch(`${API}/classrooms/assignments/submissions/${submissionId}/grade`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, feedback, status }),
+    });
+    if (!res.ok) { showToast('Could not save grade', 'error'); return; }
+    showToast('Grade saved', 'success');
+    await loadMentorOverview();
+    const box = document.getElementById(`studio-sub-${assignmentId}`);
+    if (box) { box.style.display = 'none'; await toggleStudioSubmissions(assignmentId, maxPoints); }
+}
+
+async function toggleStudioQuizAttempts(quizId) {
+    const box = document.getElementById(`studio-att-${quizId}`);
+    if (!box) return;
+    if (box.style.display === 'block') { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    box.innerHTML = '<div style="color:#64748b;font-size:0.82rem;">Loading student scores...</div>';
+    const res = await fetch(`${API}/classrooms/quizzes/${quizId}/attempts`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+    });
+    const atts = res.ok ? await res.json() : [];
+    if (!atts.length) {
+        box.innerHTML = '<div style="color:#64748b;font-size:0.82rem;">No student attempts yet.</div>';
+        return;
+    }
+    box.innerHTML = atts.map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:6px;font-size:0.82rem;">
+            <div><strong>${escCls(a.student_name)}</strong> <span style="color:#64748b;font-size:0.76rem;margin-left:6px;">${a.submitted_at ? new Date(a.submitted_at).toLocaleString() : ''}</span></div>
+            <div style="font-weight:600;color:${a.passed ? '#15803d' : '#b45309'};">${a.score}% (${a.correct_count}/${a.total_questions}) · ${a.passed ? 'Passed' : 'Needs Retry'}</div>
+        </div>
+    `).join('');
+}
+
+async function deleteStudioItem(kind, id) {
+    if (!confirm(`Delete this ${kind === 'quizzes' ? 'quiz' : 'assignment'}?`)) return;
+    const res = await fetch(`${API}/classrooms/${kind}/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+    });
+    if (!res.ok) { showToast('Could not delete item', 'error'); return; }
+    showToast('Deleted successfully', 'success');
+    await loadMentorOverview();
 }
 
 function showToast(msg, type='success') {

@@ -1282,6 +1282,329 @@ def list_quiz_attempts(
     ]
 
 
+@router.get("/mentor/overview")
+def mentor_gradebook_overview(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Aggregate attendance, assignment submission stats, and quiz score stats for mentor Studio."""
+    require_mentor_or_admin(current_user)
+    role = (current_user.role or "").lower()
+
+    c_q = db.query(Course)
+    a_q = db.query(Assignment)
+    q_q = db.query(Quiz)
+    if role != "admin":
+        c_q = c_q.filter(Course.created_by == current_user.id)
+        a_q = a_q.filter(Assignment.created_by == current_user.id)
+        q_q = q_q.filter(Quiz.created_by == current_user.id)
+
+    courses = c_q.order_by(Course.created_at.desc()).all()
+    course_map = {c.id: c.title for c in courses}
+    course_ids = list(course_map.keys())
+
+    enrollments = (
+        db.query(Enrollment).filter(Enrollment.course_id.in_(course_ids)).all()
+        if course_ids else []
+    )
+    unique_enrolled_ids = {e.user_id for e in enrollments}
+    active_enrollments = sum(1 for e in enrollments if (e.progress or 0) > 0)
+    completed_enrollments = sum(1 for e in enrollments if (e.progress or 0) >= 100 or e.completed_at is not None)
+
+    assignments = a_q.order_by(Assignment.created_at.desc()).all()
+    assign_ids = [a.id for a in assignments]
+    all_subs = (
+        db.query(AssignmentSubmission)
+        .filter(AssignmentSubmission.assignment_id.in_(assign_ids))
+        .all()
+        if assign_ids else []
+    )
+    subs_by_assign: dict[int, list[AssignmentSubmission]] = {}
+    for s in all_subs:
+        subs_by_assign.setdefault(s.assignment_id, []).append(s)
+
+    assignment_summaries = []
+    total_pending_grades = 0
+    for a in assignments:
+        subs = subs_by_assign.get(a.id, [])
+        graded = [s for s in subs if s.status == "graded"]
+        pending = [s for s in subs if s.status != "graded"]
+        total_pending_grades += len(pending)
+        avg_score = round(sum(s.score for s in graded if s.score is not None) / len(graded), 1) if graded else None
+        assignment_summaries.append({
+            "id": a.id,
+            "title": a.title,
+            "instructions": a.instructions,
+            "course_id": a.course_id,
+            "course_title": course_map.get(a.course_id, "General") if a.course_id else "General",
+            "points": a.points or 100,
+            "due_at": a.due_at,
+            "is_published": bool(a.is_published),
+            "submission_count": len(subs),
+            "graded_count": len(graded),
+            "pending_count": len(pending),
+            "avg_score": avg_score,
+        })
+
+    quizzes = q_q.order_by(Quiz.created_at.desc()).all()
+    quiz_ids = [q.id for q in quizzes]
+    all_attempts = (
+        db.query(QuizAttempt)
+        .filter(QuizAttempt.quiz_id.in_(quiz_ids))
+        .all()
+        if quiz_ids else []
+    )
+    att_by_quiz: dict[int, list[QuizAttempt]] = {}
+    for att in all_attempts:
+        att_by_quiz.setdefault(att.quiz_id, []).append(att)
+
+    quiz_summaries = []
+    for q in quizzes:
+        atts = att_by_quiz.get(q.id, [])
+        unique_students = len({a.user_id for a in atts})
+        avg_score = round(sum(a.score for a in atts) / len(atts), 1) if atts else None
+        pass_count = sum(1 for a in atts if a.passed)
+        quiz_summaries.append({
+            "id": q.id,
+            "title": q.title,
+            "description": q.description,
+            "course_id": q.course_id,
+            "course_title": course_map.get(q.course_id, "General") if q.course_id else "General",
+            "question_count": len(q.questions or []),
+            "questions": q.questions or [],
+            "time_limit_minutes": q.time_limit_minutes or 10,
+            "is_published": bool(q.is_published),
+            "attempt_count": len(atts),
+            "unique_students": unique_students,
+            "pass_count": pass_count,
+            "avg_score": avg_score,
+        })
+
+    return {
+        "summary": {
+            "total_classes": len(courses),
+            "total_enrollments": len(enrollments),
+            "unique_students": len(unique_enrolled_ids),
+            "active_enrollments": active_enrollments,
+            "completed_enrollments": completed_enrollments,
+            "total_assignments": len(assignments),
+            "pending_grades": total_pending_grades,
+            "total_quizzes": len(quizzes),
+            "total_quiz_attempts": len(all_attempts),
+        },
+        "courses": [{"id": c.id, "title": c.title} for c in courses],
+        "assignments": assignment_summaries,
+        "quizzes": quiz_summaries,
+    }
+
+
+@router.get("/{course_id}/gradebook")
+def get_course_gradebook(
+    course_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mentor/admin gradebook & attendance report for a specific class."""
+    require_mentor_or_admin(current_user)
+    course = owned_course_or_404(db, course_id, current_user)
+
+    module_ids = [m.id for m in (course.modules or [])]
+    total_modules = len(module_ids)
+
+    enrollments = (
+        db.query(Enrollment)
+        .filter(Enrollment.course_id == course_id)
+        .order_by(Enrollment.enrolled_at.desc())
+        .all()
+    )
+    enroll_by_uid = {e.user_id: e for e in enrollments}
+
+    lesson_rows = (
+        db.query(LessonProgress)
+        .filter(LessonProgress.module_id.in_(module_ids))
+        .all()
+        if module_ids else []
+    )
+    completed_mods_by_uid: dict[int, int] = {}
+    last_lesson_by_uid: dict[int, datetime] = {}
+    for lp in lesson_rows:
+        if lp.completed:
+            completed_mods_by_uid[lp.user_id] = completed_mods_by_uid.get(lp.user_id, 0) + 1
+        if lp.updated_at:
+            prev = last_lesson_by_uid.get(lp.user_id)
+            if prev is None or lp.updated_at > prev:
+                last_lesson_by_uid[lp.user_id] = lp.updated_at
+
+    assignments = (
+        db.query(Assignment)
+        .filter(Assignment.course_id == course_id)
+        .order_by(Assignment.created_at.desc())
+        .all()
+    )
+    assign_ids = [a.id for a in assignments]
+    all_subs = (
+        db.query(AssignmentSubmission)
+        .filter(AssignmentSubmission.assignment_id.in_(assign_ids))
+        .order_by(AssignmentSubmission.submitted_at.desc())
+        .all()
+        if assign_ids else []
+    )
+    subs_by_assign: dict[int, list[AssignmentSubmission]] = {}
+    subs_by_uid: dict[int, list[AssignmentSubmission]] = {}
+    for s in all_subs:
+        subs_by_assign.setdefault(s.assignment_id, []).append(s)
+        subs_by_uid.setdefault(s.user_id, []).append(s)
+
+    quizzes = (
+        db.query(Quiz)
+        .filter(Quiz.course_id == course_id)
+        .order_by(Quiz.created_at.desc())
+        .all()
+    )
+    quiz_ids = [q.id for q in quizzes]
+    all_attempts = (
+        db.query(QuizAttempt)
+        .filter(QuizAttempt.quiz_id.in_(quiz_ids))
+        .order_by(QuizAttempt.submitted_at.desc())
+        .all()
+        if quiz_ids else []
+    )
+    att_by_quiz: dict[int, list[QuizAttempt]] = {}
+    att_by_uid: dict[int, list[QuizAttempt]] = {}
+    for att in all_attempts:
+        att_by_quiz.setdefault(att.quiz_id, []).append(att)
+        att_by_uid.setdefault(att.user_id, []).append(att)
+
+    # Combine enrolled students + any student with submissions/attempts
+    student_ids = set(enroll_by_uid.keys()) | set(subs_by_uid.keys()) | set(att_by_uid.keys())
+    users_by_id = (
+        {u.id: u for u in db.query(User).filter(User.id.in_(list(student_ids))).all()}
+        if student_ids else {}
+    )
+
+    students_out = []
+    for uid in student_ids:
+        u = users_by_id.get(uid)
+        enr = enroll_by_uid.get(uid)
+        u_subs = subs_by_uid.get(uid, [])
+        u_atts = att_by_uid.get(uid, [])
+        comp_mods = completed_mods_by_uid.get(uid, 0)
+        prog = enr.progress if enr else 0
+
+        graded_scores = [s.score for s in u_subs if s.status == "graded" and s.score is not None]
+        avg_assign = round(sum(graded_scores) / len(graded_scores), 1) if graded_scores else None
+
+        # Best score per quiz for this student
+        best_by_quiz: dict[int, QuizAttempt] = {}
+        for att in u_atts:
+            prev = best_by_quiz.get(att.quiz_id)
+            if prev is None or att.score > prev.score:
+                best_by_quiz[att.quiz_id] = att
+        quizzes_passed = sum(1 for a in best_by_quiz.values() if a.passed)
+        avg_quiz = (
+            round(sum(a.score for a in best_by_quiz.values()) / len(best_by_quiz), 1)
+            if best_by_quiz else None
+        )
+
+        # Last activity timestamp
+        candidates = [
+            dt for dt in (
+                [enr.enrolled_at if enr else None, last_lesson_by_uid.get(uid)]
+                + [s.submitted_at for s in u_subs]
+                + [a.submitted_at for a in u_atts]
+            )
+            if dt is not None
+        ]
+        last_activity = max(candidates) if candidates else None
+
+        if prog >= 100 or (enr and enr.completed_at):
+            attendance_status = "Completed"
+        elif prog > 0 or comp_mods > 0 or u_subs or u_atts:
+            attendance_status = "Active"
+        else:
+            attendance_status = "Enrolled"
+
+        students_out.append({
+            "user_id": uid,
+            "full_name": u.full_name if u else f"Student #{uid}",
+            "email": u.email if u else "",
+            "enrolled_at": enr.enrolled_at if enr else None,
+            "progress": prog,
+            "completed_modules": comp_mods,
+            "total_modules": total_modules,
+            "attendance_status": attendance_status,
+            "assignments_submitted": len(u_subs),
+            "assignments_total": len(assignments),
+            "avg_assignment_score": avg_assign,
+            "quizzes_attempted": len(best_by_quiz),
+            "quizzes_passed": quizzes_passed,
+            "quizzes_total": len(quizzes),
+            "avg_quiz_score": avg_quiz,
+            "last_activity_at": last_activity,
+        })
+
+    students_out.sort(key=lambda item: (item["progress"], item["assignments_submitted"], item["quizzes_attempted"]), reverse=True)
+
+    assignments_out = []
+    pending_grades = 0
+    for a in assignments:
+        subs = subs_by_assign.get(a.id, [])
+        graded_cnt = sum(1 for s in subs if s.status == "graded")
+        pend_cnt = len(subs) - graded_cnt
+        pending_grades += pend_cnt
+        assignments_out.append({
+            "id": a.id,
+            "title": a.title,
+            "instructions": a.instructions,
+            "course_id": a.course_id,
+            "due_at": a.due_at,
+            "points": a.points or 100,
+            "is_published": bool(a.is_published),
+            "submission_count": len(subs),
+            "graded_count": graded_cnt,
+            "pending_count": pend_cnt,
+            "submissions": [_serialize_submission(s).model_dump() for s in subs],
+        })
+
+    quizzes_out = []
+    for q in quizzes:
+        atts = att_by_quiz.get(q.id, [])
+        unique_cnt = len({a.user_id for a in atts})
+        pass_cnt = sum(1 for a in atts if a.passed)
+        avg_sc = round(sum(a.score for a in atts) / len(atts), 1) if atts else None
+        quizzes_out.append({
+            "id": q.id,
+            "title": q.title,
+            "description": q.description,
+            "course_id": q.course_id,
+            "time_limit_minutes": q.time_limit_minutes or 10,
+            "is_published": bool(q.is_published),
+            "questions": q.questions or [],
+            "attempt_count": len(atts),
+            "unique_students": unique_cnt,
+            "pass_count": pass_cnt,
+            "avg_score": avg_sc,
+            "attempts": [_serialize_attempt(a).model_dump() for a in atts],
+        })
+
+    all_quiz_scores = [a.score for a in all_attempts]
+    overall_avg_quiz = round(sum(all_quiz_scores) / len(all_quiz_scores), 1) if all_quiz_scores else None
+
+    return {
+        "course_id": course.id,
+        "course_title": course.title,
+        "total_modules": total_modules,
+        "enrolled_count": len(enrollments),
+        "active_count": sum(1 for s in students_out if s["attendance_status"] in ("Active", "Completed")),
+        "completed_count": sum(1 for s in students_out if s["attendance_status"] == "Completed"),
+        "pending_grades": pending_grades,
+        "avg_quiz_score": overall_avg_quiz,
+        "students": students_out,
+        "assignments": assignments_out,
+        "quizzes": quizzes_out,
+    }
+
+
 @router.get("/{course_id}", response_model=CourseDetail)
 def get_course(
     course_id:    int,

@@ -149,6 +149,30 @@
         .quiz-breakdown-item.ok{color:#166534}
         .quiz-breakdown-item.bad{color:#991b1b}
 
+        /* ── Mentor Gradebook & Attendance ── */
+        .gb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.75rem;margin-bottom:1.1rem}
+        .gb-kpi{background:#fff;border:1px solid var(--border);border-radius:10px;padding:.8rem .95rem}
+        .gb-kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+        .gb-kpi-val{font-size:1.3rem;font-weight:700;color:var(--text);margin-top:.15rem}
+        .gb-section{margin-bottom:1.35rem}
+        .gb-section-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.65rem}
+        .gb-section-title{font-size:.98rem;font-weight:700;color:var(--text)}
+        .gb-table-wrap{background:#fff;border:1px solid var(--border);border-radius:10px;overflow-x:auto}
+        .gb-table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:560px}
+        .gb-table th{text-align:left;padding:.65rem .8rem;background:#f8fafc;color:#475569;font-size:.74rem;
+                     text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+        .gb-table td{padding:.65rem .8rem;border-bottom:1px solid #f1f5f9;color:var(--text);vertical-align:middle}
+        .gb-table tr:last-child td{border-bottom:none}
+        .gb-item-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:.95rem;margin-bottom:.75rem}
+        .gb-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+        .gb-sub-row{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.75rem;margin-top:.55rem;font-size:.82rem}
+        .gb-editor{margin-top:.75rem;padding:.85rem;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;display:flex;flex-direction:column;gap:.55rem}
+        .gb-q-block{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:.65rem;display:flex;flex-direction:column;gap:.4rem}
+        .gb-opt-row{display:flex;align-items:center;gap:.4rem;padding:.25rem .4rem;border-radius:6px;border:1px solid transparent}
+        .gb-opt-row.is-correct{background:#f0fdf4;border-color:#86efac}
+        .cw-btn-danger{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:7px;padding:6px 11px;font-size:.78rem;font-weight:600;cursor:pointer}
+        .cw-btn-danger:hover{background:#fee2e2}
+
         /* Notes */
         .notes-area textarea{width:100%;min-height:190px;background:var(--bg-card);
                               border:1px solid var(--border);border-radius:10px;color:var(--text);
@@ -314,11 +338,18 @@
 
         <!-- Tabs -->
         <div class="tabs">
-            <button type="button" class="tab active" onclick="switchTab('overview',this)">Overview & Classwork</button>
+            <button type="button" class="tab active" id="tabBtnOverview" onclick="switchTab('overview',this)">Overview &amp; Classwork</button>
+            <button type="button" class="tab" id="tabBtnGradebook" style="display:none" onclick="switchTab('gradebook',this)">Gradebook &amp; Attendance</button>
             <button type="button" class="tab" onclick="switchTab('transcript',this)">Modules</button>
             <button type="button" class="tab" onclick="switchTab('notes',this)">Notes</button>
             <button type="button" class="tab" onclick="switchTab('materials',this)">Materials</button>
             <button type="button" class="tab" onclick="switchTab('reviews',this)">1-on-1 Help</button>
+        </div>
+
+        <!-- Mentor Gradebook & Attendance tab -->
+        <div class="tab-content" id="tab-gradebook">
+            <div id="gradebookFeedback" style="display:none;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.84rem;"></div>
+            <div id="gradebookContent" style="color:var(--muted);font-size:.88rem;">Loading gradebook &amp; attendance...</div>
         </div>
 
         <!-- Overview tab -->
@@ -476,16 +507,26 @@ async function loadCourse() {
         if (isStaffRole) {
             const completeBtn = document.getElementById('completeBtn');
             if (completeBtn) completeBtn.style.display = 'none';
-            badge.textContent = 'Instructor Preview';
+            badge.textContent = 'Instructor View';
+            const gbBtn = document.getElementById('tabBtnGradebook');
+            if (gbBtn) gbBtn.style.display = 'inline-block';
         }
 
         renderModules();
         updateWelcomeMessage();
-        await Promise.all([loadClasswork(), loadCourseMaterials()]);
+        const tasks = [loadClasswork(), loadCourseMaterials()];
+        if (isStaffRole) tasks.push(loadMentorGradebook());
+        await Promise.all(tasks);
 
         document.getElementById('loadingState').style.display  = 'none';
         document.getElementById('mainLayout').style.display    = 'grid';
         syncTutorToggleButton();
+
+        const requestedTab = new URLSearchParams(window.location.search).get('tab');
+        if (isStaffRole && requestedTab === 'gradebook') {
+            const gbBtn = document.getElementById('tabBtnGradebook');
+            if (gbBtn) switchTab('gradebook', gbBtn);
+        }
 
         // Load notes from localStorage
         const saved = localStorage.getItem(`notes_${courseId}`);
@@ -692,7 +733,7 @@ async function loadClasswork() {
                 <textarea id="assign-txt-${a.id}" class="cw-textarea" rows="2" placeholder="Or write your answer/notes...">${escapeHtml(sub?.submission_text || '')}</textarea>
                 <button type="button" class="cw-btn" onclick="submitAssignmentWork(${a.id})">${sub ? 'Update Submission' : 'Submit Assignment'}</button>
             </div>
-        ` : '';
+        ` : `<button type="button" class="cw-btn-outline" onclick="openGradebookTab()">View Submissions, Grades &amp; Edit</button>`;
 
         return `
             <div class="action-card">
@@ -747,7 +788,7 @@ async function loadClasswork() {
                 }).join('')}
                 <button type="button" class="cw-btn" id="quiz-submit-btn-${q.id}" onclick="submitQuizAttempt(${q.id})">${latest ? 'Submit New Attempt' : 'Submit Quiz'}</button>
             </div>
-        ` : (isStaffRole && questions.length ? `<div style="font-size:0.8rem;color:#64748b;">Instructor preview: ${questions.length} objective question${questions.length === 1 ? '' : 's'} configured. Edit questions from Mentor Dashboard.</div>` : '');
+        ` : (isStaffRole ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.8rem;color:#64748b;"><span>${questions.length} objective question${questions.length === 1 ? '' : 's'} configured.</span><button type="button" class="cw-btn-outline" onclick="openGradebookTab()">View Scores &amp; Edit Quiz</button></div>` : '');
 
         return `
             <div class="action-card">
@@ -893,6 +934,409 @@ function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, ch => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     }[ch]));
+}
+
+// ── Mentor Gradebook, Attendance & Inline Editor ─────────────────────────────
+
+let gradebookData = null;
+
+function openGradebookTab() {
+    const btn = document.getElementById('tabBtnGradebook');
+    if (btn) {
+        switchTab('gradebook', btn);
+        document.getElementById('tab-gradebook')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function showGradebookFeedback(type, msg) {
+    const el = document.getElementById('gradebookFeedback');
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.background = type === 'error' ? '#fee2e2' : '#dcfce7';
+    el.style.color = type === 'error' ? '#991b1b' : '#166534';
+    el.textContent = msg;
+}
+
+async function loadMentorGradebook() {
+    const box = document.getElementById('gradebookContent');
+    if (!box) return;
+    try {
+        const res = await fetch(`${API}/classrooms/${courseId}/gradebook`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => null);
+            box.innerHTML = `<div class="gb-item-card" style="color:#64748b;">${escapeHtml(formatApiError(err, 'Gradebook is only available to the instructor who owns this class.'))}</div>`;
+            return;
+        }
+        gradebookData = await res.json();
+        const gbBtn = document.getElementById('tabBtnGradebook');
+        if (gbBtn) {
+            const badgeCount = gradebookData.pending_grades > 0 ? ` (${gradebookData.pending_grades} to grade)` : ` (${gradebookData.enrolled_count})`;
+            gbBtn.textContent = `Gradebook & Attendance${badgeCount}`;
+        }
+        renderMentorGradebook(gradebookData);
+    } catch {
+        box.innerHTML = '<div class="gb-item-card" style="color:#b91c1c;">Could not load gradebook &amp; attendance.</div>';
+    }
+}
+
+function renderMentorGradebook(gb) {
+    const box = document.getElementById('gradebookContent');
+    if (!box) return;
+
+    const studentRows = (gb.students || []).length
+        ? gb.students.map(s => {
+            const pillClass = s.attendance_status === 'Completed' ? 'graded' : (s.attendance_status === 'Active' ? 'submitted' : 'revision');
+            const assignTxt = `${s.assignments_submitted}/${s.assignments_total}${s.avg_assignment_score !== null ? ` · Avg ${s.avg_assignment_score}` : ''}`;
+            const quizTxt = `${s.quizzes_attempted}/${s.quizzes_total}${s.avg_quiz_score !== null ? ` · Avg ${s.avg_quiz_score}%` : ''}`;
+            const lastAct = s.last_activity_at ? new Date(s.last_activity_at).toLocaleDateString() : '—';
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(s.full_name)}</strong><div style="font-size:.74rem;color:#64748b;">${escapeHtml(s.email)}</div></td>
+                    <td><span class="cw-pill ${pillClass}">${escapeHtml(s.attendance_status)}</span></td>
+                    <td>${s.progress}% <span style="color:#64748b;font-size:.75rem;">(${s.completed_modules}/${s.total_modules} mod)</span></td>
+                    <td>${escapeHtml(assignTxt)}</td>
+                    <td>${escapeHtml(quizTxt)}</td>
+                    <td style="color:#64748b;">${escapeHtml(lastAct)}</td>
+                </tr>
+            `;
+        }).join('')
+        : `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:1.25rem;">No mentees enrolled or participating in this class yet.</td></tr>`;
+
+    const assignmentsHtml = (gb.assignments || []).length
+        ? gb.assignments.map(a => {
+            const subsHtml = (a.submissions || []).length
+                ? a.submissions.map(s => `
+                    <div class="gb-sub-row">
+                        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                            <strong>${escapeHtml(s.student_name)} <span style="font-weight:400;color:#64748b;">(${escapeHtml(s.student_email)})</span></strong>
+                            <span class="cw-pill ${s.status === 'graded' ? 'graded' : (s.status === 'needs_revision' ? 'revision' : 'submitted')}">${escapeHtml(s.status.replace('_', ' '))}${s.score !== null && s.score !== undefined ? ` · ${s.score}/${a.points}` : ''}</span>
+                        </div>
+                        ${s.submission_url ? `<div style="margin-bottom:4px;"><a href="${escapeHtml(s.submission_url)}" target="_blank" rel="noopener" style="color:#035082;font-weight:600;">Open Submission Link</a></div>` : ''}
+                        ${s.submission_text ? `<div style="margin-bottom:6px;color:#334155;white-space:pre-wrap;">${escapeHtml(s.submission_text)}</div>` : ''}
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <input id="gb-score-${s.id}" type="number" min="0" max="${a.points}" value="${s.score ?? ''}" placeholder="0-${a.points}" class="cw-input" style="width:92px;">
+                            <select id="gb-status-${s.id}" class="cw-select" style="width:auto;">
+                                <option value="graded" ${s.status !== 'needs_revision' ? 'selected' : ''}>Graded</option>
+                                <option value="needs_revision" ${s.status === 'needs_revision' ? 'selected' : ''}>Needs Revision</option>
+                            </select>
+                            <input id="gb-fb-${s.id}" value="${escapeHtml(s.feedback || '')}" placeholder="Feedback for mentee..." class="cw-input" style="flex:1;min-width:160px;">
+                            <button type="button" class="cw-btn" onclick="gradeSubmissionInline(${s.id}, ${a.points})">Save Grade</button>
+                        </div>
+                    </div>
+                `).join('')
+                : '<div style="font-size:.8rem;color:#64748b;margin-top:.5rem;">No student submissions yet.</div>';
+
+            return `
+                <div class="gb-item-card">
+                    <div class="gb-item-head">
+                        <div>
+                            <div style="font-weight:700;font-size:.92rem;color:#0f172a;">${escapeHtml(a.title)}</div>
+                            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">${a.points} pts · ${a.submission_count} submitted · ${a.graded_count} graded${a.pending_count ? ` · ${a.pending_count} pending` : ''}${a.due_at ? ' · Due ' + new Date(a.due_at).toLocaleDateString() : ''}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="cw-btn-outline" onclick="toggleGbAssignmentEditor(${a.id})">Edit</button>
+                            <button type="button" class="cw-btn-danger" onclick="deleteGbAssignment(${a.id})">Delete</button>
+                        </div>
+                    </div>
+                    <div id="gb-assign-editor-${a.id}" style="display:none;"></div>
+                    ${subsHtml}
+                </div>
+            `;
+        }).join('')
+        : '<div class="gb-item-card" style="color:#64748b;font-size:.84rem;">No assignments created for this class yet. Create one from <a href="mentor_dashboard.html#assignmentForm">Mentor Dashboard</a>.</div>';
+
+    const quizzesHtml = (gb.quizzes || []).length
+        ? gb.quizzes.map(q => {
+            const attsHtml = (q.attempts || []).length
+                ? q.attempts.map(att => `
+                    <div class="gb-sub-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <strong>${escapeHtml(att.student_name)}</strong>
+                            <span style="color:#64748b;font-size:.76rem;margin-left:6px;">${att.submitted_at ? new Date(att.submitted_at).toLocaleString() : ''}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-weight:700;">${att.score}% (${att.correct_count}/${att.total_questions})</span>
+                            <span class="cw-pill ${att.passed ? 'graded' : 'revision'}">${att.passed ? 'Passed' : 'Needs Retry'}</span>
+                        </div>
+                    </div>
+                `).join('')
+                : '<div style="font-size:.8rem;color:#64748b;margin-top:.5rem;">No student quiz attempts yet.</div>';
+
+            return `
+                <div class="gb-item-card">
+                    <div class="gb-item-head">
+                        <div>
+                            <div style="font-weight:700;font-size:.92rem;color:#0f172a;">${escapeHtml(q.title)}</div>
+                            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">${(q.questions || []).length} questions · ${q.time_limit_minutes} min · ${q.unique_students} mentee${q.unique_students === 1 ? '' : 's'} attempted · ${q.attempt_count} total attempts${q.avg_score !== null ? ` · Avg ${q.avg_score}%` : ''}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="cw-btn-outline" onclick="toggleGbQuizEditor(${q.id})">Edit Questions</button>
+                            <button type="button" class="cw-btn-danger" onclick="deleteGbQuiz(${q.id})">Delete</button>
+                        </div>
+                    </div>
+                    <div id="gb-quiz-editor-${q.id}" style="display:none;"></div>
+                    ${attsHtml}
+                </div>
+            `;
+        }).join('')
+        : '<div class="gb-item-card" style="color:#64748b;font-size:.84rem;">No quizzes created for this class yet. Build an objective quiz from <a href="mentor_dashboard.html#quizForm">Mentor Dashboard</a>.</div>';
+
+    box.innerHTML = `
+        <div class="gb-kpis">
+            <div class="gb-kpi"><div class="gb-kpi-label">Enrolled</div><div class="gb-kpi-val">${gb.enrolled_count}</div></div>
+            <div class="gb-kpi"><div class="gb-kpi-label">Active / Completed</div><div class="gb-kpi-val">${gb.active_count} <span style="font-size:.82rem;color:#64748b;font-weight:500;">(${gb.completed_count} done)</span></div></div>
+            <div class="gb-kpi"><div class="gb-kpi-label">Pending Grades</div><div class="gb-kpi-val">${gb.pending_grades}</div></div>
+            <div class="gb-kpi"><div class="gb-kpi-label">Avg Quiz Score</div><div class="gb-kpi-val">${gb.avg_quiz_score !== null ? gb.avg_quiz_score + '%' : '—'}</div></div>
+        </div>
+
+        <div class="gb-section">
+            <div class="gb-section-head">
+                <div class="gb-section-title">Attendance &amp; Mentee Progress</div>
+                <button type="button" class="cw-btn-outline" onclick="loadMentorGradebook()">Refresh</button>
+            </div>
+            <div class="gb-table-wrap">
+                <table class="gb-table">
+                    <thead>
+                        <tr>
+                            <th>Mentee</th>
+                            <th>Attendance</th>
+                            <th>Module Progress</th>
+                            <th>Assignments</th>
+                            <th>Quizzes</th>
+                            <th>Last Active</th>
+                        </tr>
+                    </thead>
+                    <tbody>${studentRows}</tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="gb-section">
+            <div class="gb-section-head">
+                <div class="gb-section-title">Assignments &amp; Grading (${(gb.assignments || []).length})</div>
+                <a href="mentor_dashboard.html#assignmentForm" class="cw-btn-outline" style="text-decoration:none;">+ New Assignment</a>
+            </div>
+            ${assignmentsHtml}
+        </div>
+
+        <div class="gb-section">
+            <div class="gb-section-head">
+                <div class="gb-section-title">Objective Quizzes &amp; Scores (${(gb.quizzes || []).length})</div>
+                <a href="mentor_dashboard.html#quizForm" class="cw-btn-outline" style="text-decoration:none;">+ New Quiz</a>
+            </div>
+            ${quizzesHtml}
+        </div>
+    `;
+}
+
+async function gradeSubmissionInline(submissionId, maxPoints) {
+    const raw = document.getElementById(`gb-score-${submissionId}`)?.value;
+    const score = Number(raw);
+    const status = document.getElementById(`gb-status-${submissionId}`)?.value || 'graded';
+    const feedback = document.getElementById(`gb-fb-${submissionId}`)?.value.trim() || null;
+    if (raw === '' || Number.isNaN(score) || score < 0 || score > maxPoints) {
+        showGradebookFeedback('error', `Score must be between 0 and ${maxPoints}.`);
+        return;
+    }
+    const r = await fetch(`${API}/classrooms/assignments/submissions/${submissionId}/grade`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, feedback, status }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+        showGradebookFeedback('error', formatApiError(data, 'Could not save grade.'));
+        return;
+    }
+    showGradebookFeedback('success', status === 'needs_revision' ? 'Revision requested and feedback saved.' : 'Grade saved and XP updated.');
+    await loadMentorGradebook();
+}
+
+function toLocalDatetimeInput(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toggleGbAssignmentEditor(assignId) {
+    const box = document.getElementById(`gb-assign-editor-${assignId}`);
+    if (!box) return;
+    if (box.style.display === 'block') { box.style.display = 'none'; return; }
+    const a = (gradebookData?.assignments || []).find(item => item.id === assignId);
+    if (!a) return;
+    box.style.display = 'block';
+    box.innerHTML = `
+        <div class="gb-editor">
+            <div style="font-size:.78rem;font-weight:700;color:#035082;">Edit Assignment</div>
+            <input id="gb-ed-a-title-${a.id}" class="cw-input" value="${escapeHtml(a.title)}" placeholder="Assignment title">
+            <textarea id="gb-ed-a-inst-${a.id}" class="cw-textarea" rows="2" placeholder="Instructions">${escapeHtml(a.instructions || '')}</textarea>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="gb-ed-a-due-${a.id}" type="datetime-local" class="cw-input" value="${toLocalDatetimeInput(a.due_at)}">
+                <input id="gb-ed-a-pts-${a.id}" type="number" min="1" max="1000" class="cw-input" value="${a.points || 100}" placeholder="Max points">
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="cw-btn" onclick="saveGbAssignment(${a.id})">Save Changes</button>
+                <button type="button" class="cw-btn-outline" onclick="toggleGbAssignmentEditor(${a.id})">Cancel</button>
+            </div>
+        </div>
+    `;
+}
+
+async function saveGbAssignment(assignId) {
+    const title = document.getElementById(`gb-ed-a-title-${assignId}`)?.value.trim();
+    const instructions = document.getElementById(`gb-ed-a-inst-${assignId}`)?.value.trim() || null;
+    const dueVal = document.getElementById(`gb-ed-a-due-${assignId}`)?.value;
+    const points = Number(document.getElementById(`gb-ed-a-pts-${assignId}`)?.value || 100);
+    if (!title) { showGradebookFeedback('error', 'Assignment title is required.'); return; }
+    const r = await fetch(`${API}/classrooms/assignments/${assignId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title,
+            instructions,
+            due_at: dueVal ? new Date(dueVal).toISOString() : null,
+            points,
+        }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not update assignment.')); return; }
+    showGradebookFeedback('success', 'Assignment updated.');
+    await Promise.all([loadMentorGradebook(), loadClasswork()]);
+}
+
+async function deleteGbAssignment(assignId) {
+    if (!confirm('Delete this assignment and all its submissions?')) return;
+    const r = await fetch(`${API}/classrooms/assignments/${assignId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not delete assignment.')); return; }
+    showGradebookFeedback('success', 'Assignment deleted.');
+    await Promise.all([loadMentorGradebook(), loadClasswork()]);
+}
+
+let gbQuestionSeq = 0;
+
+function renderGbQuizQuestionBlock(qObj = {}) {
+    gbQuestionSeq += 1;
+    const uid = gbQuestionSeq;
+    const text = qObj.question || qObj.prompt || '';
+    const opts = Array.isArray(qObj.options) ? qObj.options : [];
+    const padded = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || ''];
+    const cIdx = typeof qObj.correct_index === 'number' ? qObj.correct_index : 0;
+    const letters = ['A', 'B', 'C', 'D'];
+    return `
+        <div class="gb-q-block" data-gb-q="1">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:.76rem;font-weight:700;color:#035082;">Question</span>
+                <button type="button" class="cw-btn-danger" style="padding:2px 8px;font-size:.72rem;" onclick="this.closest('.gb-q-block').remove()">Remove</button>
+            </div>
+            <input type="text" class="cw-input gb-q-text" placeholder="Question text..." value="${escapeHtml(text)}">
+            ${letters.map((ltr, i) => `
+                <div class="gb-opt-row ${i === cIdx ? 'is-correct' : ''}">
+                    <input type="radio" name="gb-q-rad-${uid}" value="${i}" ${i === cIdx ? 'checked' : ''} onchange="this.closest('.gb-q-block').querySelectorAll('.gb-opt-row').forEach(r => r.classList.toggle('is-correct', r.querySelector('input[type=radio]').checked))">
+                    <span style="font-size:.75rem;font-weight:700;color:#475569;">${ltr}.</span>
+                    <input type="text" class="cw-input gb-q-opt" style="padding:5px 7px;" placeholder="Option ${ltr}${i < 2 ? ' (required)' : ' (optional)'}" value="${escapeHtml(padded[i])}">
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function toggleGbQuizEditor(quizId) {
+    const box = document.getElementById(`gb-quiz-editor-${quizId}`);
+    if (!box) return;
+    if (box.style.display === 'block') { box.style.display = 'none'; return; }
+    const q = (gradebookData?.quizzes || []).find(item => item.id === quizId);
+    if (!q) return;
+    const existingQs = Array.isArray(q.questions) && q.questions.length ? q.questions : [{}];
+    box.style.display = 'block';
+    box.innerHTML = `
+        <div class="gb-editor">
+            <div style="font-size:.78rem;font-weight:700;color:#035082;">Edit Objective Quiz</div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+                <input id="gb-ed-q-title-${q.id}" class="cw-input" value="${escapeHtml(q.title)}" placeholder="Quiz title">
+                <input id="gb-ed-q-time-${q.id}" type="number" min="1" max="300" class="cw-input" value="${q.time_limit_minutes || 10}" placeholder="Minutes">
+            </div>
+            <textarea id="gb-ed-q-desc-${q.id}" class="cw-textarea" rows="2" placeholder="Description">${escapeHtml(q.description || '')}</textarea>
+            <div id="gb-ed-q-list-${q.id}" style="display:flex;flex-direction:column;gap:8px;">
+                ${existingQs.map(item => renderGbQuizQuestionBlock(item)).join('')}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="cw-btn-outline" onclick="addGbQuizQuestion(${q.id})">+ Add Question</button>
+                <button type="button" class="cw-btn" onclick="saveGbQuiz(${q.id})">Save Quiz</button>
+                <button type="button" class="cw-btn-outline" onclick="toggleGbQuizEditor(${q.id})">Cancel</button>
+            </div>
+        </div>
+    `;
+}
+
+function addGbQuizQuestion(quizId) {
+    const list = document.getElementById(`gb-ed-q-list-${quizId}`);
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', renderGbQuizQuestionBlock({}));
+}
+
+async function saveGbQuiz(quizId) {
+    const title = document.getElementById(`gb-ed-q-title-${quizId}`)?.value.trim();
+    const description = document.getElementById(`gb-ed-q-desc-${quizId}`)?.value.trim() || null;
+    const timeLimit = Number(document.getElementById(`gb-ed-q-time-${quizId}`)?.value || 10);
+    if (!title) { showGradebookFeedback('error', 'Quiz title is required.'); return; }
+
+    const blocks = [...document.querySelectorAll(`#gb-ed-q-list-${quizId} .gb-q-block`)];
+    if (!blocks.length) { showGradebookFeedback('error', 'Add at least one objective question.'); return; }
+
+    const questions = [];
+    for (let i = 0; i < blocks.length; i++) {
+        const qText = blocks[i].querySelector('.gb-q-text')?.value.trim() || '';
+        if (!qText) { showGradebookFeedback('error', `Enter question text for Question ${i + 1}.`); return; }
+        const optRows = [...blocks[i].querySelectorAll('.gb-opt-row')];
+        const options = [];
+        let correctIndex = null;
+        for (const row of optRows) {
+            const val = row.querySelector('.gb-q-opt')?.value.trim() || '';
+            const checked = Boolean(row.querySelector('input[type="radio"]')?.checked);
+            if (val) {
+                if (checked) correctIndex = options.length;
+                options.push(val);
+            } else if (checked) {
+                showGradebookFeedback('error', `Question ${i + 1}: the selected correct option cannot be empty.`);
+                return;
+            }
+        }
+        if (options.length < 2 || correctIndex === null) {
+            showGradebookFeedback('error', `Question ${i + 1}: add at least 2 options and mark the correct one.`);
+            return;
+        }
+        questions.push({ question: qText, options, correct_index: correctIndex });
+    }
+
+    const r = await fetch(`${API}/classrooms/quizzes/${quizId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, description, time_limit_minutes: timeLimit, questions }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not update quiz.')); return; }
+    showGradebookFeedback('success', 'Objective quiz updated.');
+    await Promise.all([loadMentorGradebook(), loadClasswork()]);
+}
+
+async function deleteGbQuiz(quizId) {
+    if (!confirm('Delete this quiz and all student attempts?')) return;
+    const r = await fetch(`${API}/classrooms/quizzes/${quizId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { showGradebookFeedback('error', formatApiError(data, 'Could not delete quiz.')); return; }
+    showGradebookFeedback('success', 'Quiz deleted.');
+    await Promise.all([loadMentorGradebook(), loadClasswork()]);
 }
 
 async function completeLesson() {
