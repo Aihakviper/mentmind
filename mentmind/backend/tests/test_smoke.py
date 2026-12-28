@@ -261,3 +261,33 @@ def test_ai_mentor_fallback_clean(client):
     reply_text = resp.json()["reply"]["content"]
     assert "MentMinds" in reply_text
     assert "📈" not in reply_text
+
+
+def test_brevo_https_email_dispatch(monkeypatch):
+    import json
+    import email_utils
+
+    captured = {}
+
+    class _DummyResp:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def _fake_urlopen(req, timeout=15):
+        captured["url"] = req.full_url
+        captured["api_key"] = req.headers.get("Api-key")
+        captured["body"] = json.loads(req.data.decode("utf-8"))
+        return _DummyResp()
+
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test-only")
+    monkeypatch.setenv("DEFAULT_FROM_EMAIL", "sender@mentminds.com")
+    monkeypatch.setattr(email_utils.urllib.request, "urlopen", _fake_urlopen)
+
+    ok = email_utils.send_verification_email("user@mentminds.com", "Abubakar", "tok123")
+    assert ok is True
+    assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert captured["api_key"] == "xkeysib-test-only"
+    assert captured["body"]["to"] == [{"email": "user@mentminds.com"}]
+    assert "tok123" in captured["body"]["htmlContent"]
+

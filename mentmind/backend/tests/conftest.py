@@ -30,6 +30,8 @@ os.environ["OPENAI_API_KEY"] = ""
 os.environ["AI_API_KEY"] = ""
 os.environ["EMAIL_HOST_USER"] = ""
 os.environ["EMAIL_HOST_PASSWORD"] = ""
+os.environ["BREVO_API_KEY"] = ""
+os.environ["RESEND_API_KEY"] = ""
 
 # Map PostgreSQL ARRAY(...) to JSON when running on SQLite in tests
 sqlalchemy.ARRAY = lambda *args, **kwargs: JSON()
