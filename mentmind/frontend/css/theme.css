@@ -1308,6 +1308,74 @@ select optgroup {
     }
 }
 
+/* Global unverified-email reminder banner (injected by js/nav.js) */
+.mm-verify-banner {
+    margin-left: var(--mm-sidebar-w);
+    background: #fef3c7;
+    color: #92400e;
+    border-bottom: 1px solid #fde68a;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+    transition: margin-left 0.2s ease;
+}
+
+.mm-verify-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mm-verify-feedback {
+    color: #0369a1;
+    font-weight: 600;
+}
+
+.mm-verify-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mm-verify-btn {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mm-verify-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.mm-verify-dismiss {
+    background: transparent;
+    color: #92400e;
+    border: 1px solid #d97706;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 960px) {
+    .mm-verify-banner {
+        margin-left: 0;
+        padding: 10px 14px;
+    }
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */

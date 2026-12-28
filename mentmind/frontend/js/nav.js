@@ -212,8 +212,94 @@
         });
         aside.querySelector('.mm-signout-btn').addEventListener('click', signOut);
 
+        // Show resend-verification banner across all logged-in pages if email is unverified
+        if (localStorage.getItem('accessToken') && user && user.email && user.is_verified === false) {
+            mountEmailVerificationBanner(user);
+        }
+
         // Keep existing page logout() calls consistent if not already defined
         window.mmSignOut = signOut;
+    }
+
+    function mountEmailVerificationBanner(user) {
+        const api = window.MENTMINDS_API_URL || 'http://127.0.0.1:8002/api';
+        const token = localStorage.getItem('accessToken');
+        const banner = document.createElement('div');
+        banner.className = 'mm-verify-banner';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML = `
+            <div class="mm-verify-text">
+                <strong>Email not verified:</strong>
+                <span>Please verify <strong>${escapeText(user.email)}</strong> to secure your account.</span>
+                <span class="mm-verify-feedback" id="mmVerifyFeedback"></span>
+            </div>
+            <div class="mm-verify-actions">
+                <button type="button" class="mm-verify-btn" id="mmResendVerifyBtn">Resend verification email</button>
+                <button type="button" class="mm-verify-dismiss" id="mmDismissVerifyBtn" aria-label="Dismiss notice">Dismiss</button>
+            </div>
+        `;
+        const mobileEl = document.querySelector('.mm-mobile-bar');
+        if (mobileEl) {
+            mobileEl.insertAdjacentElement('afterend', banner);
+        } else {
+            document.body.prepend(banner);
+        }
+
+        const resendBtn = banner.querySelector('#mmResendVerifyBtn');
+        const dismissBtn = banner.querySelector('#mmDismissVerifyBtn');
+        const feedbackEl = banner.querySelector('#mmVerifyFeedback');
+
+        dismissBtn.addEventListener('click', () => banner.remove());
+
+        resendBtn.addEventListener('click', async () => {
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Sending...';
+            feedbackEl.textContent = '';
+            try {
+                const res = await fetch(`${api}/auth/resend-verification`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: user.email }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    const detail = typeof data?.detail === 'string'
+                        ? data.detail
+                        : (Array.isArray(data?.detail) ? data.detail.map(i => i.msg).join('. ') : 'Failed to send email.');
+                    throw new Error(detail);
+                }
+                feedbackEl.textContent = 'Verification email sent. Check your inbox and spam folder.';
+                let remaining = 60;
+                resendBtn.textContent = `Resend in ${remaining}s`;
+                const timer = setInterval(() => {
+                    remaining -= 1;
+                    if (remaining <= 0) {
+                        clearInterval(timer);
+                        resendBtn.disabled = false;
+                        resendBtn.textContent = 'Resend verification email';
+                    } else {
+                        resendBtn.textContent = `Resend in ${remaining}s`;
+                    }
+                }, 1000);
+            } catch (err) {
+                feedbackEl.textContent = err.message || 'Could not resend verification email.';
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend verification email';
+            }
+        });
+
+        // Silently refresh /auth/me so banner disappears automatically once verified
+        if (token) {
+            fetch(`${api}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } })
+                .then(r => (r.ok ? r.json() : null))
+                .then(fresh => {
+                    if (fresh && fresh.is_verified) {
+                        localStorage.setItem('user', JSON.stringify(fresh));
+                        banner.remove();
+                    }
+                })
+                .catch(() => {});
+        }
     }
 
     if (document.readyState === 'loading') {

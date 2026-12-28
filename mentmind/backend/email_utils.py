@@ -21,22 +21,31 @@ from decouple import config
 logger = logging.getLogger(__name__)
 
 
+def _clean_env(key: str, default: str = "") -> str:
+    return config(key, default=default).strip().strip('"').strip("'")
+
+
 def _email_settings() -> dict:
     return {
         "debug": config("DEBUG", default=False, cast=bool),
-        "brevo_api_key": config("BREVO_API_KEY", default="").strip(),
-        "resend_api_key": config("RESEND_API_KEY", default="").strip(),
-        "smtp_host": config("EMAIL_HOST", default="smtp.gmail.com").strip(),
+        "brevo_api_key": _clean_env("BREVO_API_KEY"),
+        "resend_api_key": _clean_env("RESEND_API_KEY"),
+        "smtp_host": _clean_env("EMAIL_HOST", "smtp.gmail.com"),
         "smtp_port": config("EMAIL_PORT", default=587, cast=int),
-        "smtp_user": config("EMAIL_HOST_USER", default="").strip(),
-        "smtp_password": config("EMAIL_HOST_PASSWORD", default="").strip(),
-        "from_email": config("DEFAULT_FROM_EMAIL", default="noreply@mentminds.com").strip(),
-        "from_name": config("DEFAULT_FROM_NAME", default="MentMinds").strip(),
-        "frontend_url": config("FRONTEND_URL", default="http://localhost:5500").strip().rstrip("/"),
+        "smtp_user": _clean_env("EMAIL_HOST_USER"),
+        "smtp_password": _clean_env("EMAIL_HOST_PASSWORD"),
+        "from_email": _clean_env("DEFAULT_FROM_EMAIL", "noreply@mentminds.com"),
+        "from_name": _clean_env("DEFAULT_FROM_NAME", "MentMinds"),
+        "frontend_url": _clean_env("FRONTEND_URL", "http://localhost:5500").rstrip("/"),
     }
 
 
 def _send_via_brevo(cfg: dict, to_email: str, subject: str, html_content: str) -> bool:
+    if cfg["brevo_api_key"].startswith("xsmtpsib-"):
+        logger.warning(
+            "BREVO_API_KEY starts with 'xsmtpsib-' (SMTP key). "
+            "Use an API v3 key ('xkeysib-...') from Brevo -> SMTP & API -> API Keys."
+        )
     payload = json.dumps({
         "sender": {"name": cfg["from_name"], "email": cfg["from_email"]},
         "to": [{"email": to_email}],
