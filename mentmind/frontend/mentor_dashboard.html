@@ -744,13 +744,15 @@
         }
     }
 
+    let _lastUploadedResourceSize = null;
+
     async function uploadResourceFile() {
         const input = document.getElementById('resourceFile');
         const btn = document.getElementById('uploadResourceFileBtn');
         const file = input?.files?.[0];
         if (!file) {
             showToast('Select a file first before uploading', 'error');
-            return;
+            return false;
         }
         btn.disabled = true;
         btn.textContent = 'Uploading...';
@@ -768,6 +770,7 @@
                 throw new Error(msg);
             }
             document.getElementById('resourceUrl').value = data.file_url;
+            _lastUploadedResourceSize = data.file_size || null;
             if (data.file_type) {
                 const sel = document.getElementById('resourceType');
                 if (sel && [...sel.options].some(o => o.value === data.file_type)) {
@@ -775,8 +778,10 @@
                 }
             }
             showToast(`File uploaded (${data.file_size}) via ${data.storage}`, 'success');
+            return true;
         } catch (err) {
             showToast(err.message || 'Upload failed', 'error');
+            return false;
         } finally {
             btn.disabled = false;
             btn.textContent = 'Upload File';
@@ -785,17 +790,33 @@
 
     async function createResource(e) {
         e.preventDefault();
+        const fileInput = document.getElementById('resourceFile');
+        let fileUrl = document.getElementById('resourceUrl').value.trim() || null;
+
+        // Auto-upload chosen file if mentor clicked Publish directly
+        if (!fileUrl && fileInput?.files?.[0]) {
+            const ok = await uploadResourceFile();
+            if (!ok) return;
+            fileUrl = document.getElementById('resourceUrl').value.trim() || null;
+        }
+        if (!fileUrl) {
+            showToast('Select a file or paste a valid URL before publishing', 'error');
+            return;
+        }
+
         const payload = {
             title: document.getElementById('resourceTitle').value.trim(),
             description: document.getElementById('resourceDescription').value.trim(),
             file_type: document.getElementById('resourceType').value,
+            file_size: _lastUploadedResourceSize,
             category: document.getElementById('resourceCategory').value.trim() || 'General',
-            file_url: document.getElementById('resourceUrl').value.trim() || null,
+            file_url: fileUrl,
             is_public: true
         };
         try {
             await postTool(`${API_URL}/resources`, payload, 'Resource published');
             e.target.reset();
+            _lastUploadedResourceSize = null;
             document.getElementById('resourceCategory').value = 'General';
             await loadResourceStats();
         } catch (err) {

@@ -230,7 +230,7 @@
                 <option value="zip">Archive</option>
                 <option value="other">Other</option>
             </select>
-            <input id="uploadCategory" placeholder="Category" value="General"><input id="uploadUrl" placeholder="File URL or share link"><button class="upload-submit" type="submit">Publish</button>
+            <input id="uploadCategory" placeholder="Category" value="General"><input id="uploadFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp,.mp4,.webm"><input id="uploadUrl" placeholder="Or paste File URL / share link"><button class="upload-submit" id="uploadSubmitBtn" type="submit">Publish</button>
         </div>
     </form>
 
@@ -322,16 +322,49 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function uploadResource(e) {
     e.preventDefault();
-    const payload = {
-        title: document.getElementById('uploadTitle').value.trim(),
-        description: document.getElementById('uploadDescription').value.trim(),
-        file_type: document.getElementById('uploadType').value,
-        category: document.getElementById('uploadCategory').value.trim() || 'General',
-        file_url: document.getElementById('uploadUrl').value.trim() || null,
-        is_public: true
-    };
+    const submitBtn = document.getElementById('uploadSubmitBtn');
+    const fileInput = document.getElementById('uploadFile');
+    const selectedFile = fileInput?.files?.[0];
+    let fileUrl = document.getElementById('uploadUrl').value.trim() || null;
+    let fileSize = null;
+    let fileType = document.getElementById('uploadType').value;
+
+    if (!selectedFile && !fileUrl) {
+        showToast('Select a file to upload or paste a valid URL.', 'error');
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = selectedFile ? 'Uploading...' : 'Publishing...';
 
     try {
+        if (selectedFile) {
+            const fd = new FormData();
+            fd.append('file', selectedFile);
+            const upRes = await fetch(`${API}/resources/upload`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+                body: fd,
+            });
+            const upData = await upRes.json().catch(() => ({}));
+            if (!upRes.ok) {
+                throw new Error(typeof upData.detail === 'string' ? upData.detail : 'File upload failed');
+            }
+            fileUrl = upData.file_url;
+            fileSize = upData.file_size || null;
+            if (upData.file_type) fileType = upData.file_type;
+        }
+
+        const payload = {
+            title: document.getElementById('uploadTitle').value.trim(),
+            description: document.getElementById('uploadDescription').value.trim(),
+            file_type: fileType,
+            file_size: fileSize,
+            category: document.getElementById('uploadCategory').value.trim() || 'General',
+            file_url: fileUrl,
+            is_public: true
+        };
+
         const r = await fetch(`${API}/resources`, {
             method: 'POST',
             headers: {
@@ -341,13 +374,21 @@ async function uploadResource(e) {
             body: JSON.stringify(payload)
         });
         const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.detail || 'Failed to publish resource');
+        if (!r.ok) {
+            const msg = typeof data.detail === 'string'
+                ? data.detail
+                : (Array.isArray(data.detail) ? data.detail.map(i => i.msg).join('. ') : 'Failed to publish resource');
+            throw new Error(msg);
+        }
         showToast('Resource published', 'success');
         e.target.reset();
         document.getElementById('uploadCategory').value = 'General';
         await loadResources();
     } catch (err) {
-        showToast(err.message, 'info');
+        showToast(err.message || 'Upload failed', 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publish';
     }
 }
 
@@ -403,6 +444,27 @@ function filterBySort(sort) {
     loadResources();
 }
 
+function escHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[ch]));
+}
+
+function buildDownloadUrl(rawUrl, title) {
+    if (!rawUrl) return '';
+    try {
+        const u = new URL(rawUrl, window.location.origin);
+        if (u.pathname.includes('/storage/v1/object/public/')) {
+            const safeName = (title || 'resource').replace(/[^a-zA-Z0-9._-]+/g, '_');
+            u.searchParams.set('download', safeName);
+            return u.toString();
+        }
+        return u.toString();
+    } catch {
+        return rawUrl;
+    }
+}
+
 function renderResources(list) {
     const grid = document.getElementById('resourcesGrid');
 
@@ -414,58 +476,72 @@ function renderResources(list) {
         return;
     }
 
+    const meId = user.id;
+    const isAdmin = (user.role || '').toLowerCase() === 'admin';
+
     grid.innerHTML = list.map(r => {
         const ft      = FILE_ICONS[r.file_type] || FILE_ICONS.other;
-        const initials = r.uploader.full_name.split(' ').map(n => n[0]).join('');
+        const initials = (r.uploader?.full_name || 'U').split(' ').map(n => n[0]).join('');
+        const canDelete = isAdmin || (meId && r.uploader?.id === meId);
+        const viewUrl = r.file_url ? escHtml(r.file_url) : '';
+        const dlUrl = r.file_url ? escHtml(buildDownloadUrl(r.file_url, r.title)) : '';
+
+        const actionsHtml = r.file_url
+            ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <a class="download-btn" href="${viewUrl}" target="_blank" rel="noopener" onclick="trackResourceOpen(${r.id})" style="text-decoration:none;">View</a>
+                <a class="download-btn" href="${dlUrl}" download onclick="trackResourceOpen(${r.id})" style="text-decoration:none;">Download</a>
+                ${canDelete ? `<button type="button" class="download-btn" onclick="deleteResource(${r.id})" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">Delete</button>` : ''}
+               </div>`
+            : `<div style="display:flex;gap:6px;align-items:center;">
+                <span style="font-size:0.78rem;color:#64748b;">No file attached</span>
+                ${canDelete ? `<button type="button" class="download-btn" onclick="deleteResource(${r.id})" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">Delete</button>` : ''}
+               </div>`;
 
         return `
         <div class="res-card"><div class="res-card-top"><div class="res-icon ${ft.cls}">${ft.icon}</div>
-                <div class="res-meta"><div class="res-title" title="${r.title}">${r.title}</div>
-                    <div class="res-desc">${r.description || 'No description provided.'}</div>
+                <div class="res-meta"><div class="res-title" title="${escHtml(r.title)}">${escHtml(r.title)}</div>
+                    <div class="res-desc">${escHtml(r.description || 'No description provided.')}</div>
                 </div>
             </div>
 
-            <div class="res-tags">${r.category ? `<span class="tag tag-cat">${r.category}</span>` : ''}
-                <span class="tag tag-type">${r.file_type.toUpperCase()}</span>
-                ${r.file_size ? `<span class="tag tag-size">${r.file_size}</span>` : ''}
+            <div class="res-tags">${r.category ? `<span class="tag tag-cat">${escHtml(r.category)}</span>` : ''}
+                <span class="tag tag-type">${escHtml((r.file_type || 'other').toUpperCase())}</span>
+                ${r.file_size ? `<span class="tag tag-size">${escHtml(r.file_size)}</span>` : ''}
             </div>
 
-            <div class="res-footer"><div class="uploader-row"><div class="uploader-avatar">${initials}</div>
-                    <div><div class="uploader-name">${r.uploader.full_name}</div>
-                        <div class="res-time">${r.time_ago}</div>
+            <div class="res-footer"><div class="uploader-row"><div class="uploader-avatar">${escHtml(initials)}</div>
+                    <div><div class="uploader-name">${escHtml(r.uploader?.full_name || 'Mentor')}</div>
+                        <div class="res-time">${escHtml(r.time_ago || '')}</div>
                     </div>
                 </div>
-                <button class="download-btn" onclick="downloadResource(${r.id}, '${r.title.replace(/'/g,"\\'")}', event)">⬇ Download
-                </button>
+                ${actionsHtml}
             </div>
         </div>`;
     }).join('');
 }
 
-async function downloadResource(id, title, e) {
-    e.stopPropagation();
+function trackResourceOpen(id) {
+    fetch(`${API}/resources/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+    }).then(() => {
+        const res = allResources.find(r => r.id === id);
+        if (res) res.download_count = (res.download_count || 0) + 1;
+    }).catch(() => {});
+}
 
+async function deleteResource(id) {
+    if (!confirm('Delete this resource?')) return;
     try {
         const r = await fetch(`${API}/resources/${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
         });
-        const data = await r.json();
-
-        if (data.file_url) {
-            window.open(data.file_url, '_blank');
-        } else {
-            // No real file URL yet — show informational toast
-            showToast(`"${title}" — download link coming soon!`, 'info');
-        }
-
-        // Update download count in the UI
-        const res = allResources.find(r => r.id === id);
-        if (res) {
-            res.download_count++;
-            applyFilters();
-        }
-
-    } catch { showToast('Failed to download', 'error'); }
+        if (!r.ok) throw new Error('Could not delete resource');
+        showToast('Resource deleted', 'success');
+        await loadResources();
+    } catch (err) {
+        showToast(err.message || 'Delete failed', 'error');
+    }
 }
 
 function showToast(msg, type = 'success') {
