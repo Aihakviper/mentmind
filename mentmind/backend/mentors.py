@@ -242,10 +242,11 @@ def list_mentors(
 ):
     """Browse all verified mentors with optional search, filtering and sorting."""
 
-    # Base query — verified & active mentors only
+    # Base query — verified & active mentors only (exclude admin/non-mentor accounts)
     q = db.query(MentorProfile).join(MentorProfile.user).filter(
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     )
 
     # ── Search ────────────────────────────────────────────────────────────────
@@ -329,6 +330,7 @@ def recommended_mentors(
     mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     ).all()
 
     status_map = get_connection_status_map(db, current_user.id)
@@ -369,14 +371,15 @@ def my_connections(
     )
 
     received_rows: list[MentorshipRequest] = []
-    mentor_profile = db.query(MentorProfile).filter(MentorProfile.user_id == current_user.id).first()
-    if mentor_profile:
-        received_rows = (
-            db.query(MentorshipRequest)
-            .filter(MentorshipRequest.mentor_id == mentor_profile.id)
-            .order_by(MentorshipRequest.created_at.desc())
-            .all()
-        )
+    if (current_user.role or "").lower() == "mentor":
+        mentor_profile = db.query(MentorProfile).filter(MentorProfile.user_id == current_user.id).first()
+        if mentor_profile:
+            received_rows = (
+                db.query(MentorshipRequest)
+                .filter(MentorshipRequest.mentor_id == mentor_profile.id)
+                .order_by(MentorshipRequest.created_at.desc())
+                .all()
+            )
 
     return MyConnectionsResponse(
         sent=[serialize_connection(r) for r in sent_rows],
@@ -467,6 +470,7 @@ def connect_with_mentor(
         MentorProfile.id == mentor_id,
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     ).first()
     if not mentor:
         raise HTTPException(status_code=404, detail="Mentor not found")
@@ -688,6 +692,7 @@ def rate_mentor_directly(
         MentorProfile.id == mentor_id,
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     ).first()
     if not mentor:
         raise HTTPException(status_code=404, detail="Mentor not found")
@@ -818,6 +823,7 @@ def get_mentor(
         MentorProfile.id == mentor_id,
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     ).first()
 
     if not mentor:

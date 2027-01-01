@@ -99,6 +99,7 @@ def get_top_matches(db: Session, mentee_profile: MenteeProfile, top_k: int = 3) 
     mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
         MentorProfile.verification_status == "verified",
         User.is_active == True,
+        User.role == "mentor",
     ).all()
 
     results = [

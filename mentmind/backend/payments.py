@@ -859,6 +859,15 @@ def admin_update_payout_status(
         pr.reference = payload.reference.strip() or None
     pr.processed_by = current_user.id
     pr.processed_at = datetime.now(timezone.utc)
+    from admin import record_admin_action
+    record_admin_action(
+        db,
+        current_user.id,
+        "payout_update",
+        "payout",
+        pr.id,
+        f"Marked mentor payout #{pr.id} (₦{pr.amount_ngn:,} to {pr.bank_name}) as '{pr.status}'.",
+    )
     db.commit()
     db.refresh(pr)
 

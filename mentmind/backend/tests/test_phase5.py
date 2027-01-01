@@ -324,3 +324,113 @@ def test_verifiable_course_certificate_flow(client):
     assert pub.json()["certificate"]["student_name"] == "Yusuf Danjuma"
     assert pub.json()["certificate"]["course_title"] == "Cloud Engineering Bootcamp"
     assert client.get("/api/certificates/verify/MM-CERT-DOES-NOT-EXIST").status_code == 404
+
+
+def test_admin_excluded_from_mentors_and_admin_ops_suite(client, db_session):
+    from models import MentorProfile, User
+    from security import hash_password
+
+    # Create admin who also has a leftover verified MentorProfile (common when promoting a mentor to admin)
+    admin_u = User(
+        email="ops_admin@mentminds.com",
+        full_name="Head Admin",
+        hashed_password=hash_password("Password123"),
+        role="admin",
+        is_verified=True,
+        is_active=True,
+    )
+    db_session.add(admin_u)
+    db_session.flush()
+    admin_mp = MentorProfile(
+        user_id=admin_u.id,
+        current_position="Founder",
+        company="MentMinds",
+        years_of_experience=10,
+        expertise_areas=["Engineering"],
+        verification_status="verified",
+    )
+    db_session.add(admin_mp)
+    db_session.commit()
+    admin_mp_id = admin_mp.id
+
+    admin_token = client.post(
+        "/api/auth/login", json={"email": "ops_admin@mentminds.com", "password": "Password123"}
+    ).json()["tokens"]["access_token"]
+
+    mentor_user, mentor_token = _register_and_login(client, "ops_mentor@mentminds.com", "Real Mentor", "mentor")
+    mentee_user, mentee_token = _register_and_login(client, "ops_mentee@mentminds.com", "Real Mentee", "mentee")
+
+    # Approve real mentor via admin endpoint -> sends notification & logs audit entry
+    m_prof = db_session.query(MentorProfile).filter(MentorProfile.user_id == mentor_user["id"]).first()
+    v_res = client.patch(
+        f"/api/admin/mentors/{m_prof.id}/verify",
+        headers=_auth(admin_token),
+        json={"status": "verified"},
+    )
+    assert v_res.status_code == 200
+
+    # Admin must NOT appear in discovery, recommended, dashboard matches, ML recommend, or admin mentor queue
+    disc = client.get("/api/mentors", headers=_auth(mentee_token)).json()["mentors"]
+    assert all(m["id"] != admin_mp_id for m in disc)
+    assert any(m["id"] == m_prof.id for m in disc)
+
+    rec = client.get("/api/mentors/recommended", headers=_auth(mentee_token)).json()["recommendations"]
+    assert all(m["id"] != admin_mp_id for m in rec)
+
+    dash = client.get("/api/dashboard/mentee", headers=_auth(mentee_token)).json()["mentor_matches"]
+    assert all(m["id"] != admin_mp_id for m in dash)
+
+    ml_rec = client.get(f"/api/ml/recommend/{mentee_user['id']}", headers=_auth(mentee_token)).json()
+    assert all(m["mentor_id"] != admin_mp_id for m in ml_rec)
+
+    admin_mentors = client.get("/api/admin/mentors?status=all", headers=_auth(admin_token)).json()
+    assert all(m["id"] != admin_mp_id for m in admin_mentors)
+
+    # Mentee attempting to connect to or view admin's old mentor profile is blocked with 404
+    assert client.get(f"/api/mentors/{admin_mp_id}", headers=_auth(mentee_token)).status_code == 404
+    assert client.post(
+        f"/api/mentors/{admin_mp_id}/connect",
+        headers=_auth(mentee_token),
+        json={"message": "Hi admin"},
+    ).status_code == 404
+
+    # Mentee sends connection to real mentor; if admin promotes real mentor to admin, pending request is auto-declined
+    c_res = client.post(
+        f"/api/mentors/{m_prof.id}/connect",
+        headers=_auth(mentee_token),
+        json={"message": "Please mentor me"},
+    )
+    assert c_res.status_code == 201
+    role_upd = client.patch(
+        f"/api/admin/users/{mentor_user['id']}/role",
+        headers=_auth(admin_token),
+        json={"role": "admin"},
+    )
+    assert role_upd.status_code == 200
+    assert role_upd.json()["role"] == "admin"
+
+    sent_conns = client.get("/api/mentors/connections/me", headers=_auth(mentee_token)).json()["sent"]
+    assert sent_conns[0]["status"] == "declined"
+
+    # Manual email verification, broadcast announcement, CSV export, and audit log
+    ve = client.patch(f"/api/admin/users/{mentee_user['id']}/verify-email", headers=_auth(admin_token))
+    assert ve.status_code == 200 and ve.json()["is_verified"] is True
+
+    bc = client.post(
+        "/api/admin/announcements",
+        headers=_auth(admin_token),
+        json={"audience": "mentee", "title": "Beta Launch", "message": "Welcome to MentMinds Beta!"},
+    )
+    assert bc.status_code == 200 and bc.json()["recipients"] == 1
+    m_notifs = client.get("/api/notifications", headers=_auth(mentee_token)).json()["notifications"]
+    assert any(n["title"] == "Beta Launch" for n in m_notifs)
+
+    csv_res = client.get("/api/admin/export/users", headers=_auth(admin_token))
+    assert csv_res.status_code == 200
+    assert "text/csv" in csv_res.headers["content-type"]
+    assert "ops_mentee@mentminds.com" in csv_res.text
+
+    logs = client.get("/api/admin/audit-logs", headers=_auth(admin_token)).json()
+    actions = {item["action"] for item in logs}
+    assert {"verify_mentor", "change_role", "verify_email", "broadcast_announcement"}.issubset(actions)
+

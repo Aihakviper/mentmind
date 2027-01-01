@@ -88,7 +88,7 @@
 
         const primaryLinks = isAdmin
             ? [
-                { label: 'Verification', href: 'admin.html', icon: 'admin', match: ['admin.html'] },
+                { label: 'Admin Console', href: 'admin.html', icon: 'admin', match: ['admin.html'] },
                 { label: 'Partner Hub', href: 'partner_dashboard.html', icon: 'opportunities', match: ['partner_dashboard.html'] },
                 { label: 'Mentors', href: 'discovery.html', icon: 'mentors', match: ['discovery.html'] },
                 { label: 'Classrooms', href: 'classrooms.html', icon: 'classrooms', match: ['classrooms.html', 'classroom_detail.html'] },

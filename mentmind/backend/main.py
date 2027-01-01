@@ -158,6 +158,7 @@ async def lifespan(app: FastAPI):
     from payments      import Payment, MentorPayoutAccount, PayoutRequest
     from notifications import Notification
     from certificates  import CourseCertificate
+    from admin         import AdminAuditLog
     from ai_matching   import MLMatchResult
     from ai_mentor     import ChatMessage
     Base.metadata.create_all(bind=engine)
@@ -190,6 +191,26 @@ async def lifespan(app: FastAPI):
             """))
     if config('SEED_SAMPLE_DATA', default=False, cast=bool):
         seed_sample_profiles()
+    # Ensure no dangling pending mentorship requests remain attached to admin accounts
+    cleanup_db = SessionLocal()
+    try:
+        admin_mentor_ids = [
+            row[0]
+            for row in cleanup_db.query(MentorProfile.id)
+            .join(MentorProfile.user)
+            .filter(User.role == "admin")
+            .all()
+        ]
+        if admin_mentor_ids:
+            cleanup_db.query(MentorshipRequest).filter(
+                MentorshipRequest.mentor_id.in_(admin_mentor_ids),
+                MentorshipRequest.status == "pending",
+            ).update({"status": "declined"}, synchronize_session=False)
+            cleanup_db.commit()
+    except Exception:
+        cleanup_db.rollback()
+    finally:
+        cleanup_db.close()
     print(" Database tables ready")
     yield
     print(" Shutting down...")

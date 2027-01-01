@@ -555,8 +555,10 @@ def recommend_for_mentee(
     if not mentee_profile:
         raise HTTPException(status_code=404, detail="Mentee profile not found")
 
-    mentors = db.query(MentorProfile).filter(
-        MentorProfile.verification_status == "verified"
+    mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
+        User.role == "mentor",
     ).all()
 
     return _score_mentor_list(mentors, mentee_profile, top_k=top_k)
@@ -588,8 +590,10 @@ def recommend_direct(
         goals=payload.goals,
     )
 
-    mentors = db.query(MentorProfile).filter(
-        MentorProfile.verification_status == "verified"
+    mentors = db.query(MentorProfile).join(MentorProfile.user).filter(
+        MentorProfile.verification_status == "verified",
+        User.is_active == True,
+        User.role == "mentor",
     ).all()
 
     return _score_mentor_list(

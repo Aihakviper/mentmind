@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Verification — MentMinds</title>
+    <title>Admin Console — MentMinds</title>
     <link rel="stylesheet" href="css/theme.css">
     <style>
         .admin-wrap {
-            max-width: 1120px;
+            max-width: 1180px;
             margin: 0 auto;
-            padding: 28px 24px 48px;
+            padding: 24px 24px 56px;
         }
         .admin-header {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 16px;
-            margin-bottom: 24px;
+            gap: 14px;
+            margin-bottom: 20px;
         }
         .admin-header h1 {
             font-size: 1.5rem;
@@ -26,64 +26,116 @@
         }
         .admin-header p {
             margin: 0;
-            color: var(--mm-muted, #64748b);
-            font-size: 0.92rem;
+            color: var(--mm-text-muted, #64748b);
+            font-size: 0.9rem;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
         }
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 14px;
-            margin-bottom: 24px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
         }
         .kpi-card {
             background: var(--mm-surface, #ffffff);
             border: 1px solid var(--mm-border, #e2e8f0);
             border-radius: 12px;
-            padding: 16px 18px;
+            padding: 14px 16px;
         }
         .kpi-label {
-            font-size: 0.78rem;
+            font-size: 0.72rem;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            color: var(--mm-muted, #64748b);
-            margin-bottom: 6px;
+            color: var(--mm-text-muted, #64748b);
+            margin-bottom: 4px;
+            font-weight: 600;
         }
         .kpi-value {
-            font-size: 1.65rem;
+            font-size: 1.45rem;
             font-weight: 700;
             color: var(--mm-text, #0f172a);
+        }
+        .kpi-sub {
+            font-size: 0.75rem;
+            color: var(--mm-text-muted, #64748b);
+            margin-top: 2px;
+        }
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid var(--mm-border, #e2e8f0);
+            padding-bottom: 10px;
+            margin-bottom: 18px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .admin-tab {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--mm-border, #cbd5e1);
+            background: var(--mm-surface, #ffffff);
+            color: var(--mm-text-secondary, #334155);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .admin-tab.active {
+            background: var(--mm-primary, #035082);
+            border-color: var(--mm-primary, #035082);
+            color: #ffffff;
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active {
+            display: block;
         }
         .toolbar {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 18px;
+            margin-bottom: 14px;
+            align-items: center;
         }
         .filter-btn {
-            padding: 8px 14px;
+            padding: 7px 13px;
             border-radius: 8px;
             border: 1px solid var(--mm-border, #cbd5e1);
             background: var(--mm-surface, #ffffff);
-            color: var(--mm-text, #334155);
+            color: var(--mm-text-secondary, #334155);
             font-weight: 600;
-            font-size: 0.86rem;
+            font-size: 0.84rem;
             cursor: pointer;
         }
         .filter-btn.active {
-            background: var(--mm-primary, #0284c7);
-            border-color: var(--mm-primary, #0284c7);
+            background: var(--mm-primary, #035082);
+            border-color: var(--mm-primary, #035082);
             color: #ffffff;
         }
         .panel {
             background: var(--mm-surface, #ffffff);
             border: 1px solid var(--mm-border, #e2e8f0);
             border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 22px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
         }
         .panel h2 {
-            margin: 0 0 14px;
-            font-size: 1.08rem;
+            margin: 0;
+            font-size: 1.04rem;
             color: var(--mm-text, #0f172a);
         }
         .table-wrap {
@@ -92,70 +144,61 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.9rem;
+            font-size: 0.86rem;
+            min-width: 620px;
         }
         th, td {
             text-align: left;
-            padding: 12px 10px;
+            padding: 11px 10px;
             border-bottom: 1px solid var(--mm-border, #e2e8f0);
             vertical-align: middle;
         }
         th {
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            color: var(--mm-muted, #64748b);
+            color: var(--mm-text-muted, #64748b);
+            background: #f8fafc;
         }
         .pill {
             display: inline-block;
             padding: 3px 9px;
             border-radius: 999px;
-            font-size: 0.76rem;
+            font-size: 0.74rem;
             font-weight: 600;
             text-transform: capitalize;
         }
         .pill-pending { background: #fef3c7; color: #92400e; }
-        .pill-verified { background: #dcfce7; color: #166534; }
-        .pill-rejected { background: #fee2e2; color: #991b1b; }
-        .pill-active { background: #dcfce7; color: #166534; }
-        .pill-blocked { background: #fee2e2; color: #991b1b; }
+        .pill-verified, .pill-active, .pill-paid { background: #dcfce7; color: #166534; }
+        .pill-rejected, .pill-blocked { background: #fee2e2; color: #991b1b; }
+        .pill-muted { background: #f1f5f9; color: #475569; }
         .actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
+            align-items: center;
         }
-        .btn-approve, .btn-reject, .btn-block, .btn-unblock {
-            padding: 6px 12px;
+        .btn-approve, .btn-reject, .btn-block, .btn-unblock, .btn-soft {
+            padding: 5px 10px;
             border-radius: 7px;
-            font-size: 0.82rem;
+            font-size: 0.78rem;
             font-weight: 600;
             border: 1px solid transparent;
             cursor: pointer;
+            white-space: nowrap;
         }
-        .btn-approve {
-            background: #0284c7;
-            color: #ffffff;
-        }
-        .btn-reject {
+        .btn-approve { background: #035082; color: #ffffff; }
+        .btn-reject { background: #ffffff; border-color: #cbd5e1; color: #334155; }
+        .btn-soft { background: #eff6ff; border-color: #bfdbfe; color: #035082; }
+        .btn-block { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .btn-unblock { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+        .role-select {
+            padding: 5px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 0.78rem;
             background: #ffffff;
-            border-color: #cbd5e1;
-            color: #334155;
-        }
-        .btn-block {
-            background: #fef2f2;
-            border-color: #fecaca;
-            color: #b91c1c;
-        }
-        .btn-block:hover {
-            background: #fee2e2;
-        }
-        .btn-unblock {
-            background: #f0fdf4;
-            border-color: #bbf7d0;
-            color: #15803d;
-        }
-        .btn-unblock:hover {
-            background: #dcfce7;
+            color: #0f172a;
         }
         .user-controls {
             display: flex;
@@ -168,35 +211,55 @@
             padding: 8px 11px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
-            font-size: 0.86rem;
+            font-size: 0.85rem;
             background: #ffffff;
             color: #0f172a;
         }
         .user-controls input {
             flex: 1;
-            min-width: 210px;
+            min-width: 190px;
         }
         .status-banner {
             display: none;
             padding: 12px 14px;
             border-radius: 8px;
             margin-bottom: 16px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
-        .status-banner.error {
-            display: block;
-            background: #fee2e2;
-            color: #991b1b;
-        }
-        .status-banner.success {
-            display: block;
-            background: #dcfce7;
-            color: #166534;
-        }
+        .status-banner.error { display: block; background: #fee2e2; color: #991b1b; }
+        .status-banner.success { display: block; background: #dcfce7; color: #166534; }
         .empty-cell {
             text-align: center;
-            color: var(--mm-muted, #64748b);
-            padding: 24px 10px;
+            color: var(--mm-text-muted, #64748b);
+            padding: 22px 10px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .form-field label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+        }
+        .form-field input, .form-field select, .form-field textarea {
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-family: inherit;
+        }
+        @media (max-width: 640px) {
+            .admin-wrap { padding: 14px 12px 44px; }
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
     </style>
 </head>
@@ -205,131 +268,346 @@
         <div class="admin-header">
             <div>
                 <h1>Admin Console</h1>
-                <p>Approve mentor/partner profiles and moderate or block accounts across MentMinds.</p>
+                <p>Verify mentors &amp; partners, manage roles, settle payouts, moderate content, and monitor platform operations.</p>
             </div>
-            <button type="button" class="filter-btn" id="refreshBtn">Refresh</button>
+            <div class="header-actions">
+                <button type="button" class="filter-btn" onclick="downloadCsv('users')">Export Users CSV</button>
+                <button type="button" class="filter-btn" id="refreshBtn">Refresh</button>
+            </div>
         </div>
 
         <div id="statusBanner" class="status-banner"></div>
 
         <section class="kpi-grid" id="kpiGrid">
-            <div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-value" id="kpiUsers">-</div></div>
-            <div class="kpi-card"><div class="kpi-label">Blocked Accounts</div><div class="kpi-value" id="kpiBlockedUsers">-</div></div>
-            <div class="kpi-card"><div class="kpi-label">Pending Mentors</div><div class="kpi-value" id="kpiPendingMentors">-</div></div>
-            <div class="kpi-card"><div class="kpi-label">Verified Mentors</div><div class="kpi-value" id="kpiVerifiedMentors">-</div></div>
-            <div class="kpi-card"><div class="kpi-label">Pending Partners</div><div class="kpi-value" id="kpiPendingPartners">-</div></div>
-            <div class="kpi-card"><div class="kpi-label">Verified Partners</div><div class="kpi-value" id="kpiVerifiedPartners">-</div></div>
-        </section>
-
-        <section class="panel" id="payoutsPanel">
-            <h2>Mentor Payout Requests (90% Earnings)</h2>
-            <div class="user-controls">
-                <select id="payoutStatusFilter">
-                    <option value="pending">Pending Requests</option>
-                    <option value="approved">Approved</option>
-                    <option value="paid">Paid / Settled</option>
-                    <option value="rejected">Rejected</option>
-                    <option value="all">All Requests</option>
-                </select>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Users</div>
+                <div class="kpi-value" id="kpiUsers">-</div>
+                <div class="kpi-sub" id="kpiUsersSub">Mentees · Blocked</div>
             </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Mentor</th>
-                            <th>Amount (NGN)</th>
-                            <th>Bank Details</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="payoutsBody">
-                        <tr><td colspan="5" class="empty-cell">Loading payout requests...</td></tr>
-                    </tbody>
-                </table>
+            <div class="kpi-card">
+                <div class="kpi-label">Mentors</div>
+                <div class="kpi-value" id="kpiVerifiedMentors">-</div>
+                <div class="kpi-sub" id="kpiPendingMentorsSub">0 pending review</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Partners</div>
+                <div class="kpi-value" id="kpiVerifiedPartners">-</div>
+                <div class="kpi-sub" id="kpiPendingPartnersSub">0 pending review</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Learning Activity</div>
+                <div class="kpi-value" id="kpiEnrollments">-</div>
+                <div class="kpi-sub" id="kpiLearningSub">0 classes · 0 certs</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Platform Revenue (10%)</div>
+                <div class="kpi-value" id="kpiPlatformRev" style="color:#15803d;">₦0</div>
+                <div class="kpi-sub" id="kpiGrossRevSub">Gross: ₦0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Pending Payouts</div>
+                <div class="kpi-value" id="kpiPendingPayouts" style="color:#b45309;">₦0</div>
+                <div class="kpi-sub" id="kpiPendingPayoutsSub">0 open requests</div>
             </div>
         </section>
 
-        <section class="panel" id="usersPanel">
-            <h2>User Moderation (Mentors, Mentees &amp; Partners)</h2>
-            <div class="user-controls">
-                <select id="userRoleFilter">
-                    <option value="all">All Roles</option>
-                    <option value="mentor">Mentors</option>
-                    <option value="mentee">Mentees</option>
-                    <option value="partner">Partners</option>
-                </select>
-                <select id="userStatusFilter">
-                    <option value="all">All Accounts</option>
-                    <option value="active">Active Only</option>
-                    <option value="blocked">Blocked Only</option>
-                </select>
-                <input id="userSearchInput" type="search" placeholder="Search by name or email...">
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>User</th>
-                            <th>Role</th>
-                            <th>Email Verified</th>
-                            <th>Account Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="usersBody">
-                        <tr><td colspan="5" class="empty-cell">Loading users...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+            <button type="button" class="admin-tab active" data-tab="approvals" onclick="switchAdminTab('approvals', this)">Approvals</button>
+            <button type="button" class="admin-tab" data-tab="users" onclick="switchAdminTab('users', this)">Users &amp; Roles</button>
+            <button type="button" class="admin-tab" data-tab="payouts" onclick="switchAdminTab('payouts', this)">Payouts &amp; Revenue</button>
+            <button type="button" class="admin-tab" data-tab="moderation" onclick="switchAdminTab('moderation', this)">Content Moderation</button>
+            <button type="button" class="admin-tab" data-tab="ops" onclick="switchAdminTab('ops', this)">Announcements &amp; Audit</button>
+        </nav>
 
-        <div class="toolbar" id="filterBar">
-            <button type="button" class="filter-btn active" data-status="pending">Pending</button>
-            <button type="button" class="filter-btn" data-status="verified">Verified</button>
-            <button type="button" class="filter-btn" data-status="rejected">Rejected</button>
-            <button type="button" class="filter-btn" data-status="all">All</button>
+        <!-- TAB 1: Approvals -->
+        <div class="tab-pane active" id="pane-approvals">
+            <div class="toolbar" id="filterBar">
+                <button type="button" class="filter-btn active" data-status="pending">Pending</button>
+                <button type="button" class="filter-btn" data-status="verified">Verified</button>
+                <button type="button" class="filter-btn" data-status="rejected">Rejected</button>
+                <button type="button" class="filter-btn" data-status="all">All</button>
+            </div>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Mentors Queue</h2>
+                    <span style="font-size:0.8rem;color:#64748b;">Admin accounts are excluded from mentor discovery &amp; connection requests.</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role / Company</th>
+                                <th>Expertise</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mentorsBody">
+                            <tr><td colspan="5" class="empty-cell">Loading mentors...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Partners Queue</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Organization</th>
+                                <th>Contact</th>
+                                <th>Type / Industry</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="partnersBody">
+                            <tr><td colspan="5" class="empty-cell">Loading partners...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
 
-        <section class="panel">
-            <h2>Mentors</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Role / Company</th>
-                            <th>Expertise</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="mentorsBody">
-                        <tr><td colspan="5" class="empty-cell">Loading mentors...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <!-- TAB 2: Users & Roles -->
+        <div class="tab-pane" id="pane-users">
+            <section class="panel" id="usersPanel">
+                <div class="panel-head">
+                    <h2>User Directory, Roles &amp; Moderation</h2>
+                    <button type="button" class="btn-soft" onclick="downloadCsv('users')">Download CSV</button>
+                </div>
+                <div class="user-controls">
+                    <select id="userRoleFilter">
+                        <option value="all">All Roles</option>
+                        <option value="mentor">Mentors</option>
+                        <option value="mentee">Mentees</option>
+                        <option value="partner">Partners</option>
+                        <option value="admin">Admins</option>
+                    </select>
+                    <select id="userStatusFilter">
+                        <option value="all">All Accounts</option>
+                        <option value="active">Active Only</option>
+                        <option value="blocked">Blocked Only</option>
+                    </select>
+                    <input id="userSearchInput" type="search" placeholder="Search by name or email...">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersBody">
+                            <tr><td colspan="5" class="empty-cell">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
 
-        <section class="panel">
-            <h2>Partners</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Organization</th>
-                            <th>Contact</th>
-                            <th>Type / Industry</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="partnersBody">
-                        <tr><td colspan="5" class="empty-cell">Loading partners...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <!-- TAB 3: Payouts & Revenue -->
+        <div class="tab-pane" id="pane-payouts">
+            <section class="panel" id="payoutsPanel">
+                <div class="panel-head">
+                    <h2>Mentor Payout Requests (90% Share)</h2>
+                    <div class="actions">
+                        <button type="button" class="btn-soft" onclick="downloadCsv('payouts')">Export Payouts CSV</button>
+                        <button type="button" class="btn-soft" onclick="downloadCsv('payments')">Export Payments CSV</button>
+                    </div>
+                </div>
+                <div class="user-controls">
+                    <select id="payoutStatusFilter">
+                        <option value="pending">Pending Requests</option>
+                        <option value="approved">Approved</option>
+                        <option value="paid">Paid / Settled</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="all">All Requests</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mentor</th>
+                                <th>Amount (NGN)</th>
+                                <th>Bank Details</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payoutsBody">
+                            <tr><td colspan="5" class="empty-cell">Loading payout requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Recent Paid Transactions</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Item</th>
+                                <th>Payer</th>
+                                <th>Gross (NGN)</th>
+                                <th>Platform 10%</th>
+                                <th>Mentor 90%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsBody">
+                            <tr><td colspan="6" class="empty-cell">Loading transactions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 4: Content Moderation -->
+        <div class="tab-pane" id="pane-moderation">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Classrooms &amp; Courses</h2>
+                    <button type="button" class="btn-soft" onclick="downloadCsv('courses')">Export Courses CSV</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Instructor</th>
+                                <th>Format / Price</th>
+                                <th>Enrolled</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coursesBody">
+                            <tr><td colspan="6" class="empty-cell">Loading classrooms...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Partner Opportunities</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Opportunity</th>
+                                <th>Organization</th>
+                                <th>Type</th>
+                                <th>Applicants</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="opportunitiesBody">
+                            <tr><td colspan="6" class="empty-cell">Loading opportunities...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Community Forum Topics</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Category</th>
+                                <th>Author</th>
+                                <th>Replies</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="forumBody">
+                            <tr><td colspan="5" class="empty-cell">Loading forum topics...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 5: Announcements & Audit Log -->
+        <div class="tab-pane" id="pane-ops">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Broadcast Platform Announcement</h2>
+                </div>
+                <form id="announceForm">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="annAudience">Target Audience</label>
+                            <select id="annAudience">
+                                <option value="all">All Active Users</option>
+                                <option value="mentee">Mentees Only</option>
+                                <option value="mentor">Mentors Only</option>
+                                <option value="partner">Partners Only</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="annLink">Action Link (optional)</label>
+                            <input id="annLink" placeholder="e.g. classrooms.html or sessions.html">
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="annTitle">Announcement Title</label>
+                        <input id="annTitle" required minlength="3" placeholder="e.g. Live Career Clinic this Saturday at 5PM WAT">
+                    </div>
+                    <div class="form-field">
+                        <label for="annMessage">Message</label>
+                        <textarea id="annMessage" rows="3" required minlength="5" placeholder="Write a concise update for your community..."></textarea>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:#334155;cursor:pointer;">
+                            <input type="checkbox" id="annSendEmail"> Also send email alert (Brevo)
+                        </label>
+                        <button type="submit" class="btn-approve" style="padding:9px 16px;font-size:0.85rem;" id="annSubmitBtn">Send Announcement</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Admin Audit Log</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>When</th>
+                                <th>Admin</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditBody">
+                            <tr><td colspan="4" class="empty-cell">Loading audit log...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     </main>
 
     <script src="js/config.js"></script>
@@ -364,6 +642,7 @@
             const el = document.getElementById('statusBanner');
             el.className = `status-banner ${type}`;
             el.textContent = message;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function authHeaders() {
@@ -373,20 +652,17 @@
             };
         }
 
-        async function loadUsers() {
-            const role = document.getElementById('userRoleFilter')?.value || 'all';
-            const status = document.getElementById('userStatusFilter')?.value || 'all';
-            const search = document.getElementById('userSearchInput')?.value.trim() || '';
-            const params = new URLSearchParams({ role, status });
-            if (search) params.set('search', search);
+        function switchAdminTab(tabName, btnEl) {
+            document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            const pane = document.getElementById(`pane-${tabName}`);
+            if (pane) pane.classList.add('active');
 
-            const res = await fetch(`${API_URL}/admin/users?${params.toString()}`, { headers: authHeaders() });
-            if (!res.ok) {
-                const err = await res.json().catch(() => null);
-                throw new Error(formatError(err, 'Could not load users.'));
-            }
-            const users = await res.json();
-            renderUsers(users);
+            if (tabName === 'users') loadUsers().catch(e => showBanner('error', e.message));
+            if (tabName === 'payouts') Promise.all([loadPayouts(), loadAdminPayments()]);
+            if (tabName === 'moderation') loadModeration();
+            if (tabName === 'ops') loadAuditLogs();
         }
 
         async function loadAll() {
@@ -407,54 +683,31 @@
                     throw new Error(formatError(err, 'Admin access required.'));
                 }
 
-                const [overview, mentors, partners] = await Promise.all([
+                const [ov, mentors, partners] = await Promise.all([
                     overviewRes.json(),
                     mentorsRes.json(),
                     partnersRes.json(),
                 ]);
 
-                document.getElementById('kpiUsers').textContent = overview.total_users;
-                document.getElementById('kpiBlockedUsers').textContent = overview.blocked_users ?? 0;
-                document.getElementById('kpiPendingMentors').textContent = overview.pending_mentors;
-                document.getElementById('kpiVerifiedMentors').textContent = overview.verified_mentors;
-                document.getElementById('kpiPendingPartners').textContent = overview.pending_partners;
-                document.getElementById('kpiVerifiedPartners').textContent = overview.verified_partners;
+                document.getElementById('kpiUsers').textContent = ov.total_users ?? 0;
+                document.getElementById('kpiUsersSub').textContent = `${ov.total_mentees ?? 0} mentees · ${ov.blocked_users ?? 0} blocked`;
+                document.getElementById('kpiVerifiedMentors').textContent = ov.verified_mentors ?? 0;
+                document.getElementById('kpiPendingMentorsSub').textContent = `${ov.pending_mentors ?? 0} pending review`;
+                document.getElementById('kpiVerifiedPartners').textContent = ov.verified_partners ?? 0;
+                document.getElementById('kpiPendingPartnersSub').textContent = `${ov.pending_partners ?? 0} pending review`;
+                document.getElementById('kpiEnrollments').textContent = ov.total_enrollments ?? 0;
+                document.getElementById('kpiLearningSub').textContent = `${ov.total_courses ?? 0} classes · ${ov.total_certificates ?? 0} certs · ${ov.total_sessions ?? 0} sessions`;
+                document.getElementById('kpiPlatformRev').textContent = `₦${Number(ov.platform_fee_ngn || 0).toLocaleString()}`;
+                document.getElementById('kpiGrossRevSub').textContent = `Gross: ₦${Number(ov.gross_revenue_ngn || 0).toLocaleString()}`;
+                document.getElementById('kpiPendingPayouts').textContent = `₦${Number(ov.pending_payouts_ngn || 0).toLocaleString()}`;
+                document.getElementById('kpiPendingPayoutsSub').textContent = `${ov.pending_payouts_count ?? 0} open request(s)`;
 
                 renderMentors(mentors);
                 renderPartners(partners);
-                await Promise.all([loadUsers(), loadPayouts()]);
+                await Promise.all([loadUsers(), loadPayouts(), loadAdminPayments(), loadAuditLogs()]);
             } catch (err) {
                 showBanner('error', err.message || 'Could not load admin data.');
             }
-        }
-
-        function renderUsers(users) {
-            const tbody = document.getElementById('usersBody');
-            if (!users || users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No users match these filters.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = users.map(u => {
-                const isAdminRow = (u.role || '').toLowerCase() === 'admin';
-                const statusPill = u.is_active
-                    ? '<span class="pill pill-active">Active</span>'
-                    : '<span class="pill pill-blocked">Blocked</span>';
-                const roleExtra = u.verification_status ? ` · ${esc(u.verification_status)}` : '';
-                const actionBtn = isAdminRow
-                    ? '<span style="color:#64748b;font-size:0.8rem;">Admin</span>'
-                    : (u.is_active
-                        ? `<button type="button" class="btn-block" onclick="setUserStatus(${u.id}, false, '${esc(u.full_name).replace(/'/g, '&#039;')}')">Block</button>`
-                        : `<button type="button" class="btn-unblock" onclick="setUserStatus(${u.id}, true, '${esc(u.full_name).replace(/'/g, '&#039;')}')">Unblock</button>`);
-                return `
-                    <tr>
-                        <td><strong>${esc(u.full_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(u.email)}</span></td>
-                        <td style="text-transform:capitalize;">${esc(u.role)}${roleExtra}</td>
-                        <td>${u.is_verified ? 'Verified' : 'Unverified'}</td>
-                        <td>${statusPill}</td>
-                        <td><div class="actions">${actionBtn}</div></td>
-                    </tr>
-                `;
-            }).join('');
         }
 
         function renderMentors(mentors) {
@@ -465,7 +718,7 @@
             }
             tbody.innerHTML = mentors.map(m => `
                 <tr>
-                    <td><strong>${esc(m.full_name)}</strong><br><span style="color:#64748b;font-size:0.82rem;">${esc(m.email)}</span></td>
+                    <td><strong>${esc(m.full_name)}</strong><br><span style="color:#64748b;font-size:0.8rem;">${esc(m.email)}</span></td>
                     <td>${esc(m.current_position || 'Mentor')}${m.company ? ' at ' + esc(m.company) : ''}</td>
                     <td>${esc((m.expertise_areas || []).join(', ') || 'Not specified')}</td>
                     <td>
@@ -494,7 +747,7 @@
             tbody.innerHTML = partners.map(p => `
                 <tr>
                     <td><strong>${esc(p.organization_name)}</strong></td>
-                    <td>${esc(p.full_name)}<br><span style="color:#64748b;font-size:0.82rem;">${esc(p.email)}</span></td>
+                    <td>${esc(p.full_name)}<br><span style="color:#64748b;font-size:0.8rem;">${esc(p.email)}</span></td>
                     <td>${esc(p.partner_type)}${p.industry ? ' / ' + esc(p.industry) : ''}</td>
                     <td>
                         <span class="pill pill-${esc(p.verification_status)}">${esc(p.verification_status)}</span>
@@ -513,6 +766,104 @@
             `).join('');
         }
 
+        async function loadUsers() {
+            const role = document.getElementById('userRoleFilter')?.value || 'all';
+            const status = document.getElementById('userStatusFilter')?.value || 'all';
+            const search = document.getElementById('userSearchInput')?.value.trim() || '';
+            const params = new URLSearchParams({ role, status });
+            if (search) params.set('search', search);
+
+            const res = await fetch(`${API_URL}/admin/users?${params.toString()}`, { headers: authHeaders() });
+            if (!res.ok) {
+                const err = await res.json().catch(() => null);
+                throw new Error(formatError(err, 'Could not load users.'));
+            }
+            const users = await res.json();
+            renderUsers(users);
+        }
+
+        function renderUsers(users) {
+            const tbody = document.getElementById('usersBody');
+            if (!users || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No users match these filters.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = users.map(u => {
+                const isSelf = Number(u.id) === Number(user.id);
+                const isAdminRow = (u.role || '').toLowerCase() === 'admin';
+                const statusPill = u.is_active
+                    ? '<span class="pill pill-active">Active</span>'
+                    : '<span class="pill pill-blocked">Blocked</span>';
+                const safeName = esc(u.full_name).replace(/'/g, '&#039;');
+
+                const roleCtrl = isSelf
+                    ? `<span class="pill pill-muted">Admin (You)</span>`
+                    : `<select class="role-select" onchange="changeUserRole(${u.id}, this.value, '${safeName}')">
+                            <option value="mentee" ${u.role === 'mentee' ? 'selected' : ''}>Mentee</option>
+                            <option value="mentor" ${u.role === 'mentor' ? 'selected' : ''}>Mentor</option>
+                            <option value="partner" ${u.role === 'partner' ? 'selected' : ''}>Partner</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+                       </select>`;
+
+                const emailCell = u.is_verified
+                    ? '<span class="pill pill-verified">Verified</span>'
+                    : `<button type="button" class="btn-soft" onclick="verifyUserEmail(${u.id}, '${safeName}')">Verify Email</button>`;
+
+                const blockBtn = isAdminRow
+                    ? '<span style="color:#64748b;font-size:0.78rem;">Protected</span>'
+                    : (u.is_active
+                        ? `<button type="button" class="btn-block" onclick="setUserStatus(${u.id}, false, '${safeName}')">Block</button>`
+                        : `<button type="button" class="btn-unblock" onclick="setUserStatus(${u.id}, true, '${safeName}')">Unblock</button>`);
+
+                return `
+                    <tr>
+                        <td><strong>${esc(u.full_name)}</strong><br><span style="color:#64748b;font-size:0.8rem;">${esc(u.email)}</span></td>
+                        <td>${roleCtrl}</td>
+                        <td>${emailCell}</td>
+                        <td>${statusPill}</td>
+                        <td><div class="actions">${blockBtn}</div></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function changeUserRole(userId, nextRole, displayName) {
+            if (!confirm(`Change ${displayName}'s role to ${nextRole.toUpperCase()}?`)) {
+                await loadUsers();
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/admin/users/${userId}/role`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ role: nextRole }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not change role.'));
+                showBanner('success', `Updated ${displayName}'s role to ${nextRole}.`);
+                await loadAll();
+            } catch (err) {
+                showBanner('error', err.message || 'Could not change role.');
+                await loadUsers();
+            }
+        }
+
+        async function verifyUserEmail(userId, displayName) {
+            try {
+                const res = await fetch(`${API_URL}/admin/users/${userId}/verify-email`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not verify email.'));
+                showBanner('success', `Marked ${displayName}'s email as verified.`);
+                await loadUsers();
+                await loadAuditLogs();
+            } catch (err) {
+                showBanner('error', err.message || 'Could not verify email.');
+            }
+        }
+
         async function setUserStatus(userId, nextActive, displayName) {
             const verb = nextActive ? 'unblock' : 'block';
             if (!confirm(`Are you sure you want to ${verb} ${displayName || 'this user'}?`)) return;
@@ -523,10 +874,8 @@
                     body: JSON.stringify({ is_active: nextActive }),
                 });
                 const data = await res.json().catch(() => null);
-                if (!res.ok) {
-                    throw new Error(formatError(data, `Could not ${verb} user.`));
-                }
-                showBanner('success', `${displayName || 'User'} has been ${nextActive ? 'unblocked and can sign in again' : 'blocked from signing in and hidden from discovery'}.`);
+                if (!res.ok) throw new Error(formatError(data, `Could not ${verb} user.`));
+                showBanner('success', `${displayName || 'User'} has been ${nextActive ? 'unblocked' : 'blocked'}.`);
                 await loadAll();
             } catch (err) {
                 showBanner('error', err.message || `Could not ${verb} user.`);
@@ -541,51 +890,30 @@
                     body: JSON.stringify({ status: nextStatus }),
                 });
                 const data = await res.json().catch(() => null);
-                if (!res.ok) {
-                    throw new Error(formatError(data, 'Update failed.'));
-                }
-                showBanner('success', `Updated status to ${nextStatus}.`);
+                if (!res.ok) throw new Error(formatError(data, 'Update failed.'));
+                showBanner('success', `Updated status to ${nextStatus} and notified user.`);
                 await loadAll();
             } catch (err) {
                 showBanner('error', err.message || 'Could not update status.');
             }
         }
 
-        document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeStatus = btn.dataset.status;
-                loadAll();
-            });
-        });
-
-        let userSearchTimer = null;
-        document.getElementById('userRoleFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
-        document.getElementById('userStatusFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
-        document.getElementById('userSearchInput').addEventListener('input', () => {
-            clearTimeout(userSearchTimer);
-            userSearchTimer = setTimeout(() => loadUsers().catch(e => showBanner('error', e.message)), 220);
-        });
-
         async function loadPayouts() {
             const st = document.getElementById('payoutStatusFilter')?.value || 'pending';
             const tbody = document.getElementById('payoutsBody');
             if (!tbody) return;
             try {
-                const res = await fetch(`${API_URL}/payments/admin/payouts?status=${encodeURIComponent(st)}`, {
-                    headers: authHeaders(),
-                });
-                if (!res.ok) throw new Error('Could not load payouts.');
+                const res = await fetch(`${API_URL}/payments/admin/payouts?status=${encodeURIComponent(st)}`, { headers: authHeaders() });
+                if (!res.ok) throw new Error();
                 const rows = await res.json();
                 if (!rows.length) {
                     tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No mentor payout requests in this queue.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = rows.map(p => {
-                    const pillCls = p.status === 'paid' ? 'pill-verified' : (p.status === 'rejected' ? 'pill-rejected' : 'pill-pending');
+                    const pillCls = p.status === 'paid' ? 'pill-paid' : (p.status === 'rejected' ? 'pill-rejected' : 'pill-pending');
                     const actions = p.status === 'paid'
-                        ? `<span style="color:#15803d;font-size:0.8rem;font-weight:600;">Settled${p.reference ? ' · ' + esc(p.reference) : ''}</span>`
+                        ? `<span style="color:#15803d;font-size:0.78rem;font-weight:600;">Settled${p.reference ? ' · ' + esc(p.reference) : ''}</span>`
                         : `<div class="actions">
                                 ${p.status === 'pending' ? `<button type="button" class="btn-reject" onclick="updatePayout(${p.id}, 'approved')">Approve</button>` : ''}
                                 <button type="button" class="btn-approve" onclick="updatePayout(${p.id}, 'paid')">Mark Paid</button>
@@ -593,9 +921,9 @@
                            </div>`;
                     return `
                         <tr>
-                            <td><strong>${esc(p.mentor_name)}</strong><br><span style="color:#64748b;font-size:0.8rem;">${esc(p.mentor_email)}</span></td>
+                            <td><strong>${esc(p.mentor_name)}</strong><br><span style="color:#64748b;font-size:0.78rem;">${esc(p.mentor_email)}</span></td>
                             <td><strong>₦${Number(p.amount_ngn || 0).toLocaleString()}</strong></td>
-                            <td>${esc(p.bank_name)}<br><span style="color:#64748b;font-size:0.8rem;">${esc(p.account_number)} · ${esc(p.account_name)}</span></td>
+                            <td>${esc(p.bank_name)}<br><span style="color:#64748b;font-size:0.78rem;">${esc(p.account_number)} · ${esc(p.account_name)}</span></td>
                             <td><span class="pill ${pillCls}">${esc(p.status)}</span></td>
                             <td>${actions}</td>
                         </tr>
@@ -603,6 +931,33 @@
                 }).join('');
             } catch {
                 tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Failed to load payouts.</td></tr>';
+            }
+        }
+
+        async function loadAdminPayments() {
+            const tbody = document.getElementById('paymentsBody');
+            if (!tbody) return;
+            try {
+                const res = await fetch(`${API_URL}/payments/me`, { headers: authHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                const rows = data.transactions || [];
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">No paid transactions yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(t => `
+                    <tr>
+                        <td><code style="font-size:0.76rem;">${esc(t.reference)}</code></td>
+                        <td><strong>${esc(t.item_title || t.item_type)}</strong></td>
+                        <td>${esc(t.payer_name || 'Mentee')}</td>
+                        <td>₦${Number(t.amount_ngn || 0).toLocaleString()}</td>
+                        <td style="color:#15803d;font-weight:600;">₦${Number(t.platform_fee_ngn || 0).toLocaleString()}</td>
+                        <td>₦${Number(t.mentor_payout_ngn || 0).toLocaleString()}</td>
+                    </tr>
+                `).join('');
+            } catch {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">Could not load transactions.</td></tr>';
             }
         }
 
@@ -623,15 +978,221 @@
                 const data = await res.json().catch(() => null);
                 if (!res.ok) throw new Error(formatError(data, 'Could not update payout.'));
                 showBanner('success', `Payout #${payoutId} marked as ${nextStatus}.`);
-                await loadPayouts();
+                await loadAll();
             } catch (err) {
                 showBanner('error', err.message || 'Payout update failed.');
             }
         }
 
-        document.getElementById('payoutStatusFilter')?.addEventListener('change', loadPayouts);
+        async function loadModeration() {
+            const [cRes, oRes, fRes] = await Promise.all([
+                fetch(`${API_URL}/admin/courses`, { headers: authHeaders() }).catch(() => null),
+                fetch(`${API_URL}/admin/opportunities`, { headers: authHeaders() }).catch(() => null),
+                fetch(`${API_URL}/admin/forum`, { headers: authHeaders() }).catch(() => null),
+            ]);
+
+            const cBody = document.getElementById('coursesBody');
+            if (cRes && cRes.ok) {
+                const courses = await cRes.json();
+                cBody.innerHTML = courses.length ? courses.map(c => `
+                    <tr>
+                        <td><strong>${esc(c.title)}</strong><br><span style="color:#64748b;font-size:0.78rem;">${esc(c.category || 'General')}</span></td>
+                        <td>${esc(c.instructor_name)}</td>
+                        <td>${c.class_format === 'live' ? 'Live' : 'Self-paced'} · ${c.is_paid ? '₦' + Number(c.price_ngn).toLocaleString() : 'Free'}</td>
+                        <td>${c.enrolled_count}</td>
+                        <td><span class="pill ${c.is_published ? 'pill-active' : 'pill-muted'}">${c.is_published ? 'Published' : 'Hidden'}</span></td>
+                        <td>
+                            <div class="actions">
+                                <button type="button" class="btn-soft" onclick="toggleCoursePublish(${c.id}, ${!c.is_published})">${c.is_published ? 'Unpublish' : 'Publish'}</button>
+                                <button type="button" class="btn-block" onclick="deleteAdminCourse(${c.id}, '${esc(c.title).replace(/'/g, '&#039;')}')">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('') : '<tr><td colspan="6" class="empty-cell">No courses found.</td></tr>';
+            }
+
+            const oBody = document.getElementById('opportunitiesBody');
+            if (oRes && oRes.ok) {
+                const opps = await oRes.json();
+                oBody.innerHTML = opps.length ? opps.map(o => `
+                    <tr>
+                        <td><strong>${esc(o.title)}</strong></td>
+                        <td>${esc(o.organization)}</td>
+                        <td>${esc(o.type || '-')}</td>
+                        <td>${o.applications_count}</td>
+                        <td><span class="pill ${o.is_active ? 'pill-active' : 'pill-muted'}">${o.is_active ? 'Open' : 'Closed'}</span></td>
+                        <td>
+                            <button type="button" class="btn-soft" onclick="toggleOppStatus(${o.id}, ${!o.is_active})">${o.is_active ? 'Close' : 'Reopen'}</button>
+                        </td>
+                    </tr>
+                `).join('') : '<tr><td colspan="6" class="empty-cell">No opportunities posted yet.</td></tr>';
+            }
+
+            const fBody = document.getElementById('forumBody');
+            if (fRes && fRes.ok) {
+                const topics = await fRes.json();
+                fBody.innerHTML = topics.length ? topics.map(t => `
+                    <tr>
+                        <td><strong>${esc(t.title)}</strong></td>
+                        <td>${esc(t.category || 'General')}</td>
+                        <td>${esc(t.author_name)}</td>
+                        <td>${t.replies_count}</td>
+                        <td>
+                            <button type="button" class="btn-block" onclick="deleteAdminTopic(${t.id}, '${esc(t.title).replace(/'/g, '&#039;')}')">Delete</button>
+                        </td>
+                    </tr>
+                `).join('') : '<tr><td colspan="5" class="empty-cell">No forum topics yet.</td></tr>';
+            }
+        }
+
+        async function toggleCoursePublish(courseId, nextVal) {
+            const res = await fetch(`${API_URL}/admin/courses/${courseId}/publish`, {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ is_published: nextVal }),
+            });
+            if (res.ok) {
+                showBanner('success', `Course ${nextVal ? 'published' : 'unpublished'}.`);
+                await loadModeration();
+            }
+        }
+
+        async function deleteAdminCourse(courseId, title) {
+            if (!confirm(`Permanently delete course "${title}" and its enrollments/assignments?`)) return;
+            const res = await fetch(`${API_URL}/admin/courses/${courseId}`, {
+                method: 'DELETE',
+                headers: authHeaders(),
+            });
+            if (res.ok) {
+                showBanner('success', `Deleted course "${title}".`);
+                await Promise.all([loadModeration(), loadAll()]);
+            }
+        }
+
+        async function toggleOppStatus(oppId, nextVal) {
+            const res = await fetch(`${API_URL}/admin/opportunities/${oppId}/status`, {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ is_active: nextVal }),
+            });
+            if (res.ok) {
+                showBanner('success', `Opportunity ${nextVal ? 'reopened' : 'closed'}.`);
+                await loadModeration();
+            }
+        }
+
+        async function deleteAdminTopic(topicId, title) {
+            if (!confirm(`Delete forum topic "${title}"?`)) return;
+            const res = await fetch(`${API_URL}/admin/forum/${topicId}`, {
+                method: 'DELETE',
+                headers: authHeaders(),
+            });
+            if (res.ok) {
+                showBanner('success', `Deleted forum topic "${title}".`);
+                await loadModeration();
+            }
+        }
+
+        async function loadAuditLogs() {
+            const tbody = document.getElementById('auditBody');
+            if (!tbody) return;
+            try {
+                const res = await fetch(`${API_URL}/admin/audit-logs?limit=60`, { headers: authHeaders() });
+                if (!res.ok) throw new Error();
+                const rows = await res.json();
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">No admin actions recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(r => `
+                    <tr>
+                        <td style="white-space:nowrap;font-size:0.78rem;color:#64748b;">${r.created_at ? new Date(r.created_at).toLocaleString() : '-'}</td>
+                        <td><strong>${esc(r.admin_name)}</strong></td>
+                        <td><span class="pill pill-muted">${esc(r.action.replace(/_/g, ' '))}</span></td>
+                        <td>${esc(r.summary)}</td>
+                    </tr>
+                `).join('');
+            } catch {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Could not load audit log.</td></tr>';
+            }
+        }
+
+        async function downloadCsv(kind) {
+            try {
+                const res = await fetch(`${API_URL}/admin/export/${encodeURIComponent(kind)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                });
+                if (!res.ok) throw new Error('Export failed.');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mentminds-${kind}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                showBanner('error', err.message || 'Could not export CSV.');
+            }
+        }
+
+        document.getElementById('announceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('annSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            try {
+                const res = await fetch(`${API_URL}/admin/announcements`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({
+                        audience: document.getElementById('annAudience').value,
+                        title: document.getElementById('annTitle').value.trim(),
+                        message: document.getElementById('annMessage').value.trim(),
+                        link: document.getElementById('annLink').value.trim() || null,
+                        send_email: document.getElementById('annSendEmail').checked,
+                    }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) throw new Error(formatError(data, 'Could not send announcement.'));
+                showBanner('success', data.message || 'Announcement sent.');
+                document.getElementById('announceForm').reset();
+                await loadAuditLogs();
+            } catch (err) {
+                showBanner('error', err.message || 'Announcement failed.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Announcement';
+            }
+        });
+
+        document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeStatus = btn.dataset.status;
+                loadAll();
+            });
+        });
+
+        let userSearchTimer = null;
+        document.getElementById('userRoleFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
+        document.getElementById('userStatusFilter').addEventListener('change', () => loadUsers().catch(e => showBanner('error', e.message)));
+        document.getElementById('userSearchInput').addEventListener('input', () => {
+            clearTimeout(userSearchTimer);
+            userSearchTimer = setTimeout(() => loadUsers().catch(e => showBanner('error', e.message)), 220);
+        });
+        document.getElementById('payoutStatusFilter').addEventListener('change', loadPayouts);
         document.getElementById('refreshBtn').addEventListener('click', loadAll);
-        document.addEventListener('DOMContentLoaded', loadAll);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAll();
+            if (window.location.hash === '#payoutsPanel') {
+                const payTab = document.querySelector('.admin-tab[data-tab="payouts"]');
+                if (payTab) switchAdminTab('payouts', payTab);
+            }
+        });
     </script>
     <script src="js/nav.js"></script>
 </body>
